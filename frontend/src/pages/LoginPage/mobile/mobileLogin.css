@@ -552,6 +552,11 @@ body:has(.login-page[data-theme="dark"]) {
 /* ── Mobile portrait ────────────────────────────────────────── */
 
 @media (max-width: 767px) and (orientation: portrait) {
+  /* The art keeps its full height; the page clips it so it adds no empty scroll below the card. */
+  .login-page {
+    overflow: clip;
+  }
+
   .login-art {
     position: absolute;
     inset: 0 0 auto 0;
