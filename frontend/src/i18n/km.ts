@@ -37,4 +37,8 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   yourPlaces:'ទីកន្លែងរបស់អ្នក',placeHome:'ផ្ទះ',placeWork:'កន្លែងធ្វើការ',addHome:'បន្ថែមផ្ទះ',addWork:'បន្ថែមកន្លែងធ្វើការ',chooseHome:'ជ្រើសរើសផ្ទះរបស់អ្នក',chooseWork:'ជ្រើសរើសកន្លែងធ្វើការ',homeSaved:'បានរក្សាទុកផ្ទះ',workSaved:'បានរក្សាទុកកន្លែងធ្វើការ',am:'ព្រឹក',pm:'ល្ងាច',
   leaveNowAt:(time: string)=>`ចេញឥឡូវ ម៉ោង ${time}`,leaveAtTime:(time: string)=>`ចេញនៅម៉ោង ${time}`,allWater:'គ្រប់ផ្លូវមានទឹក',stillRising:(line: string)=>`${line} កំពុងឡើង`,
   deepTitle:(cm: number,part: string)=>`${cm} cm លើស${part}របស់អ្នក`,deepBody:{moto:(place: string)=>`ម៉ាស៊ីនអាចរលត់នៅ${place}។`,car:(place: string)=>`ម៉ាស៊ីនអាចរលត់នៅ${place}។`,tuk:(place: string)=>`ម៉ាស៊ីនអាចរលត់នៅ${place}។`,walk:(place: string)=>`ការដើរមិនមានសុវត្ថិភាពនៅ${place}។`},
-  deepBack:'ត្រឡប់ក្រោយ',deepGo:{moto:'នៅតែទៅ',car:'នៅតែបើក',tuk:'នៅតែទៅ',walk:'នៅតែដើរ'},deepHere:'ទីនេះ'};
+  deepBack:'ត្រឡប់ក្រោយ',deepGo:{moto:'នៅតែទៅ',car:'នៅតែបើក',tuk:'នៅតែទៅ',walk:'នៅតែដើរ'},deepHere:'ទីនេះ',
+  tgTagline:'មើលផ្លូវលិចទឹក មុនពេលចេញដំណើរ។',tgTitle:'ទទួលដំណឹងទឹកលិច',tgBody:'យើងផ្ញើសារតាម Telegram មុនពេលផ្លូវរបស់អ្នកលិចទឹក។',tgContinue:'បន្តជាមួយ Telegram',tgGuest:'បន្តជាភ្ញៀវ',tgNotReady:'ការជូនដំណឹងតាម Telegram មិនទាន់រួចរាល់នៅឡើយទេ។',
+  backToMap:'ត្រឡប់ទៅផែនទី',placesTitle:'តើឱ្យយើងតាមដានកន្លែងណា?',placeChange:'ប្តូរ',placeAdd:'បន្ថែម',msgLike:'អ្នកនឹងទទួលសារបែបនេះ',
+  msgExample:(time: string,place: string,leave: string)=>`ទឹកនឹងឡើងនៅម៉ោង ${time} នៅ${place} តាមផ្លូវទៅផ្ទះ។ ចេញមុនម៉ោង ${leave}។`,turnOnAlerts:'បើកដំណឹង',
+  tgFinishTitle:'បញ្ចប់នៅក្នុង Telegram',tgFinishBody:'ចុច Start នៅក្នុងការជជែកជាមួយ Chrok។ ការជូនដំណឹងចាប់ផ្តើមតែបន្ទាប់ពីនោះ។',tgOpenAgain:'បើក Telegram ម្តងទៀត',searchPlace:'ស្វែងរកទីកន្លែង'};

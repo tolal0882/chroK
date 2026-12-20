@@ -35,6 +35,10 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   yourPlaces:'Your places',placeHome:'Home',placeWork:'Work',addHome:'Add home',addWork:'Add work',chooseHome:'Choose your home',chooseWork:'Choose your work',homeSaved:'Home saved',workSaved:'Work saved',am:'am',pm:'pm',
   leaveNowAt:(time: string)=>`Leave now, ${time}`,leaveAtTime:(time: string)=>`Leave at ${time}`,allWater:'Every route has water',stillRising:(line: string)=>`${line}, still rising`,
   deepTitle:(cm: number,part: string)=>`${cm} cm is over your ${part}`,deepBody:{moto:(place: string)=>`Your engine may stop at ${place}.`,car:(place: string)=>`Your engine may stop at ${place}.`,tuk:(place: string)=>`Your engine may stop at ${place}.`,walk:(place: string)=>`Walking is not safe at ${place}.`},
-  deepBack:'Go back',deepGo:{moto:'Ride anyway',car:'Drive anyway',tuk:'Ride anyway',walk:'Walk anyway'},deepHere:'here'};
+  deepBack:'Go back',deepGo:{moto:'Ride anyway',car:'Drive anyway',tuk:'Ride anyway',walk:'Walk anyway'},deepHere:'here',
+  tgTagline:'See flooded streets before you ride.',tgTitle:'Get flood alerts',tgBody:'We message you on Telegram before your streets flood.',tgContinue:'Continue with Telegram',tgGuest:'Continue as guest',tgNotReady:'Telegram alerts are not ready yet.',
+  backToMap:'Back to map',placesTitle:'Which places should we watch?',placeChange:'Change',placeAdd:'Add',msgLike:'You will get messages like this',
+  msgExample:(time: string,place: string,leave: string)=>`Water by ${time} at ${place}, on your way home. Leave by ${leave} to stay dry.`,turnOnAlerts:'Turn on alerts',
+  tgFinishTitle:'Finish in Telegram',tgFinishBody:'Tap Start in the Chrok chat. Alerts begin only after that.',tgOpenAgain:'Open Telegram again',searchPlace:'Search for a place'};
 
 export type Copy = typeof en;

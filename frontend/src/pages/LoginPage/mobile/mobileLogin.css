@@ -768,3 +768,49 @@ body:has(.login-page[data-theme="dark"]) {
     transition: none;
   }
 }
+
+/* ── Telegram login and "Choose alert places" (Figma Rider screens) ── */
+.m-card.tg { gap: 16px; padding: 20px; }
+.tg-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.tg-brand .m-logo { width: 65px; height: 32px; }
+.tg-brand p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
+.tg-why { display: flex; flex-direction: column; gap: 4px; }
+.tg-title { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--ink); outline: none; }
+.tg-title-sm { font-size: 23px; }
+.tg-body { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ink); }
+.tg-btns { display: flex; flex-direction: column; gap: 10px; }
+.m-login .tg-btn { margin: 0; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+.m-login a.tg-btn:hover { background: var(--brand-hover); }
+.m-login .tg-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tg-status { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--ink-soft); }
+.tg-status:empty { display: none; }
+.tg-places { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.tg-place { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--ink-soft); }
+.tg-place svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tg-place-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.tg-place-txt .t { font-size: 16px; font-weight: 600; color: var(--ink); }
+.tg-place-txt .m { font-size: 14px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-link { min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--link); cursor: pointer; border-radius: 8px; }
+.tg-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tg-pick { display: flex; flex-direction: column; gap: 4px; padding: 0 0 8px 34px; }
+.tg-input { height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+.tg-input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
+.tg-hits { margin: 0; padding: 0; list-style: none; }
+.tg-hits button { width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; text-align: left; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.tg-hits button:hover { background: var(--quiet); }
+.tg-hits button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.tg-example { display: flex; flex-direction: column; gap: 6px; }
+.tg-sub { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
+.tg-msg { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--quiet); font-size: 15px; line-height: 1.4; color: var(--ink); }
+.login-page :lang(km) .tg-title { font-size: 23px; line-height: 1.55; }
+.login-page :lang(km) .tg-title-sm { font-size: 20px; }
+.login-page :lang(km) .tg-body,
+.login-page :lang(km) .tg-brand p,
+.login-page :lang(km) .tg-place-txt,
+.login-page :lang(km) .tg-sub,
+.login-page :lang(km) .tg-msg,
+.login-page :lang(km) .tg-status { line-height: 1.55; }
+@media (max-width: 767px) and (orientation: portrait) {
+  .m-card.tg { gap: 16px; }
+}
+.m-login a.tg-btn.m-primary, .m-login a.tg-btn.m-primary:visited { color: var(--on-brand); }

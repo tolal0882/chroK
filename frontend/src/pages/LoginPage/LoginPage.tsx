@@ -2,7 +2,12 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
 import { LoginArt } from './components/LoginArt';
-import { ChrokLogo, MobileLogin } from './mobile/MobileLogin';
+import { ChrokLogo } from './mobile/MobileLogin';
+import { TelegramLogin } from './components/TelegramLogin';
+import { copyFor } from '../../i18n';
+import { getPreference } from '../../lib/platform/preferences';
+import { authService } from '../../services/authService';
+import type { Lang } from '../../types';
 import { useAuthScreen } from './useAuthScreen';
 import { emailOK, phoneDigits } from './validation';
 
@@ -26,6 +31,9 @@ interface LoginPageProps {
 /** The sign-in, register, recovery and verification screens. */
 export function LoginPage({ onClose }: LoginPageProps) {
   const screen = useAuthScreen();
+  /* Same language as the map: Khmer unless the rider picked English. */
+  const lang: Lang = getPreference('lang', 'km') === 'en' ? 'en' : 'km';
+  const copy = copyFor(lang);
   const theme = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
   const [recoveryFlow, setRecoveryFlow] = useState(false);
@@ -33,14 +41,14 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
 
   useEffect(() => {
-    document.documentElement.lang = 'en';
+    document.documentElement.lang = lang;
     const meta = document.querySelector('meta[name="theme-color"]');
     const previous = meta?.getAttribute('content');
     meta?.setAttribute('content', theme.isDark ? '#07111e' : '#eef3f8');
     return () => {
       if (previous) meta?.setAttribute('content', previous);
     };
-  }, [screen, theme.isDark]);
+  }, [screen, theme.isDark, lang]);
 
   useEffect(() => {
     if (!onClose || googleOpen) return;
@@ -80,21 +88,21 @@ export function LoginPage({ onClose }: LoginPageProps) {
             type="button"
             className="m-back-btn"
             onClick={onClose}
-            aria-label="Back to map"
-            title="Back to map"
+            aria-label={copy.backToMap}
+            title={copy.backToMap}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 18l-6-6 6-6" />
             </svg>
-            <span>Back to map</span>
+            <span>{copy.backToMap}</span>
           </button>
         )}
         <button
           type="button"
           className="m-theme-toggle"
           onClick={theme.toggle}
-          aria-label={theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={theme.isDark ? copy.themeToLight : copy.themeToDark}
+          title={theme.isDark ? copy.themeToLight : copy.themeToDark}
         >
           {theme.isDark ? (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -106,12 +114,18 @@ export function LoginPage({ onClose }: LoginPageProps) {
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           )}
-          <span>{theme.isDark ? 'Day' : 'Night'}</span>
+          <span>{theme.isDark ? copy.themeDay : copy.themeNight}</span>
         </button>
       </div>
 
       {screen === 'login' ? (
-        <MobileLogin onGuest={onClose} />
+        <main className="m-login" id="authMain" lang={lang}>
+          <TelegramLogin
+            copy={copy}
+            lang={lang}
+            onGuest={() => (onClose ? onClose() : authService.startSession({ mode: 'demo', startedAt: new Date().toISOString() }))}
+          />
+        </main>
       ) : (
         <>
           <main className="m-login" id="authMain">
