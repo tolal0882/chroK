@@ -3,8 +3,8 @@
 .menu-row span{flex:1}
 .menu-row svg.i:last-child{color:var(--ui-mute);width:18px;height:18px}
 
-/* Settings page. The other panels step aside, so the glass shows only the map. */
-.app[data-settings] :is(.top,.sheet,.storm){visibility:hidden}
+/* Settings replaces the forecast card in the sidebar and opens full-screen on phones. */
+.app[data-settings] :is(.sheet,.storm),.app[data-settings="page"] .top{visibility:hidden}
 .set{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;border:0;border-radius:0;color:var(--ui-ink)}
 .set-head{flex:none;display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 4px;font:600 17px/1.5 var(--f-b)}
 .set-head button{width:44px;height:44px;display:grid;place-items:center}
@@ -57,7 +57,11 @@
 :root[lang="km"] .set-sec h2,:root[lang="km"] .set-txt b,:root[lang="km"] .set-txt small,:root[lang="km"] .tut-text p{line-height:1.6}
 
 @media (min-width:768px) and (min-height:600px){
-  .set{inset:calc(16px + env(safe-area-inset-top,0px)) auto 16px var(--railLeft);width:var(--drawerW);border:1px solid var(--gedge);border-radius:24px;overflow:hidden}
+  .app[data-settings="sidebar"] .nav-actions{margin-left:auto}
+  .set{inset:calc(var(--railY,140px) + 10px) auto auto var(--railLeft);width:var(--drawerW);max-height:calc(100% - var(--railY,140px) - 26px - env(safe-area-inset-bottom,0px));box-sizing:border-box;border:1px solid var(--gedge);border-radius:24px;overflow:hidden}
+  .set-head{min-height:38px;padding:8px 16px 0}
+  .set-head:has(button){padding:0 8px}
+  .set-body{padding-inline:16px}
   .tut-dim{place-items:center;background:rgba(5,11,20,.55)}
   .tut{width:420px;height:min(760px,calc(100% - 32px));border-radius:24px}
 }

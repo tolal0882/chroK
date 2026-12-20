@@ -12,6 +12,7 @@ import { useLocale } from '../ViewContext';
 import { Tutorial } from './Tutorial';
 
 interface SettingsPageProps {
+  inSidebar: boolean;
   session: Session | null;
   themePref: ThemePref;
   mapStyle: MapStyleId;
@@ -120,7 +121,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** Settings opened from the menu: a full page on phones, the side panel on tablets and desktop. */
 export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps) {
-  const { session, places, starred } = props;
+  const { inSidebar, session, places, starred } = props;
   const locale = useLocale();
   const { copy, lang } = locale;
   const [page, setPage] = useState<'main' | 'saved' | 'tutorial'>('main');
@@ -134,11 +135,12 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
     .filter((key) => starred[key])
     .map((key) => ({ kind: key[0], i: Number(key.slice(1)) }) as Ref);
   const count = KINDS.filter((kind) => places[kind]).length + starredRefs.length;
+  const title = page === 'saved' ? copy.setSaved : copy.setTitle;
 
   useEffect(() => {
     rootRef.current?.querySelector('.set-body')?.scrollTo(0, 0);
-    backRef.current?.focus();
-  }, [page]);
+    (backRef.current ?? rootRef.current)?.focus();
+  }, [page, inSidebar]);
 
   const back = () => (page === 'main' ? props.onClose() : setPage('main'));
 
@@ -149,7 +151,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
     if (event.key === 'Escape') {
       event.preventDefault();
       back();
-    } else if (event.key === 'Tab') {
+    } else if (event.key === 'Tab' && !inSidebar) {
       const items = rootRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input');
       if (!items?.length) return;
       const edge = event.shiftKey ? items[0] : items[items.length - 1];
@@ -163,12 +165,23 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   if (page === 'tutorial') return <Tutorial onSkip={() => setPage('main')} onFinish={props.onClose} />;
 
   return (
-    <div className="set glass" ref={rootRef} role="dialog" aria-modal="true" aria-label={copy.setTitle} onKeyDown={onKeyDown}>
+    <div
+      className="set glass"
+      id="mapSettings"
+      ref={rootRef}
+      role={inSidebar ? 'region' : 'dialog'}
+      aria-modal={inSidebar ? undefined : true}
+      aria-label={title}
+      tabIndex={inSidebar ? -1 : undefined}
+      onKeyDown={onKeyDown}
+    >
       <header className="set-head">
-        <button type="button" ref={backRef} aria-label={copy.back} onClick={back}>
-          <Icon name="back" />
-        </button>
-        <span>{page === 'saved' ? copy.setSaved : copy.setTitle}</span>
+        {(!inSidebar || page === 'saved') && (
+          <button type="button" ref={backRef} aria-label={copy.back} onClick={back}>
+            <Icon name="back" />
+          </button>
+        )}
+        <span>{title}</span>
       </header>
 
       {page === 'main' ? (

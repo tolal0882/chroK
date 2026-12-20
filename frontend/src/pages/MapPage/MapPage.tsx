@@ -53,7 +53,12 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
   }, [view, state.cur]);
   const searching = view === 'search';
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsInSidebar = settingsOpen && viewport.wide;
   const navigating = view === 'nav';
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    commands.closeAccountMenu(true);
+  };
 
   /* Phone: while the settings menu is open, lower the sheet just below it so they never overlap.
      Only the drawn height changes; the sheet's saved height comes back when the menu closes. */
@@ -94,7 +99,13 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
           data-drawer={state.drawerOpen ? 'open' : 'closed'}
           data-view={view}
           data-menu-push={menuPush > 0 ? 'true' : undefined}
-          data-settings={settingsOpen ? 'true' : undefined}
+          data-settings={settingsOpen ? (settingsInSidebar ? 'sidebar' : 'page') : undefined}
+          onKeyDown={(event) => {
+            if (settingsInSidebar && event.key === 'Escape') {
+              event.preventDefault();
+              closeSettings();
+            }
+          }}
         >
           <div
             id="map"
@@ -116,11 +127,16 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             dirTopRef={dash.dirTopRef}
             searchRef={dash.searchRef}
             profileButtonRef={dash.profileButtonRef}
-            accountOpen={dash.accountOpen}
+            accountMode={dash.accountMode}
+            wide={viewport.wide}
+            settingsInSidebar={settingsInSidebar}
             session={session}
             themePref={dash.theme.pref}
             onBack={commands.back}
-            onGoHome={commands.goHome}
+            onGoHome={() => {
+              if (settingsInSidebar) closeSettings();
+              commands.goHome();
+            }}
             onSearchFocus={commands.searchFocused}
             onQueryChange={commands.setQuery}
             onToggleLanguage={commands.toggleLanguage}
@@ -129,6 +145,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
               commands.closeAccount();
               setSettingsOpen(true);
             }}
+            onCloseSettings={closeSettings}
             onToggleAccount={commands.toggleAccountMenu}
             onCloseAccount={commands.closeAccount}
             onOpenLogin={onOpenLogin}
@@ -138,7 +155,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
           />
 
           <SearchResults
-            open={searching}
+            open={searching && !settingsOpen}
             wide={viewport.wide}
             query={state.query}
             purpose={state.searchPurpose}
@@ -237,6 +254,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
 
           {settingsOpen && (
             <SettingsPage
+              inSidebar={settingsInSidebar}
               session={session}
               themePref={dash.theme.pref}
               mapStyle={dash.mapStyle.style}
@@ -251,10 +269,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
               onOpenPlace={commands.openPlace}
               onChangePlace={commands.addSaved}
               onRemovePlace={commands.removeSaved}
-              onClose={() => {
-                setSettingsOpen(false);
-                commands.closeAccountMenu(true);
-              }}
+              onClose={closeSettings}
             />
           )}
 

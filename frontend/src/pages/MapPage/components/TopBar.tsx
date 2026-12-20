@@ -27,7 +27,9 @@ interface TopBarProps {
   dirTopRef: RefObject<HTMLDivElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
   profileButtonRef: RefObject<HTMLButtonElement | null>;
-  accountOpen: boolean;
+  accountMode: 'hover' | 'press' | null;
+  wide: boolean;
+  settingsInSidebar: boolean;
   session: Session | null;
   themePref: ThemePref;
   onBack: () => void;
@@ -37,7 +39,8 @@ interface TopBarProps {
   onToggleLanguage: () => void;
   onSelectThemeMode: (mode: ThemePref) => void;
   onOpenSettings: () => void;
-  onToggleAccount: () => void;
+  onCloseSettings: () => void;
+  onToggleAccount: (trigger: 'hover' | 'press') => void;
   onCloseAccount: () => void;
   onOpenLogin: () => void;
   onLogout: () => void;
@@ -47,7 +50,8 @@ interface TopBarProps {
 
 /** Floating search bar, profile menu, category chips, and the directions header. */
 export const TopBar = memo(function TopBar(props: TopBarProps) {
-  const { view, lang, query, searchPurpose, cur, route, dirMode, accountOpen, profileButtonRef, session } = props;
+  const { view, lang, query, searchPurpose, cur, route, dirMode, accountMode, profileButtonRef, session, wide, settingsInSidebar } = props;
+  const accountOpen = accountMode !== null && !settingsInSidebar;
   const locale = useLocale();
   const { copy } = locale;
   const searching = view === 'search';
@@ -55,16 +59,21 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
   const place = (view === 'place' || view === 'leave') && cur;
   const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
 
-  /* Focus the first control when the menu opens. */
+  /* Pointer hover leaves focus where it is. */
   useEffect(() => {
-    if (accountOpen) menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-  }, [accountOpen]);
+    if (accountMode === 'press' && accountOpen) menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [accountMode, accountOpen]);
 
   /* Close on an outside press. The latest callback is read through a ref so the
      listener is not re-added (and focus not stolen) on every render. */
   const closeRef = useRef(props.onCloseAccount);
   closeRef.current = props.onCloseAccount;
+
+  const cancelMenuClose = useCallback(() => window.clearTimeout(closeTimer.current), []);
+  useEffect(() => cancelMenuClose, [cancelMenuClose, accountOpen]);
+
   useEffect(() => {
     if (!accountOpen) return undefined;
     const onPointerDown = (event: PointerEvent) => {
@@ -92,13 +101,24 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
     props.searchRef.current?.focus();
   }, [props.onSearchFocus, props.searchRef]);
 
-  const searchActive = searching || Boolean(place);
+  const searchActive = !settingsInSidebar && (searching || Boolean(place));
   const searchLabel =
     searchPurpose === 'destination' ? copy.whereTo : searchPurpose === 'home' ? copy.chooseHome : searchPurpose === 'work' ? copy.chooseWork : copy.search;
 
   return (
-    <div className="top" id="top" ref={props.topRef}>
-      <div className={`search glass${searchActive ? ' searching' : ''}`} id="searchBar" hidden={view === 'dir' || view === 'nav'}>
+    <div
+      className="top"
+      id="top"
+      ref={props.topRef}
+      onPointerEnter={cancelMenuClose}
+      onPointerLeave={(event) => {
+        if (!wide || !accountOpen || event.pointerType !== 'mouse') return;
+        // Allow the pointer to cross the gap between the header and the menu.
+        cancelMenuClose();
+        closeTimer.current = window.setTimeout(() => closeRef.current(), 220);
+      }}
+    >
+      <div className={`search glass${searchActive ? ' searching' : ''}`} id="searchBar" hidden={!settingsInSidebar && (view === 'dir' || view === 'nav')}>
         <button
           type="button"
           className={`nav-logo${searchActive ? ' collapsed' : ''}`}
@@ -112,7 +132,7 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
           <img src={`${import.meta.env.BASE_URL}chrok-logo.png`} alt="CHROK" height={32} />
         </button>
 
-        <div className={`srch-box${searchActive ? ' open' : ''}`}>
+        <div className={`srch-box${searchActive ? ' open' : ''}`} hidden={settingsInSidebar}>
           <button
             className="search-fab"
             type="button"
@@ -162,17 +182,25 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
             id="profileBtn"
             ref={props.profileButtonRef}
             type="button"
-            aria-haspopup="menu"
-            aria-expanded={accountOpen}
-            aria-label={copy.menu}
-            title={copy.menu}
-            onClick={props.onToggleAccount}
+            aria-haspopup={settingsInSidebar ? undefined : 'menu'}
+            aria-expanded={settingsInSidebar ? undefined : accountOpen}
+            aria-controls={settingsInSidebar ? 'mapSettings' : 'profileMenu'}
+            aria-label={settingsInSidebar ? copy.back : copy.menu}
+            title={settingsInSidebar ? copy.back : copy.menu}
+            onPointerEnter={(event) => {
+              if (wide && !settingsInSidebar && event.pointerType === 'mouse') props.onToggleAccount('hover');
+            }}
+            onClick={settingsInSidebar ? props.onCloseSettings : () => props.onToggleAccount('press')}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-              <line x1="4" y1="6.5" x2="20" y2="6.5" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="17.5" x2="20" y2="17.5" />
-            </svg>
+            {settingsInSidebar ? (
+              <Icon name="back" />
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="6.5" x2="20" y2="6.5" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17.5" x2="20" y2="17.5" />
+              </svg>
+            )}
           </button>
         </div>
       </div>
@@ -265,8 +293,8 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
         <div className="menu-credits" dangerouslySetInnerHTML={ATTRIBUTION_HTML} />
       </div>
 
-      <div className="dir-top glass" id="dirTop" ref={props.dirTopRef} hidden={view !== 'dir'}>
-        {view === 'dir' && route && cur && (
+      <div className="dir-top glass" id="dirTop" ref={props.dirTopRef} hidden={settingsInSidebar || view !== 'dir'}>
+        {!settingsInSidebar && view === 'dir' && route && cur && (
           <DirectionsHeader
             route={route}
             destination={cur}

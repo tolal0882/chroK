@@ -53,7 +53,7 @@ export function useDashboard() {
   const pendingMapAction = useRef<(() => void) | null>(null);
   const [navTick, setNavTick] = useState(0);
   const [mapFailed, setMapFailed] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState<'hover' | 'press' | null>(null);
   const [focusSearchTick, setFocusSearchTick] = useState(0);
   const [routeLoading, setRouteLoading] = useState(false);
   const [startingNav, setStartingNav] = useState(false);
@@ -546,7 +546,7 @@ export function useDashboard() {
   }, [theme.isDark]);
 
   useEffect(() => {
-    setAccountOpen(false);
+    setAccountMode(null);
   }, [state.view]);
 
   useEffect(() => {
@@ -1231,7 +1231,7 @@ export function useDashboard() {
       },
 
       toggleLayerPanel() {
-        if (!stateRef.current.showLay) setAccountOpen(false);
+        if (!stateRef.current.showLay) setAccountMode(null);
         dispatch({ type: 'toggleLayerPanel' });
       },
 
@@ -1240,7 +1240,7 @@ export function useDashboard() {
       toggleLayersShortcut() {
         const { view, showLay } = stateRef.current;
         if (view !== 'nav' && view !== 'search') {
-          if (!showLay) setAccountOpen(false);
+          if (!showLay) setAccountMode(null);
           dispatch({ type: 'toggleLayerPanel' });
         }
       },
@@ -1283,7 +1283,7 @@ export function useDashboard() {
         nav.current = { path: null, progress: 0, arrived: false };
         setRouteLoading(false);
         setStartingNav(false);
-        setAccountOpen(false);
+        setAccountMode(null);
         dispatch({ type: 'goHome' });
         afterCommit(() => {
           requestAnimationFrame(() => {
@@ -1341,12 +1341,9 @@ export function useDashboard() {
         trackUserAction('toggle_liquid_glass', { next: !liquidGlassEnabledRef.current }, HOME);
         toggleGlassAction();
       },
-      toggleAccountMenu() {
-        setAccountOpen((open) => {
-          const next = !open;
-          if (next && stateRef.current.showLay) dispatch({ type: 'closeLayerPanel' });
-          return next;
-        });
+      toggleAccountMenu(trigger: 'hover' | 'press') {
+        if (stateRef.current.showLay) dispatch({ type: 'closeLayerPanel' });
+        setAccountMode((mode) => trigger === 'hover' ? mode ?? 'hover' : mode === 'press' ? null : 'press');
       },
       toggleForecastBig() {
         setForecastBig((big) => !big);
@@ -1437,15 +1434,15 @@ export function useDashboard() {
       },
 
       closeAccountMenu(restoreFocus = false) {
-        setAccountOpen(false);
+        setAccountMode(null);
         if (restoreFocus) queueMicrotask(() => profileButtonRef.current?.focus());
       },
       closeAccount() {
-        setAccountOpen(false);
+        setAccountMode(null);
       },
       logout() {
         authService.signOut();
-        setAccountOpen(false);
+        setAccountMode(null);
       },
     }),
     [
@@ -1522,7 +1519,8 @@ export function useDashboard() {
   }, []);
 
   return {
-    accountOpen,
+    accountMode,
+    accountOpen: accountMode !== null,
     home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
     forecast: { big: forecastBig, homeRouteDry },
     leave: { options: leaveOptions },
