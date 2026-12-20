@@ -77,7 +77,7 @@ const RouteCard = memo(function RouteCard({
   const part = isSelected && isTooDeep(water.cm, mode) ? highestPartReached(copy, water.cm, mode) : null;
 
   return (
-    <button className={`route${loading ? ' is-loading' : ''}`} aria-pressed={isSelected} onClick={() => onSelect(kind)}>
+    <button className={`route${loading ? ' is-loading' : ''}`} aria-pressed={isSelected} data-kind={kind} onClick={() => onSelect(kind)}>
       <span className="rn">{copy[ROUTE_NAME[role]]}</span>
       <span className="eta">
         {minutes} {copy.min}
