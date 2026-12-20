@@ -158,6 +158,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/auth/")) return;
 
   if (url.origin === self.location.origin) {
     if (isApiPath(url.pathname)) return;

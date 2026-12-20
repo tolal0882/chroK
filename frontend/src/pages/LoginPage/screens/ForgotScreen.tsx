@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { deliveryError } from '../deliveryError';
 import { authService } from '../../../services/authService';
 import type { AuthCopy } from '../authCopy';
 import { Field, PhoneField } from '../components/Field';
@@ -11,13 +12,14 @@ import { emailOK, phoneOK } from '../validation';
 type Method = 'email' | 'phone';
 
 interface ForgotScreenProps {
+  sms: boolean;
   active: boolean;
   t: AuthCopy;
   /** Called with the typed email and phone so the verify screens can show masked copies. */
-  onRequested: (target: { email: string; phone: string }) => void;
+  onRequested: (target: { email: string; phone: string }, challenge: string) => void;
 }
 
-export function ForgotScreen({ active, t, onRequested }: ForgotScreenProps) {
+export function ForgotScreen({ sms, active, t, onRequested }: ForgotScreenProps) {
   const [method, setMethod] = useState<Method>('email');
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
@@ -38,10 +40,14 @@ export function ForgotScreen({ active, t, onRequested }: ForgotScreenProps) {
       document.getElementById(invalid === 'email' ? 'recoveryEmail' : 'recoveryPhone')?.focus();
       return;
     }
-    onRequested({ email: form.values.email, phone: form.values.phone });
     const target = method === 'email' ? form.values.email : form.values.phone;
     run(async () => {
-      await authService.requestRecovery({ method, target });
+      const result = await authService.requestRecovery({ method, target });
+      if (!result.ok || !result.challenge) {
+        setStatus({ kind: 'error', content: deliveryError(result.code, t) });
+        return;
+      }
+      onRequested(form.values, result.challenge);
       setStatus({
         kind: 'success',
         content: <strong>{t.codeSentStatus}</strong>,
@@ -59,7 +65,7 @@ export function ForgotScreen({ active, t, onRequested }: ForgotScreenProps) {
         <p>{t.forgotSubtitle}</p>
       </ScreenHead>
       <form id="forgotForm" noValidate onSubmit={submit}>
-        <Segment value={method} label={t.recoveryMethodAria} options={methods} onChange={setMethod} />
+        {sms && <Segment value={method} label={t.recoveryMethodAria} options={methods} onChange={setMethod} />}
         {method === 'email' ? (
           <Field id="recoveryEmail" name="email" label={t.registeredEmail} type="email" autoComplete="email" placeholder={t.emailOrPhonePlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
         ) : (

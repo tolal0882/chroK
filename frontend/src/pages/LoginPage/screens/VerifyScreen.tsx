@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AuthCopy } from '../authCopy';
 import { OtpInput } from '../components/OtpInput';
-import { StatusBanner, type Status } from '../components/StatusBanner';
+import { authRequest } from '../../../services/adapters/apiAuth';
+import { authService } from '../../../services/authService';
+import { deliveryError } from '../deliveryError';
 import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
 
-const RESEND_SECONDS = 30;
+const RESEND_SECONDS = 60;
 
 interface VerifyScreenProps {
   channel: 'email' | 'phone';
@@ -13,11 +15,11 @@ interface VerifyScreenProps {
   /** Masked destination shown in the intro, such as yo•••@example.com. */
   masked: string;
   recoveryFlow: boolean;
-  onResend: () => void;
+  challenge: string;
+  onReset: (token: string) => void;
 }
 
-/** Six-digit code entry with a 30-second resend timer. No code is ever checked. */
-export function VerifyScreen({ channel, active, t, masked, recoveryFlow, onResend }: VerifyScreenProps) {
+export function VerifyScreen({ channel, active, t, masked, recoveryFlow, challenge, onReset }: VerifyScreenProps) {
   const copy =
     channel === 'email'
       ? {
@@ -46,62 +48,61 @@ export function VerifyScreen({ channel, active, t, masked, recoveryFlow, onResen
         };
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
   const [message, setMessage] = useState('');
-  const [status, setStatus] = useState<Status | null>(null);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
-  const [counting, setCounting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const firstInput = useRef<HTMLDivElement>(null);
-  const wasActive = useRef(false);
+  const [deadline, setDeadline] = useState(0);
 
-  /* Entering a verification screen starts a fresh countdown. Reaching zero
-     leaves Resend enabled until the user presses it or starts a new visit. */
   useEffect(() => {
-    if (active && !wasActive.current) {
-      setSeconds(RESEND_SECONDS);
-      setCounting(true);
-    } else if (!active && wasActive.current) {
-      setCounting(false);
+    setDeadline(Date.now() + RESEND_SECONDS * 1000);
+    setDigits(Array(6).fill(''));
+    setMessage('');
+  }, [challenge]);
+
+  useEffect(() => {
+    if (!active) return;
+    if (!challenge) {
+      window.location.hash = '#login';
+      return;
     }
-    wasActive.current = active;
-  }, [active]);
-
-  useEffect(() => {
-    if (!counting) return undefined;
-    const timer = setInterval(() => {
-      setSeconds((value) => {
-        if (value <= 1) {
-          clearInterval(timer);
-          setCounting(false);
-          return 0;
-        }
-        return value - 1;
-      });
-    }, 1000);
+    const tick = () => setSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 500);
     return () => clearInterval(timer);
-  }, [counting]);
+  }, [active, deadline, challenge]);
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     if (digits.join('').length !== 6) {
       setMessage(t.errOtpDigits);
       firstInput.current?.querySelector('input')?.focus();
       return;
     }
-    setMessage('');
-    setStatus({
-      kind: 'success',
-      content: <strong>{recoveryFlow ? t.codeVerifiedRecovery : t.codeVerifiedSignIn}</strong>,
-    });
-    window.setTimeout(() => {
-      setStatus(null);
+    setBusy(true);
+    const result = await authService.verifyCode({ code: digits.join(''), target: challenge });
+    setBusy(false);
+    if (result.ok && result.resetToken) {
+      onReset(result.resetToken);
+      window.location.hash = '#reset';
+    } else if (result.ok && result.session) {
+      authService.startSession(result.session);
+    } else {
       setDigits(Array(6).fill(''));
-      window.location.hash = recoveryFlow ? '#reset' : '#login';
-    }, 500);
+      setMessage(result.code === 'already_exists' ? t.registerExists(channel) :
+        document.documentElement.lang === 'km' ? 'លេខកូដមិនត្រឹមត្រូវ ឬផុតកំណត់។' : 'Invalid or expired code.');
+      firstInput.current?.querySelector('input')?.focus();
+    }
   };
 
-  const resend = () => {
-    onResend();
-    setSeconds(RESEND_SECONDS);
-    setCounting(true);
+  const resend = async () => {
+    setBusy(true);
+    const result = await authRequest('resend', { challenge });
+    setBusy(false);
+    if (!result.ok) return setMessage(deliveryError(result.code, t));
+    setDigits(Array(6).fill(''));
+    setMessage('');
+    setDeadline(Date.now() + RESEND_SECONDS * 1000);
   };
 
   return (
@@ -122,14 +123,13 @@ export function VerifyScreen({ channel, active, t, masked, recoveryFlow, onResen
         <span className="field-message standalone otp-message">{message}</span>
         <div className="resend">
           {t.didntReceive}{' '}
-          <button type="button" disabled={seconds > 0} onClick={resend}>
+          <button type="button" disabled={busy || seconds > 0} onClick={resend}>
             {seconds > 0 ? t.resendIn(seconds) : t.resendCode}
           </button>
         </div>
-        <StatusBanner className="verify-status" status={status} />
-        <PrimaryButton label={copy.submit} />
+        <PrimaryButton loading={busy} label={copy.submit} />
         <p className="switch-copy">
-          <a href="#forgot">{copy.other}</a>
+          <a href={recoveryFlow ? "#forgot" : "#register"}>{copy.other}</a>
         </p>
       </form>
     </ScreenSection>

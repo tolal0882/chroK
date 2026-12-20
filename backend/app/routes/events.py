@@ -99,7 +99,7 @@ async def track(request: Request, req: TrackEventRequest) -> dict:
 
 @router.get("/recent")
 async def recent(request: Request, response: Response) -> list[dict]:
-    if verify_bearer_token(request) is None:
+    if await verify_bearer_token(request) is None:
         raise HTTPException(status_code=401, detail="authentication_required")
     response.headers["Cache-Control"] = "no-store"
 

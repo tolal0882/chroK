@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { providers } from '../../services/adapters/apiAuth';
+import { Legal, ProviderDialog } from './components/Accounts';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
 import { authCopyFor } from './authCopy';
@@ -13,9 +15,6 @@ import { getPreference, setPreference } from '../../lib/platform/preferences';
 import type { Lang } from '../../types';
 import { useAuthScreen } from './useAuthScreen';
 import { emailOK, phoneDigits } from './validation';
-
-const GoogleDialog = lazy(() => import('./components/GoogleDialog').then((m) => ({ default: m.GoogleDialog })));
-const TelegramDialog = lazy(() => import('./components/TelegramDialog').then((m) => ({ default: m.TelegramDialog })));
 
 const DEFAULT_MASKS = { email: 'yo•••@example.com', phone: '+855 •• ••• 482' };
 const CARD_COLOR_TRANSITION =
@@ -50,9 +49,15 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const theme = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
   const [telegramOpen, setTelegramOpen] = useState(false);
+  const [sms, setSms] = useState(false);
+  useEffect(() => {
+    void providers().then(config => setSms(Boolean(config.sms))).catch(() => setSms(false));
+  }, []);
+  const [legal, setLegal] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [challenge, setChallenge] = useState('');
   const [recoveryFlow, setRecoveryFlow] = useState(false);
   const [masks, setMasks] = useState(DEFAULT_MASKS);
-  const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
   const cardRef = useRef<HTMLElement>(null);
   const prevScreenRef = useRef(screen);
   const lastHeightRef = useRef(0);
@@ -160,7 +165,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   }, [screen, theme.isDark, lang]);
 
   useEffect(() => {
-    if (!onClose || googleOpen || telegramOpen) return;
+    if (!onClose || legal || googleOpen || telegramOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -169,16 +174,12 @@ export function LoginPage({ onClose }: LoginPageProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, googleOpen, telegramOpen]);
+  }, [onClose, legal, googleOpen, telegramOpen]);
 
-  const notify = (message: string) => {
-    const id = Date.now();
-    setToasts((current) => [...current, { id, message }]);
-    setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4200);
-  };
-
-  const onRecovery = ({ email, phone }: { email: string; phone: string }) => {
-    setRecoveryFlow(true);
+  const begin = ({ email, phone }: { email: string; phone: string }, id: string, recovery: boolean) => {
+    setRecoveryFlow(recovery);
+    setChallenge(id);
+    setResetToken('');
     const digits = phoneDigits(phone);
     setMasks({
       email: emailOK(email) ? maskEmail(email) : DEFAULT_MASKS.email,
@@ -267,20 +268,22 @@ export function LoginPage({ onClose }: LoginPageProps) {
             onTelegram={() => setTelegramOpen(true)}
           />
           <RegisterScreen
+            sms={sms}
             active={screen === 'register'}
             t={t}
             onGoogle={() => setGoogleOpen(true)}
             onTelegram={() => setTelegramOpen(true)}
-            onLegal={(name) => notify(t.legalNotConnected(name))}
+            onLegal={setLegal}
+            onRequested={(details, id) => begin(details, id, false)}
           />
-          <ForgotScreen active={screen === 'forgot'} t={t} onRequested={onRecovery} />
+          <ForgotScreen sms={sms} active={screen === 'forgot'} t={t} onRequested={(details, id) => begin(details, id, true)} />
           <VerifyScreen
             channel="email"
             active={screen === 'verify-email'}
             t={t}
             masked={masks.email}
             recoveryFlow={recoveryFlow}
-            onResend={() => notify(t.verifyEmailResent)}
+            challenge={challenge} onReset={setResetToken}
           />
           <VerifyScreen
             channel="phone"
@@ -288,29 +291,16 @@ export function LoginPage({ onClose }: LoginPageProps) {
             t={t}
             masked={masks.phone}
             recoveryFlow={recoveryFlow}
-            onResend={() => notify(t.verifyPhoneResent)}
+            challenge={challenge} onReset={setResetToken}
           />
-          <ResetScreen active={screen === 'reset'} t={t} />
+          <ResetScreen resetToken={resetToken} active={screen === 'reset'} t={t} />
         </section>
       </main>
 
-      <div className="toast-region" id="toastRegion" aria-live="polite">
-        {toasts.map((toast) => (
-          <div className="toast" key={toast.id}>
-            {toast.message}
-          </div>
-        ))}
-      </div>
-
-      {googleOpen && (
-        <Suspense fallback={null}>
-          <GoogleDialog open={googleOpen} t={t} onClose={() => setGoogleOpen(false)} />
-        </Suspense>
-      )}
-      {telegramOpen && (
-        <Suspense fallback={null}>
-          <TelegramDialog open={telegramOpen} t={t} onClose={() => setTelegramOpen(false)} />
-        </Suspense>
+      {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
+      {(googleOpen || telegramOpen) && (
+        <ProviderDialog provider={googleOpen ? 'google' : 'telegram'} lang={lang}
+          close={() => { setGoogleOpen(false); setTelegramOpen(false); }} />
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { apiAuth } from './adapters/apiAuth';
+import { apiAuth, authRequest } from './adapters/apiAuth';
 import { demoAuth } from './adapters/demoAuth';
 import type { AuthAdapter } from './authTypes';
 import { clearSession, readSession, writeSession, type Session } from './session';
@@ -22,5 +22,8 @@ export const authService = {
   startSession: (session: Session) => writeSession(session),
   getSession: readSession,
   /** Ends the session. Theme and language preferences are not touched. */
-  signOut: clearSession,
+  signOut: () => {
+    if (readSession()?.mode === 'user') void authRequest('logout', {});
+    clearSession();
+  },
 };

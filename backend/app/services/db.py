@@ -51,9 +51,28 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
             )
             await conn.execute(
                 """
-                INSERT INTO users (full_name, username, email, phone, password)
-                VALUES ('Demo Rider', 'demo', 'demo@chrok.app', '12345678', 'demo')
-                ON CONFLICT (email) DO NOTHING
+                CREATE TABLE IF NOT EXISTS auth_sessions (
+                    digest TEXT PRIMARY KEY,
+                    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                    created_at TIMESTAMPTZ DEFAULT now(),
+                    expires_at TIMESTAMPTZ NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS auth_identities (
+                    provider TEXT NOT NULL,
+                    subject TEXT NOT NULL,
+                    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                    PRIMARY KEY(provider, subject),
+                    UNIQUE(user_id, provider)
+                );
+                CREATE TABLE IF NOT EXISTS user_consents (
+                    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                    version TEXT NOT NULL,
+                    accepted_at TIMESTAMPTZ DEFAULT now(),
+                    PRIMARY KEY(user_id, version)
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS users_phone_unique ON users(phone) WHERE phone <> '';
+                CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(lower(username));
+                CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(lower(email));
                 """
             )
         logger.info("Connected to PostgreSQL and verified schema")

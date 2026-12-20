@@ -8,7 +8,7 @@ import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSe
 import { useDelayedSubmit, useForm } from '../useForm';
 import { passwordOK } from '../validation';
 
-export function ResetScreen({ active, t }: { active: boolean; t: AuthCopy }) {
+export function ResetScreen({ active, t, resetToken }: { resetToken: string; active: boolean; t: AuthCopy }) {
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
   const form = useForm(
@@ -31,7 +31,14 @@ export function ResetScreen({ active, t }: { active: boolean; t: AuthCopy }) {
       return;
     }
     run(async () => {
-      await authService.resetPassword({ secret: form.values.password });
+      const result = await authService.resetPassword({ secret: form.values.password, resetToken });
+      if (!result.ok) {
+        setStatus({ kind: 'error', content: document.documentElement.lang === 'km'
+          ? 'សូមស្នើសុំលេខកូដថ្មី។' : 'Reset failed. Request a new code.' });
+        return;
+      }
+      form.clear('password');
+      form.clear('confirm');
       setStatus({
         kind: 'success',
         content: <strong>{t.resetSuccess}</strong>,

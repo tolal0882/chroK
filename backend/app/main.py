@@ -23,7 +23,7 @@ logger = logging.getLogger("chrok.app")
 
 
 class AppRuntime:
-    def __init__(self, cfg: Config, engine: ChrokEngine, pois: PoiSearch, *, demo_password_hash: str | None = None):
+    def __init__(self, cfg: Config, engine: ChrokEngine, pois: PoiSearch):
         self.cfg = cfg
         self.engine = engine
         self.stats = json.loads(engine.stats())
@@ -36,17 +36,6 @@ class AppRuntime:
         self.redis = None
         self.cache = TTLCache(maxsize=512)
         self.seed_places_entry: CachedPayload = make_cached_payload(engine.get_seed_places(), math.inf)
-        self.users: dict[str, dict] = {
-            "demo@chrok.app": {
-                "full_name": "Demo Rider",
-                "username": "demo",
-                "email": "demo@chrok.app",
-                "phone": "12345678",
-                "password": demo_password_hash or auth.hash_password("demo"),
-            }
-        }
-        self.otps: dict[str, dict] = {}
-        self.reset_tokens: dict[str, dict] = {}
         self.rain_nowcast = fallback_nowcast(self.stats["hourly_mean_mm_hr"])
         self.rain_fetched_at: float = 0.0
         self.rain_version: int = 0
@@ -111,12 +100,11 @@ async def live_weather_loop(st: AppRuntime) -> None:
 async def lifespan(app: FastAPI):
     cfg = _cfg_boot
     t0 = time.perf_counter()
-    engine, pois, demo_hash = await asyncio.gather(
+    engine, pois = await asyncio.gather(
         asyncio.to_thread(ChrokEngine, str(cfg.models_dir)),
         asyncio.to_thread(PoiSearch, cfg.models_dir / "phnom_penh_pois.sqlite"),
-        asyncio.to_thread(auth.hash_password, "demo"),
     )
-    st = AppRuntime(cfg, engine, pois, demo_password_hash=demo_hash)
+    st = AppRuntime(cfg, engine, pois)
     st.db, st.redis = await asyncio.gather(
         init_postgres(cfg.database_url),
         init_redis(cfg.redis_url),

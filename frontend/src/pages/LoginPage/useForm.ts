@@ -51,15 +51,16 @@ export function useForm<K extends string>(initial: Record<K, string>, rules: Rul
   return { values, messages, set, validate, clear };
 }
 
-/** Shows a button spinner briefly, then runs the action (the prototype's request delay). */
-export function useDelayedSubmit(delayMs = 650) {
+export function useDelayedSubmit() {
   const [loading, setLoading] = useState(false);
-  const run = (action: () => Promise<void> | void) => {
+  const run = async (action: () => Promise<void> | void) => {
+    if (loading) return;
     setLoading(true);
-    setTimeout(async () => {
-      setLoading(false);
+    try {
       await action();
-    }, delayMs);
+    } finally {
+      setLoading(false);
+    }
   };
   return { loading, run };
 }

@@ -1,9 +1,9 @@
 export const emailOK = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
-export const phoneDigits = (value: string) => value.replace(/[^\d]/g, '').replace(/^0/, '');
-export const phoneOK = (value: string) => /^\d{8,10}$/.test(phoneDigits(value));
+export const phoneDigits = (value: string) => value.replace(/[^\d]/g, '').replace(/^(855|0)/, '');
+export const phoneOK = (value: string) => /^\d{8,9}$/.test(phoneDigits(value));
 
 export const PASSWORD_RULES = [
-  { id: 'length', label: '8+ characters', test: (value: string) => value.length >= 8 },
+  { id: 'length', label: '15+ characters', test: (value: string) => Array.from(value).length >= 15 },
   { id: 'upper', label: 'Uppercase', test: (value: string) => /[A-Z]/.test(value) },
   { id: 'lower', label: 'Lowercase', test: (value: string) => /[a-z]/.test(value) },
   { id: 'number', label: 'Number', test: (value: string) => /\d/.test(value) },

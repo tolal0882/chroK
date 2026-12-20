@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import { ProviderDialog } from '../../LoginPage/components/Accounts';
+import { memo, useState, useCallback, useEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
@@ -60,6 +61,7 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
   const { copy } = locale;
   const searching = view === 'search';
   const place = view === 'place' && cur;
+  const [provider, setProvider] = useState<'google' | 'telegram' | null>(null);
   const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -296,6 +298,12 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
           />
         </div>
 
+        {session?.mode === 'user' && (['google', 'telegram'] as const).map(name => (
+          <button key={name} type="button" role="menuitem" className="menu-link" onClick={() => setProvider(name)}>
+            {lang === 'km' ? 'ភ្ជាប់' : 'Link'} {name === 'google' ? 'Google' : 'Telegram'}
+          </button>
+        ))}
+        {provider && <ProviderDialog link provider={provider} lang={lang} close={() => setProvider(null)} />}
         {session && (
           <button type="button" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
             {copy.logout}

@@ -2,6 +2,7 @@ import type { Session } from './session';
 
 export interface AuthResult {
   ok: boolean;
+  challenge?: string;
   /** 'backend_required' while only the demo adapter exists. */
   code?: string;
   session?: Session;
@@ -15,6 +16,7 @@ export interface SignInCredentials {
 }
 
 export interface RegisterDetails {
+  consent: string;
   fullName?: string;
   username?: string;
   email: string;

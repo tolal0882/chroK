@@ -2,383 +2,403 @@ import asyncio
 import hashlib
 import hmac
 import json
-import logging
+import os
+import re
 import secrets
 import time
+from typing import Literal
 
-import jwt
-from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+import asyncpg
+import httpx
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError, InvalidHashError
+from email_validator import validate_email, EmailNotValidError
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from google.auth.transport.requests import Request as GoogleRequest
+from google.oauth2 import id_token
+from pydantic import BaseModel, Field
 
-logger = logging.getLogger("chrok.auth")
-router = APIRouter(prefix="/auth", tags=["auth"])
-
-_OTP_TTL_SECONDS = 300
-_OTP_MAX_ATTEMPTS = 5
-_RESET_TOKEN_TTL_SECONDS = 600
-
-
-class SignInRequest(BaseModel):
-    method: str = "email"
-    identifier: str
-    secret: str
+POLICY = "2026-12-20"
+COOKIE = "__Host-chrok"
+hasher = PasswordHasher(memory_cost=19456, time_cost=2, parallelism=1)
+hash_slots = asyncio.Semaphore(4)
 
 
-class RegisterRequest(BaseModel):
-    full_name: str | None = None
-    username: str | None = None
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def fail(code):
+    return {"ok": False, "code": code}
+
+
+async def limited(cache, key, maximum, seconds):
+    count = await cache.eval("""
+        local n = redis.call('INCR', KEYS[1])
+        if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+        return n
+    """, 1, "auth:limit:" + digest(key), seconds)
+    return count > maximum
+
+
+async def guard(request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    state = request.app.state.chrok
+    if state.db is None or state.redis is None:
+        raise HTTPException(503, "unavailable")
+    if request.method == "POST":
+        if request.headers.get("x-chrok-auth") != "1":
+            raise HTTPException(403, "invalid_request")
+        if await limited(state.redis, "ip:" + request.client.host, 60, 60):
+            raise HTTPException(429, "rate_limit")
+
+
+router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(guard)])
+
+
+class Credentials(BaseModel):
+    method: Literal["email", "phone"]
+    identifier: str = Field(max_length=254)
+    secret: str = Field(max_length=512)
+
+
+class Registration(BaseModel):
+    full_name: str = Field(max_length=100)
+    username: str = Field(pattern=r"^[a-zA-Z0-9_]{3,24}$")
     email: str = ""
     phone: str = ""
-    password: str | None = None
+    password: str = Field(max_length=512)
+    consent: str
 
 
-class RecoveryRequest(BaseModel):
-    method: str = "email"
-    target: str
+class Recovery(BaseModel):
+    method: Literal["email", "phone"]
+    target: str = Field(max_length=254)
 
 
-class VerifyRequest(BaseModel):
-    code: str
-    target: str = ""
+class Challenge(BaseModel):
+    challenge: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
-class ResetRequest(BaseModel):
-    secret: str
-    reset_token: str = ""
+class Verification(Challenge):
+    code: str = Field(pattern=r"^[0-9]{6}$")
 
 
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32)
-    return f"scrypt${salt.hex()}${dk.hex()}"
+class Reset(BaseModel):
+    secret: str = Field(max_length=512)
+    reset_token: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
-def verify_password(stored: str | None, provided: str) -> bool:
-    if not stored or not provided:
-        return False
-    if stored.startswith("scrypt$"):
-        parts = stored.split("$")
-        if len(parts) != 3:
-            return False
-        try:
-            salt = bytes.fromhex(parts[1])
-            expected = bytes.fromhex(parts[2])
-        except ValueError:
-            return False
-        actual = hashlib.scrypt(provided.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=len(expected))
-        return hmac.compare_digest(actual, expected)
-    # Constant-time fallback only for legacy non-empty plaintext rows
-    return hmac.compare_digest(stored, provided)
-
-
-def _issue_token(secret: str, subject: str, ttl_seconds: int = 86400) -> str:
-    now = int(time.time())
-    return jwt.encode({"sub": subject, "iat": now, "exp": now + ttl_seconds}, secret, algorithm="HS256")
-
-
-def verify_bearer_token(request: Request) -> str | None:
-    auth_header = request.headers.get("authorization") or ""
-    if not auth_header.lower().startswith("bearer "):
-        return None
-    token = auth_header[7:].strip()
-    if not token:
-        return None
-    st = request.app.state.chrok
+def destination(method, raw):
+    if method == "phone":
+        digits = re.sub(r"[ ()-]", "", raw)
+        match = re.fullmatch(r"(?:\+?855|0)?([1-9][0-9]{7,8})", digits)
+        return match[1] if match else ""
     try:
-        payload = jwt.decode(token, st.cfg.jwt_secret, algorithms=["HS256"])
-        sub = payload.get("sub")
-        return str(sub) if sub else None
-    except jwt.PyJWTError:
-        return None
-
-
-def _hash_otp(code: str) -> str:
-    return hashlib.sha256(code.encode("utf-8")).hexdigest()
-
-
-def _normalize_phone(raw: str) -> str:
-    digits = "".join(ch for ch in raw if ch.isdigit())
-    if digits.startswith("855") and 8 <= len(digits) - 3 <= 10:
-        digits = digits[3:]
-    if digits.startswith("0"):
-        digits = digits[1:]
-    return digits
-
-
-def _normalize_target(raw: str, method: str | None = None) -> str:
-    cleaned = raw.strip().lower()
-    if not cleaned:
+        return validate_email(raw.strip(), check_deliverability=False).normalized.lower()
+    except EmailNotValidError:
         return ""
-    if method == "phone" or ("@" not in cleaned and len(_normalize_phone(cleaned)) >= 8):
-        return _normalize_phone(cleaned)
-    return cleaned
+
+
+def strong(value):
+    return len(value) >= 15 and all(re.search(rule, value) for rule in
+                                    ("[A-Z]", "[a-z]", "[0-9]", "[!@#$%^&*]"))
+
+
+async def hash_password(value):
+    async with hash_slots:
+        return await asyncio.to_thread(hasher.hash, value)
+
+
+def matches(stored, value):
+    try:
+        if stored.startswith("scrypt$"):
+            _, salt, expected = stored.split("$")
+            result = hashlib.scrypt(value.encode(), salt=bytes.fromhex(salt), n=16384, r=8, p=1, dklen=32)
+            return hmac.compare_digest(result.hex(), expected)
+        return hasher.verify(stored, value)
+    except (VerificationError, InvalidHashError, ValueError):
+        return False
+
+
+def session_key(request):
+    token = request.cookies.get(COOKIE) or request.headers.get("authorization", "").removeprefix("Bearer ")
+    return digest(token)
+
+
+async def verify_bearer_token(request):
+    db = request.app.state.chrok.db
+    if db is not None:
+        return await db.fetchval("SELECT user_id FROM auth_sessions WHERE digest=$1 AND expires_at>now()",
+                                 session_key(request))
+
+
+async def issue(conn, request, response, uid):
+    ttl = request.app.state.chrok.cfg.jwt_ttl_seconds
+    token = secrets.token_urlsafe(32)
+    await conn.execute("DELETE FROM auth_sessions WHERE expires_at <= now() OR digest=$1", session_key(request))
+    await conn.execute("INSERT INTO auth_sessions(digest,user_id,expires_at) VALUES($1,$2,now()+$3*interval '1 second')",
+                       digest(token), uid, ttl)
+    if request.headers.get("x-chrok-session") == "cookie":
+        response.set_cookie(COOKIE, token, max_age=ttl, secure=True, httponly=True, samesite="lax")
+        return {"ok": True}
+    return {"ok": True, "access_token": token}
+
+
+@router.post("/logout")
+async def logout(request: Request, response: Response):
+    await request.app.state.chrok.db.execute("DELETE FROM auth_sessions WHERE digest=$1", session_key(request))
+    response.delete_cookie(COOKIE, secure=True, httponly=True, samesite="lax")
+    return {"ok": True}
+
+
+@router.get("/session")
+async def session(request: Request):
+    return {"ok": bool(await verify_bearer_token(request))}
+
+
+async def find_user(db, method, target):
+    if method == "phone":
+        return await db.fetchrow("SELECT id,password FROM users WHERE phone=$1 AND phone<>''", target)
+    return await db.fetchrow("SELECT id,password FROM users WHERE lower(email)=$1", target)
 
 
 @router.post("/login")
-async def login(request: Request, payload: SignInRequest):
+async def login(request: Request, response: Response, payload: Credentials):
     st = request.app.state.chrok
-    ident = payload.identifier.strip().lower()
-    ident_phone = _normalize_phone(ident) if (payload.method == "phone" or "@" not in ident) else ""
-    if not ident or not payload.secret.strip():
-        return {"ok": False, "code": "missing_credentials", "access_token": None}
+    target = destination(payload.method, payload.identifier)
+    if not target or await limited(st.redis, "login:" + target, 10, 300):
+        return fail("invalid_credentials")
+    row = await find_user(st.db, payload.method, target)
+    async with hash_slots:
+        if not row or not await asyncio.to_thread(matches, row["password"], payload.secret):
+            return fail("invalid_credentials")
+    async with st.db.acquire() as conn, conn.transaction():
+        if not await conn.fetchval("SELECT id FROM users WHERE id=$1 AND password=$2 FOR UPDATE", *row.values()):
+            return fail("invalid_credentials")
+        if row["password"].startswith("scrypt$"):
+            await conn.execute("UPDATE users SET password=$1 WHERE id=$2", await hash_password(payload.secret), row["id"])
+        return await issue(conn, request, response, row["id"])
 
-    if st.db is not None:
+
+def sms_enabled():
+    return os.getenv("BREVO_ENABLE_SMS") == "true" and bool(os.getenv("BREVO_SMS_SENDER"))
+
+
+@router.get("/providers")
+async def providers():
+    return {"sms": sms_enabled(), "google": os.getenv("GOOGLE_CLIENT_ID"),
+            "telegram": os.getenv("TELEGRAM_BOT_USERNAME") if os.getenv("TELEGRAM_BOT_TOKEN") else None,
+            "contact": os.getenv("PRIVACY_CONTACT")}
+
+
+async def deliver(st, record, code):
+    target = record["target"]
+    purpose = "password reset" if record.get("uid") else "registration"
+    message = f"CHROK {purpose} code: {code}. Expires in 60 seconds. Never share this code."
+    if record["method"] == "phone":
+        path = "transactionalSMS/sms"
+        body = {"sender": os.environ["BREVO_SMS_SENDER"], "recipient": "855" + target,
+                "content": message, "type": "transactional"}
+    else:
+        path = "smtp/email"
+        body = {"sender": {"email": os.environ["BREVO_SENDER"], "name": "CHROK"},
+                "to": [{"email": target}], "subject": "CHROK verification", "textContent": message}
+    result = await st.http.post("https://api.brevo.com/v3/" + path, json=body,
+                                headers={"api-key": os.environ["BREVO_API_KEY"]}, timeout=8)
+    result.raise_for_status()
+
+
+async def send(st, record, challenge):
+    cache = st.redis
+    target = record["target"]
+    if record["method"] == "phone" and not sms_enabled():
+        return fail("sms_disabled")
+    if await limited(cache, "send:" + target, 5, 3600):
+        return fail("rate_limit")
+    if not await cache.set("auth:cool:" + digest(target), "1", ex=60, nx=True):
+        return fail("rate_limit")
+    code = f"{secrets.randbelow(1000000):06d}"
+    if not record.get("unknown"):
         try:
-            row = await st.db.fetchrow(
-                "SELECT email, password FROM users WHERE LOWER(email) = $1 OR phone = $1 OR ($2 != '' AND phone = $2) OR LOWER(username) = $1 LIMIT 1",
-                ident,
-                ident_phone,
-            )
-        except Exception as exc:
-            logger.error("Auth DB error during login: %s", exc)
-            return JSONResponse(
-                status_code=503,
-                content={"ok": False, "code": "service_unavailable", "access_token": None},
-            )
-        if row is None or not await asyncio.to_thread(verify_password, row["password"], payload.secret):
-            return {"ok": False, "code": "invalid_credentials", "access_token": None}
-        subject = (row["email"] or ident).lower()
-        return {
-            "ok": True,
-            "code": None,
-            "access_token": _issue_token(st.cfg.jwt_secret, subject, st.cfg.jwt_ttl_seconds),
-        }
-
-    user = st.users.get(ident) or next(
-        (
-            u
-            for u in st.users.values()
-            if u["phone"] == ident
-            or (ident_phone and _normalize_phone(u["phone"]) == ident_phone)
-            or u["username"].lower() == ident
-        ),
-        None,
-    )
-    if user is None or not await asyncio.to_thread(verify_password, user.get("password"), payload.secret):
-        return {"ok": False, "code": "invalid_credentials", "access_token": None}
-
-    return {
-        "ok": True,
-        "code": None,
-        "access_token": _issue_token(st.cfg.jwt_secret, user["email"], st.cfg.jwt_ttl_seconds),
-    }
+            await deliver(st, record, code)
+        except (KeyError, httpx.HTTPError):
+            return fail("delivery_failed")
+    key = "auth:" + challenge
+    async with cache.pipeline() as pipe:
+        if not record.get("unknown"):
+            pipe.set(key + ":otp", digest(challenge + code), ex=60)
+        pipe.set(key, json.dumps(record), ex=900)
+        pipe.delete(key + ":tries")
+        await pipe.execute()
+    return {"ok": True, "challenge": challenge}
 
 
 @router.post("/register")
-async def register(request: Request, payload: RegisterRequest):
+async def register(request: Request, payload: Registration):
     st = request.app.state.chrok
-    raw_email = (payload.email or "").strip().lower()
-    full_name = (payload.full_name or "").strip()
-    phone = _normalize_phone(payload.phone or "")
-    password = payload.password or ""
-
-    if not raw_email and not phone:
-        return {"ok": False, "code": "missing_credentials", "access_token": None}
-    if len(password.strip()) < 6:
-        return {"ok": False, "code": "weak_password", "access_token": None}
-
-    email = raw_email or f"{phone}@phone.chrok.local"
-    username = (payload.username or raw_email or phone).strip()
-    pw_hash = await asyncio.to_thread(hash_password, password)
-
-    if st.db is not None:
-        try:
-            if phone:
-                existing_phone = await st.db.fetchrow(
-                    "SELECT 1 FROM users WHERE phone = $1 LIMIT 1",
-                    phone,
-                )
-                if existing_phone is not None:
-                    return {"ok": False, "code": "already_exists", "access_token": None}
-            await st.db.execute(
-                "INSERT INTO users (full_name, username, email, phone, password) VALUES ($1, $2, $3, $4, $5)",
-                full_name,
-                username,
-                email,
-                phone,
-                pw_hash,
-            )
-        except Exception as exc:
-            exc_name = type(exc).__name__
-            if "UniqueViolation" in exc_name or "unique" in str(exc).lower():
-                return {"ok": False, "code": "already_exists", "access_token": None}
-            logger.error("Auth DB error during register: %s", exc)
-            return JSONResponse(
-                status_code=503,
-                content={"ok": False, "code": "service_unavailable", "access_token": None},
-            )
-    else:
-        if email in st.users or any(
-            (phone and u["phone"] == phone) or u["username"].lower() == username.lower()
-            for u in st.users.values()
-        ):
-            return {"ok": False, "code": "already_exists", "access_token": None}
-
-    st.users[email] = {
-        "full_name": full_name,
-        "username": username,
-        "email": email,
-        "phone": phone,
-        "password": pw_hash,
-    }
-    return {
-        "ok": True,
-        "code": None,
-        "access_token": _issue_token(st.cfg.jwt_secret, email, st.cfg.jwt_ttl_seconds),
-    }
+    if payload.consent != POLICY or len(payload.full_name.strip()) < 2 or bool(payload.email) == bool(payload.phone):
+        return fail("invalid_registration")
+    if not strong(payload.password):
+        return fail("weak_password")
+    method = "email" if payload.email else "phone"
+    target = destination(method, payload.email or payload.phone)
+    if not target:
+        return fail("invalid_target")
+    if await find_user(st.db, method, target) or await st.db.fetchval(
+            "SELECT id FROM users WHERE lower(username)=lower($1)", payload.username):
+        return fail("already_exists")
+    record = dict(method=method, target=target, name=payload.full_name.strip(), username=payload.username,
+                  password=await hash_password(payload.password), consent=payload.consent)
+    return await send(st, record, secrets.token_hex(32))
 
 
 @router.post("/recover")
-async def recover(request: Request, payload: RecoveryRequest) -> dict:
+async def recover(request: Request, payload: Recovery):
     st = request.app.state.chrok
-    target = _normalize_target(payload.target, payload.method)
+    target = destination(payload.method, payload.target)
     if not target:
-        return {"ok": False, "code": "missing_target", "access_token": None}
+        return fail("invalid_target")
+    row = await find_user(st.db, payload.method, target)
+    record = dict(method=payload.method, target=target, uid=row["id"] if row else None, unknown=not row)
+    return await send(st, record, secrets.token_hex(32))
 
-    otp_code = f"{secrets.randbelow(1_000_000):06d}"
-    record = {
-        "code_hash": _hash_otp(otp_code),
-        "attempts": 0,
-        "expires_at": time.time() + _OTP_TTL_SECONDS,
-    }
 
-    stored = False
-    if st.redis is not None:
-        try:
-            await st.redis.setex(f"chrok:otp:{target}", _OTP_TTL_SECONDS, json.dumps(record))
-            stored = True
-        except Exception as exc:
-            logger.warning("Redis OTP store failed, falling back to memory: %s", exc)
-    if not stored:
-        st.otps[target] = record
+@router.post("/resend")
+async def resend(request: Request, payload: Challenge):
+    st = request.app.state.chrok
+    key = "auth:" + payload.challenge
+    raw = await st.redis.get(key)
+    if not raw or await st.redis.exists(key + ":otp"):
+        return fail("expired_or_active")
+    return await send(st, json.loads(raw), payload.challenge)
 
-    logger.info("Password recovery OTP generated for target=%s (delivery stub)", target)
-    return {"ok": True, "code": "otp_sent", "access_token": None}
+
+# Compare, count and consume together across workers. A fifth miss retires this code.
+CONSUME = """
+local expected = redis.call('GET', KEYS[2])
+if not expected then return nil end
+if expected ~= ARGV[1] then
+    local tries = redis.call('INCR', KEYS[3])
+    redis.call('EXPIRE', KEYS[3], 60)
+    if tries >= 5 then redis.call('DEL', KEYS[2]) end
+    return nil
+end
+local pending = redis.call('GET', KEYS[1])
+redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+return pending
+"""
+
+
+async def create_user(conn, name, username, email, phone, password):
+    uid = await conn.fetchval("""
+        INSERT INTO users(full_name,username,email,phone,password)
+        VALUES($1,$2,$3,$4,$5) RETURNING id
+    """, name, username, email, phone, password)
+    await conn.execute("INSERT INTO user_consents(user_id,version) VALUES($1,$2)", uid, POLICY)
+    return uid
 
 
 @router.post("/verify")
-async def verify(request: Request, payload: VerifyRequest) -> dict:
+async def verify(request: Request, response: Response, payload: Verification):
     st = request.app.state.chrok
-    entered = payload.code.strip()
-    target = _normalize_target(payload.target)
-    if len(entered) != 6 or not entered.isdigit() or not target:
-        return {"ok": False, "code": "invalid_code", "access_token": None}
-
-    record = None
-    from_redis = False
-    if st.redis is not None:
-        try:
-            raw = await st.redis.get(f"chrok:otp:{target}")
-            if raw:
-                record = json.loads(raw)
-                from_redis = True
-        except Exception as exc:
-            logger.warning("Redis OTP read failed: %s", exc)
-
-    if record is None:
-        record = st.otps.get(target)
-
-    if not record or time.time() > float(record.get("expires_at", 0)):
-        st.otps.pop(target, None)
-        return {"ok": False, "code": "invalid_code", "access_token": None}
-
-    if int(record.get("attempts", 0)) >= _OTP_MAX_ATTEMPTS:
-        st.otps.pop(target, None)
-        if from_redis and st.redis is not None:
-            try:
-                await st.redis.delete(f"chrok:otp:{target}")
-            except Exception:
-                pass
-        return {"ok": False, "code": "too_many_attempts", "access_token": None}
-
-    expected_hash = str(record.get("code_hash") or "")
-    if not hmac.compare_digest(_hash_otp(entered), expected_hash):
-        record["attempts"] = int(record.get("attempts", 0)) + 1
-        if from_redis and st.redis is not None:
-            try:
-                ttl = max(1, int(float(record["expires_at"]) - time.time()))
-                await st.redis.setex(f"chrok:otp:{target}", ttl, json.dumps(record))
-            except Exception:
-                pass
-        else:
-            st.otps[target] = record
-        return {"ok": False, "code": "invalid_code", "access_token": None}
-
-    # Verified: consume OTP and issue single-use short-lived reset token
-    st.otps.pop(target, None)
-    if from_redis and st.redis is not None:
-        try:
-            await st.redis.delete(f"chrok:otp:{target}")
-        except Exception:
-            pass
-
-    reset_token = secrets.token_urlsafe(32)
-    reset_record = {"target": target, "expires_at": time.time() + _RESET_TOKEN_TTL_SECONDS}
-    stored = False
-    if st.redis is not None:
-        try:
-            await st.redis.setex(f"chrok:reset:{reset_token}", _RESET_TOKEN_TTL_SECONDS, json.dumps(reset_record))
-            stored = True
-        except Exception as exc:
-            logger.warning("Redis reset token store failed, falling back to memory: %s", exc)
-    if not stored:
-        st.reset_tokens[reset_token] = reset_record
-
-    return {"ok": True, "code": None, "access_token": None, "reset_token": reset_token}
+    key = "auth:" + payload.challenge
+    raw = await st.redis.eval(CONSUME, 3, key, key + ":otp", key + ":tries",
+                              digest(payload.challenge + payload.code))
+    if not raw:
+        return fail("invalid_code")
+    record = json.loads(raw)
+    if record.get("uid"):
+        token = secrets.token_hex(32)
+        await st.redis.set("auth:reset:" + digest(token), record["uid"], ex=600)
+        return {"ok": True, "reset_token": token}
+    if record["consent"] != POLICY:
+        return fail("expired")
+    phone = record["target"] if record["method"] == "phone" else ""
+    email = f"{phone}@phone.chrok.local" if phone else record["target"]
+    try:
+        async with st.db.acquire() as conn, conn.transaction():
+            uid = await create_user(conn, record["name"], record["username"], email, phone, record["password"])
+            return await issue(conn, request, response, uid)
+    except asyncpg.UniqueViolationError:
+        return fail("already_exists")
 
 
 @router.post("/reset")
-async def reset(request: Request, payload: ResetRequest):
+async def reset(request: Request, payload: Reset):
     st = request.app.state.chrok
-    if len(payload.secret.strip()) < 6:
-        return {"ok": False, "code": "weak_password", "access_token": None}
+    if not strong(payload.secret):
+        return fail("weak_password")
+    uid = await st.redis.getdel("auth:reset:" + digest(payload.reset_token))
+    if not uid:
+        return fail("invalid_reset_token")
+    password = await hash_password(payload.secret)
+    async with st.db.acquire() as conn, conn.transaction():
+        await conn.execute("UPDATE users SET password=$1 WHERE id=$2", password, int(uid))
+        await conn.execute("DELETE FROM auth_sessions WHERE user_id=$1", int(uid))
+    return {"ok": True}
 
-    reset_token = payload.reset_token.strip()
-    if not reset_token:
-        return {"ok": False, "code": "invalid_reset_token", "access_token": None}
 
-    record = None
-    if st.redis is not None:
-        try:
-            raw = await st.redis.get(f"chrok:reset:{reset_token}")
-            if raw:
-                record = json.loads(raw)
-                await st.redis.delete(f"chrok:reset:{reset_token}")
-        except Exception as exc:
-            logger.warning("Redis reset token read failed: %s", exc)
+class Social(BaseModel):
+    provider: Literal["google", "telegram"]
+    credential: str | dict[str, str | int]
+    consent: str = ""
+    link: bool = False
 
-    if record is None:
-        record = st.reset_tokens.pop(reset_token, None)
 
-    if not record or time.time() > float(record.get("expires_at", 0)):
-        return {"ok": False, "code": "invalid_reset_token", "access_token": None}
+def social_identity(payload):
+    if payload.provider == "google":
+        audience = os.environ["GOOGLE_CLIENT_ID"]
+        if not audience or not isinstance(payload.credential, str):
+            raise ValueError
+        claims = id_token.verify_oauth2_token(payload.credential, GoogleRequest(), audience)
+        if not claims.get("email_verified"):
+            raise ValueError
+        return claims["sub"], claims.get("name"), claims["email"].lower(), digest(payload.credential)
 
-    target = str(record.get("target") or "").strip().lower()
-    if not target:
-        return {"ok": False, "code": "invalid_reset_token", "access_token": None}
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    if not token or not isinstance(payload.credential, dict):
+        raise ValueError
+    data = payload.credential.copy()
+    signature = data.pop("hash")
+    check = "\n".join(f"{k}={data[k]}" for k in sorted(data))
+    key = hashlib.sha256(token.encode()).digest()
+    expected = hmac.new(key, check.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, str(signature)) or not 0 <= time.time() - int(data["auth_date"]) <= 300:
+        raise ValueError
+    subject = str(int(data["id"]))
+    return subject, data.get("first_name"), f"{subject}@telegram.chrok.local", expected
 
-    pw_hash = await asyncio.to_thread(hash_password, payload.secret)
 
-    if st.db is not None:
-        try:
-            await st.db.execute(
-                "UPDATE users SET password = $1 WHERE LOWER(email) = $2 OR phone = $2 OR LOWER(username) = $2",
-                pw_hash,
-                target,
-            )
-        except Exception as exc:
-            logger.error("Auth DB error during password reset: %s", exc)
-            return JSONResponse(
-                status_code=503,
-                content={"ok": False, "code": "service_unavailable", "access_token": None},
-            )
-
-    user = st.users.get(target) or next(
-        (u for u in st.users.values() if u["phone"] == target or u["username"].lower() == target),
-        None,
-    )
-    if user is not None:
-        user["password"] = pw_hash
-
-    return {"ok": True, "code": None, "access_token": None}
+@router.post("/social")
+async def social(request: Request, response: Response, payload: Social):
+    st = request.app.state.chrok
+    try:
+        subject, name, email, proof = await asyncio.to_thread(social_identity, payload)
+    except (ValueError, KeyError, TypeError):
+        return fail("invalid_identity")
+    if not await st.redis.set("auth:proof:" + proof, "1", ex=3700, nx=True):
+        return fail("used_identity")
+    try:
+        async with st.db.acquire() as conn, conn.transaction():
+            owner = await conn.fetchval("SELECT user_id FROM auth_identities WHERE provider=$1 AND subject=$2",
+                                        payload.provider, subject)
+            if payload.link:
+                uid = await conn.fetchval("""SELECT user_id FROM auth_sessions WHERE digest=$1
+                    AND expires_at>now() AND created_at>now()-interval '10 minutes' FOR UPDATE""", session_key(request))
+                if not uid or (owner and owner != uid):
+                    return fail("link_denied")
+            elif owner:
+                uid = owner
+            else:
+                if payload.consent != POLICY:
+                    return fail("consent_required")
+                username = "rider_" + secrets.token_hex(6)
+                uid = await create_user(conn, str(name or username)[:100], username, email, "", "")
+            if not owner:
+                await conn.execute("INSERT INTO auth_identities VALUES($1,$2,$3)", payload.provider, subject, uid)
+            if payload.link:
+                return {"ok": True}
+            return await issue(conn, request, response, uid)
+    except asyncpg.UniqueViolationError:
+        return fail("already_exists")

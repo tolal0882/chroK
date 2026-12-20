@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { authRequest } from './services/adapters/apiAuth';
+import { clearSession, readSession } from './services/session';
 import { useSession } from './hooks/useSession';
 
 const loadLoginPage = () => import('./pages/LoginPage/LoginPage').then((module) => ({ default: module.LoginPage }));
@@ -26,6 +28,16 @@ function AppFallback({ label }: { label: string }) {
 /** Enter directly into the map; login opens on demand from the profile menu. */
 export function App() {
   const session = useSession();
+  useEffect(() => {
+    if (session?.mode !== 'user') return;
+    const check = async () => {
+      const result = await authRequest('session');
+      if (!result.ok && result.code !== 'network_error' && readSession() === session) clearSession();
+    };
+    void check();
+    const timer = window.setInterval(check, 60000);
+    return () => clearInterval(timer);
+  }, [session]);
   const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {

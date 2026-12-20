@@ -25,7 +25,7 @@ export function LoginArt({ theme }: { theme: ThemeName }) {
 
   return (
     <div className="login-art" aria-hidden="true">
-      <div className={`login-art-layer${dark ? '' : ' is-active'}`}>
+      <div className="login-art-layer is-active">
         <img className="login-art-scene" src={`${BASE}login/${device}-day-scene.svg`} alt="" aria-hidden="true" draggable={false} />
         <img className="login-art-motion" src={`${BASE}login/${device}-day-motion.svg`} alt="" aria-hidden="true" draggable={false} />
       </div>

@@ -1,76 +1,47 @@
 import { CONFIG } from '../../config';
+import { readSession } from '../session';
 import type { AuthAdapter, AuthResult } from '../authTypes';
 
-async function postJson<T extends AuthResult>(path: string, body: unknown): Promise<T> {
+export const version = '2026-12-20';
+const cookie = import.meta.env.PROD && CONFIG.apiBaseUrl === 'https://chork-v2-production.up.railway.app';
+const base = cookie ? '' : CONFIG.apiBaseUrl;
+export const providers = () => fetch(base + '/auth/providers').then(r => r.json());
+
+export async function authRequest(path: string, body?: unknown): Promise<AuthResult> {
+  const token = readSession()?.accessToken;
   try {
-    const res = await fetch(`${CONFIG.apiBaseUrl}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await fetch(base + '/auth/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Chrok-Auth': '1',
+        'X-Chrok-Session': cookie ? 'cookie' : 'bearer',
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
       body: JSON.stringify(body),
     });
-    return (await res.json()) as T;
+    const data = await res.json();
+    if (!res.ok || !data.ok) return { ok: false, code: data.code || data.detail };
+    if (data.reset_token) return { ok: true, resetToken: data.reset_token };
+    if (data.challenge) return { ok: true, challenge: data.challenge };
+    if (['login', 'verify', 'social'].includes(path)) {
+      return { ok: true, session: { mode: 'user', startedAt: new Date().toISOString(), accessToken: data.access_token } };
+    }
+    return { ok: true };
   } catch {
-    return { ok: false, code: 'network_error' } as T;
+    return { ok: false, code: 'network_error' };
   }
 }
 
-/** Live backend auth adapter talking to the FastAPI + Rust PyO3 API. */
 export const apiAuth: AuthAdapter = {
-  async signIn(credentials) {
-    const data = await postJson<AuthResult & { access_token?: string }>('/auth/login', credentials);
-    if (data.ok) {
-      return {
-        ok: true,
-        session: {
-          mode: 'user',
-          startedAt: new Date().toISOString(),
-          ...(data.access_token ? { accessToken: data.access_token } : {}),
-        },
-      };
-    }
-    return { ok: false, code: data.code || 'invalid_credentials' };
-  },
-  async register(details) {
-    const data = await postJson<AuthResult & { access_token?: string }>('/auth/register', {
-      full_name: details.fullName,
-      username: details.username,
-      email: details.email,
-      phone: details.phone,
-      password: details.password,
-    });
-    if (data.ok) {
-      return {
-        ok: true,
-        session: {
-          mode: 'user',
-          startedAt: new Date().toISOString(),
-          ...(data.access_token ? { accessToken: data.access_token } : {}),
-        },
-      };
-    }
-    return { ok: false, code: data.code || 'registration_failed' };
-  },
-  async requestRecovery(target) {
-    return postJson('/auth/recover', target);
-  },
-  async verifyCode(payload) {
-    const data = await postJson<AuthResult & { reset_token?: string }>('/auth/verify', {
-      code: payload.code,
-      target: payload.target ?? '',
-    });
-    return {
-      ok: Boolean(data.ok),
-      code: data.code,
-      resetToken: data.reset_token,
-    };
-  },
-  async resetPassword(payload) {
-    return postJson('/auth/reset', {
-      secret: payload.secret,
-      reset_token: payload.resetToken ?? '',
-    });
-  },
-  async signInWithGoogle() {
-    return { ok: false, code: 'backend_required' };
-  },
+  signIn: credentials => authRequest('login', credentials),
+  register: details => authRequest('register', {
+    full_name: details.fullName, username: details.username,
+    email: details.email, phone: details.phone, password: details.password,
+    consent: details.consent,
+  }),
+  requestRecovery: target => authRequest('recover', target),
+  verifyCode: payload => authRequest('verify', { code: payload.code, challenge: payload.target }),
+  resetPassword: payload => authRequest('reset', { secret: payload.secret, reset_token: payload.resetToken }),
+  signInWithGoogle: async () => ({ ok: false, code: 'credential_required' }),
 };

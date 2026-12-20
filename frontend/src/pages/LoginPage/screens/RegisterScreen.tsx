@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { version } from '../../../services/adapters/apiAuth';
+import { deliveryError } from '../deliveryError';
 import { authService } from '../../../services/authService';
 import type { AuthCopy } from '../authCopy';
 import { Field, PasswordField, PhoneField } from '../components/Field';
@@ -22,14 +24,16 @@ const FIELD_IDS = {
 } as const;
 
 interface RegisterScreenProps {
+  sms: boolean;
   active: boolean;
   t: AuthCopy;
   onGoogle: () => void;
   onTelegram: () => void;
+  onRequested: (details: { email: string; phone: string }, challenge: string) => void;
   onLegal: (document: string) => void;
 }
 
-export function RegisterScreen({ active, t, onGoogle, onTelegram, onLegal }: RegisterScreenProps) {
+export function RegisterScreen({ sms, active, t, onGoogle, onTelegram, onLegal, onRequested }: RegisterScreenProps) {
   const [method, setMethod] = useState<SignupMethod>('email');
   const [terms, setTerms] = useState(false);
   const [termsMessage, setTermsMessage] = useState('');
@@ -44,7 +48,7 @@ export function RegisterScreen({ active, t, onGoogle, onTelegram, onLegal }: Reg
     (values) => {
       const same = Boolean(values.confirm) && values.confirm === values.password;
       return {
-        fullName: { error: values.fullName.trim().length >= 2 ? '' : t.errFullName },
+        fullName: { error: values.fullName.trim().length >= 2 && values.fullName.trim().length <= 100 ? '' : t.errFullName },
         username: { error: /^[A-Za-z0-9_]{3,24}$/.test(values.username) ? '' : t.errUsername },
         ...(method === 'email'
           ? { email: { error: emailOK(values.email) ? '' : t.errEmail } }
@@ -70,14 +74,17 @@ export function RegisterScreen({ active, t, onGoogle, onTelegram, onLegal }: Reg
       username: form.values.username.trim(),
       email: method === 'email' ? form.values.email.trim() : '',
       phone: method === 'phone' ? form.values.phone.trim() : '',
+      consent: version,
       password: form.values.password,
     };
     run(async () => {
       const result = await authService.register(details);
-      if (result.ok && result.session) {
-        const { session } = result;
-        setStatus({ kind: 'success', content: <strong>{t.registerSuccess}</strong> });
-        window.setTimeout(() => authService.startSession(session), 450);
+      if (result.ok && result.challenge) {
+        form.clear('password');
+        form.clear('confirm');
+        setStatus(null);
+        onRequested(details, result.challenge);
+        window.location.hash = '#verify-' + method;
         return;
       }
       if (result.code === 'already_exists') {
@@ -96,7 +103,7 @@ export function RegisterScreen({ active, t, onGoogle, onTelegram, onLegal }: Reg
       }
       setStatus({
         kind: 'error',
-        content: <strong>{t.registerFailed}</strong>,
+        content: <strong>{deliveryError(result.code, t)}</strong>,
       });
     });
   };
@@ -111,7 +118,7 @@ export function RegisterScreen({ active, t, onGoogle, onTelegram, onLegal }: Reg
           <Field id="fullName" name="fullName" label={t.fullName} autoComplete="name" placeholder={t.fullNamePlaceholder} value={form.values.fullName} message={form.messages.fullName} onChange={(v) => form.set('fullName', v)} />
           <Field id="username" name="username" label={t.username} autoComplete="username" placeholder={t.usernamePlaceholder} value={form.values.username} message={form.messages.username} onChange={(v) => form.set('username', v)} />
         </div>
-        <Segment value={method} label={t.signupMethodAria} options={signupMethods} onChange={setMethod} />
+        {sms && <Segment value={method} label={t.signupMethodAria} options={signupMethods} onChange={setMethod} />}
         {method === 'email' ? (
           <Field id="registerEmail" name="email" label={t.emailLabel} type="email" autoComplete="email" placeholder={t.emailOrPhonePlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
         ) : (
