@@ -31,8 +31,8 @@ interface LoginPageProps {
 /** The sign-in, register, recovery and verification screens. */
 export function LoginPage({ onClose }: LoginPageProps) {
   const screen = useAuthScreen();
-  /* Same language as the map: Khmer unless the rider picked English. */
-  const lang: Lang = getPreference('lang', 'km') === 'en' ? 'en' : 'km';
+  /* Same language as the map: English unless the rider picked Khmer. */
+  const lang: Lang = getPreference('lang', 'en') === 'km' ? 'km' : 'en';
   const copy = copyFor(lang);
   const theme = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
