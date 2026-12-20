@@ -7,6 +7,8 @@ import { useView } from '../ViewContext';
 interface ForecastSegmentProps {
   /** Optional 5-step flood depth series (cm) for the active spot or route. */
   depths?: number[];
+  /** The routes screen shows only times, like the design; depths stay in the screen reader text. */
+  showDepths?: boolean;
   onSelect: (step: number) => void;
 }
 
@@ -19,7 +21,7 @@ const alignAt = (index: number): CSSProperties => ({
 });
 
 /** Inline flood forecast for the Place and Directions panels: a straight slider over the next hour, depth above each step. */
-export const ForecastSegment = memo(function ForecastSegment({ depths, onSelect }: ForecastSegmentProps) {
+export const ForecastSegment = memo(function ForecastSegment({ depths, showDepths = true, onSelect }: ForecastSegmentProps) {
   const { copy, step, floodRev, clock } = useView();
   const railRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -66,7 +68,7 @@ export const ForecastSegment = memo(function ForecastSegment({ depths, onSelect 
 
   return (
     <div className="fc">
-      <div className="fc-row fc-vals" aria-hidden="true">
+      <div className="fc-row fc-vals" aria-hidden="true" hidden={!showDepths}>
         {stepDepths.map((depth, i) => (
           <span
             key={i}

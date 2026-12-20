@@ -20,7 +20,12 @@ const ALL_SEARCH_REFS: Ref[] = [
 
 const RECENT_REFS: Ref[] = [1, 2, 3, 4, 5, 6].map((i) => ({ kind: 'p', i }));
 
+/** Bundled covered shelters (malls, fuel canopies, market arcades), listed without the backend. */
+const SHELTER_CAT = 'shelter';
+const SHELTER_REFS: Ref[] = shelters.map((_, i): Ref => ({ kind: 'h', i }));
+
 const QUICK_CATEGORIES: { id: string; en: string; km: string }[] = [
+  { id: SHELTER_CAT, en: 'Shelters', km: 'ទីជម្រក' },
   { id: 'restaurant', en: 'Restaurants', km: 'ភោជនីយដ្ឋាន' },
   { id: 'cafe', en: 'Cafes', km: 'កាហ្វេ' },
   { id: 'store', en: 'Stores', km: 'ហាងទំនិញ' },
@@ -99,7 +104,7 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
   }, [open]);
 
   useEffect(() => {
-    if (!open || needle || !selectedCat) {
+    if (!open || needle || !selectedCat || selectedCat === SHELTER_CAT) {
       setNearbyHits([]);
       setLoadingNearby(false);
       return;
@@ -186,10 +191,12 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
           <>
             <div className="sec">{lang === 'km' ? activeCatMeta?.km : activeCatMeta?.en}</div>
             <div className="list">
+              {selectedCat === SHELTER_CAT &&
+                SHELTER_REFS.map((ref) => <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={onOpen} />)}
               {nearbyHits.map((p) => (
                 <PoiRow key={`poi-${p.id}`} place={p} lang={lang} homeRev={homeRev} onSelect={handleSelectPoi} />
               ))}
-              {!nearbyHits.length && (
+              {!nearbyHits.length && selectedCat !== SHELTER_CAT && (
                 <div className="sub" style={{ padding: '12px 0' }}>
                   {loadingNearby ? copy.calculating : copy.none}
                 </div>
@@ -198,7 +205,9 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
           </>
         ) : (
           <>
-            <div className="sec">{purpose === 'destination' ? copy.chooseDestination : copy.recents}</div>
+            <div className="sec">
+              {purpose === 'destination' ? copy.chooseDestination : purpose === 'home' ? copy.chooseHome : purpose === 'work' ? copy.chooseWork : copy.recents}
+            </div>
             <div className="list">
               {RECENT_REFS.map((ref) => (
                 <PlaceRow key={ref.i} target={ref} right={clock} onOpen={onOpen} />

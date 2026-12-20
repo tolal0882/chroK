@@ -21,9 +21,13 @@ export function formatDistance(lang: Lang, meters: number): string {
 
 /** Clock time a number of minutes from now: "8:35 pm" in English, or "8:35" when short. */
 export function clockText(lang: Lang, minutesFromNow: number, short = false): string {
-  const date = new Date(Date.now() + minutesFromNow * 60000);
-  if (lang === 'km') return date.toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' });
+  return timeText(lang, new Date(Date.now() + minutesFromNow * 60000), short);
+}
+
+/** A clock time as the designs write it: "5:35 pm", "5:35 ល្ងាច", or "5:35" when short. */
+export function timeText(lang: Lang, date: Date, short = false): string {
   const hours = date.getHours();
   const time = `${hours % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
-  return short ? time : `${time} ${hours < 12 ? 'am' : 'pm'}`;
+  const copy = copyFor(lang);
+  return short ? time : `${time} ${hours < 12 ? copy.am : copy.pm}`;
 }

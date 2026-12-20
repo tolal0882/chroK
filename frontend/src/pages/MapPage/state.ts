@@ -9,6 +9,7 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     cat: -1,
     cur: null,
     sel: 'dry',
+    selPicked: false,
     R: null,
     follow: true,
     saved: {},
@@ -26,7 +27,7 @@ export type Action =
   | { type: 'toggleLanguage' }
   | { type: 'setStep'; step: number }
   | { type: 'selectCategory'; index: number; wide: boolean }
-  | { type: 'setRoute'; kind: RouteKind }
+  | { type: 'setRoute'; kind: RouteKind; auto?: boolean }
   | { type: 'setMode'; mode: number }
   | { type: 'toggleLayer'; name: LayerName }
   | { type: 'toggleLayerPanel' }
@@ -61,9 +62,10 @@ function apply(state: AppState, action: Action): AppState {
         drawerOpen: openDrawerIfWide(state, action.wide),
       };
     case 'setRoute':
-      return { ...state, sel: action.kind };
+      return { ...state, sel: action.kind, selPicked: action.auto ? state.selPicked : true };
     case 'setMode':
-      return { ...state, mode: action.mode };
+      /* A new vehicle gets new routes: the best one is chosen again. */
+      return { ...state, mode: action.mode, selPicked: false };
     case 'toggleLayer':
       return { ...state, lay: { ...state.lay, [action.name]: !state.lay[action.name] } };
     case 'toggleLayerPanel':
@@ -90,6 +92,7 @@ function apply(state: AppState, action: Action): AppState {
         cur: action.ref,
         R: action.route,
         sel,
+        selPicked: Boolean(action.sel),
         view: 'dir',
         searchPurpose: 'place',
         searchReturn: 'explore',

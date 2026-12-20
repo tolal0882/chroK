@@ -50,9 +50,6 @@ export interface RouteModel extends RouteSet {
   fk: number;
   dk: number;
   ak: number;
-  hitF: number[];
-  hitD: number[];
-  hitA: number[];
   /** Live per-segment traffic congestion (0..1) from the neural model. */
   congD?: number[];
   congF?: number[];
@@ -111,6 +108,8 @@ export interface AppState {
   cat: number;
   cur: Ref | null;
   sel: RouteKind;
+  /** The rider picked a route card; until then the best route follows the forecast. */
+  selPicked: boolean;
   R: RouteModel | null;
   follow: boolean;
   saved: Record<string, boolean>;
@@ -120,7 +119,8 @@ export interface AppState {
   drawerOpen: boolean;
   query: string;
   /** Search either opens a place detail or chooses a route destination. */
-  searchPurpose: 'place' | 'destination';
+  /** 'home' and 'work' pick a place to save instead of opening it. */
+  searchPurpose: 'place' | 'destination' | 'home' | 'work';
   /** Destination editing can return to an existing directions view on Back. */
   searchReturn: 'explore' | 'dir';
 }

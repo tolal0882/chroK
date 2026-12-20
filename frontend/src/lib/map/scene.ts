@@ -110,6 +110,7 @@ export function createScene(env: SceneEnv) {
     if (showFlood && view !== 'nav' && view !== 'dir') {
       spots.forEach((spot, index) => {
         const depth = spot.d[step];
+        if (!(depth > 0)) return; // no "0 cm" labels on a dry map
         const color = colors[levelOf(depth)];
         const selected = cur && cur.kind === 's' && cur.i === index;
         const ring = selected ? `box-shadow:0 0 0 4px color-mix(in srgb,${color} 30%,transparent)` : '';
@@ -121,9 +122,9 @@ export function createScene(env: SceneEnv) {
       });
     }
 
-    if (state.lay.places && (view === 'explore' || view === 'search')) {
+    if (state.lay.places && view === 'search') {
       places.forEach((place, index) => {
-        if (index === 0 || (view === 'explore' && cat >= 0)) return;
+        if (index === 0) return;
         const selected = cur && cur.kind === 'p' && cur.i === index;
         markers.sync(`place:${index}`, place.p, `<span class="map-pin place${selected ? ' on' : ''}">${iconSvg('pin')}</span>`, {
           click: () => env.callbacks.openPlace({ kind: 'p', i: index }),
@@ -135,7 +136,8 @@ export function createScene(env: SceneEnv) {
 
     if (state.lay.shelters) {
       shelters.forEach((shelter, index) => {
-        const visible = view === 'explore' && (cat < 0 || cat === 0 || (cat === 1 && shelter.ty === 'P') || (cat === 2 && shelter.ty === 'K'));
+        /* Shelters, fuel and markets left the home screen; their pins show only for a chosen category. */
+        const visible = view === 'explore' && (cat === 0 || (cat === 1 && shelter.ty === 'P') || (cat === 2 && shelter.ty === 'K'));
         if (!visible) return;
         const selected = cur && cur.kind === 'h' && cur.i === index;
         markers.sync(
@@ -150,6 +152,9 @@ export function createScene(env: SceneEnv) {
     if (routesOn && route) {
       const available = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
       if (view === 'dir' && !route.placeholder) {
+        const cards = routeService.cardKinds(route, step, state.mode, sel);
+        const roles = routeService.roles(route, cards, step);
+        const ROLE_LABEL = { dry: copy.routeDry, leastWater: copy.routeLeastWater, shortest: copy.routeShortest, other: copy.routeOther };
         available.forEach((kind, idx) => {
           const pts = route[kind];
           if (!pts || pts.length < 2) return;
@@ -158,11 +163,11 @@ export function createScene(env: SceneEnv) {
           const fallbackTone = kind === 'dry' ? brand : water >= 25 ? avoid : water >= 10 ? watch : alt;
           const tone = routeTrafficTone(congs, fallbackTone);
           const minutes = routeService.eta(route, kind, step, state.mode);
-          const label = kind === 'dry' ? copy.best : kind === 'fast' ? copy.fastest : copy.altRoute;
+          const label = ROLE_LABEL[roles.get(kind) ?? 'other'];
           markers.sync(
             `route:${kind}`,
             cachedMidpoint(pts),
-            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}"><b>${minutes} ${copy.min}</b><small>${copy[levelOf(water)]}</small></button>`,
+            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}, ${water > 0 ? `${water} cm` : copy.safe}"><b>${minutes} ${copy.min}</b><small>${water > 0 ? `${water} cm` : copy.safe}</small></button>`,
             { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12 - idx * 4], z: kind === sel ? 560 : 520 + idx },
           );
         });
