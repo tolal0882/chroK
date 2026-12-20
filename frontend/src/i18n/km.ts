@@ -48,4 +48,13 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   savedPlaces:'កន្លែងដែលបានរក្សាទុក',
   lvTitle:'ពេលណាត្រូវចេញ',lvSub:'ប្រៀបធៀបម៉ោងចេញ។',lvNone:(time: string)=>`គ្មានទឹកតាមផ្លូវ មកដល់ម៉ោង ${time}`,lvPlov:(time: string)=>`ផ្លូវជ្រក មកដល់ម៉ោង ${time}`,
   lvWet:(cm: number,time: string)=>`ទឹកតិចបំផុត ${cm} cm មកដល់ម៉ោង ${time}`,lvWetAt:(cm: number,place: string,time: string)=>`ទឹកតិចបំផុត ${cm} cm នៅ${place} មកដល់ម៉ោង ${time}`,
-  lvFail:'មិនអាចផ្ទុកផ្លូវនេះបានទេ។ មិនដឹងថាមានទឹកឬអត់។',lvView:(time: string)=>`មើលផ្លូវម៉ោង ${time}`};
+  lvFail:'មិនអាចផ្ទុកផ្លូវនេះបានទេ។ មិនដឹងថាមានទឹកឬអត់។',lvView:(time: string)=>`មើលផ្លូវម៉ោង ${time}`,
+  setTitle:'ការកំណត់',setPrefs:'ចំណូលចិត្ត',setApp:'កម្មវិធី',setAlerts:'ការជូនដំណឹង',setHelp:'ជំនួយ',setAccount:'គណនី',
+  setTelegram:'ដំណឹងតាម Telegram',setTelegramSub:'ផ្ទះ និងកន្លែងធ្វើការ',setLoginFirst:'ចូលគណនីដើម្បីបើក',setReminder:'រំលឹកម៉ោងចេញ',setReminderSub:'មុនពេលព្យាករណ៍ថាទឹកលិច',setNotReady:'បានរក្សាទុក។ សារមិនទាន់រួចរាល់ទេ។',
+  setSaved:'កន្លែងដែលបានរក្សាទុក',setPlaces:(n: number)=>`${n} កន្លែង`,setRemove:'លុប',setStarred:'កន្លែងដាក់ផ្កាយ',setLink:(name: string)=>`ភ្ជាប់ ${name}`,
+  setTutorial:'មេរៀនណែនាំ',setTutorialSub:'របៀបប្រើ CHROK ក្នុង ៣ ជំហាន',tutSkip:'រំលង',tutPrev:'ជំហានមុន',tutNext:'ជំហានបន្ទាប់',tutFinish:'បញ្ចប់',tutStep:(n: number)=>`ជំហានទី ${n} ក្នុង 3`,
+  tutSteps:[
+    {title:'ដឹងមុនពេលចេញដំណើរ',body:'ទទួលដំណឹងទឹកលិច មុនពេលទឹកមកដល់ផ្លូវដែលអ្នកធ្លាប់ទៅ។'},
+    {title:'ជួយសហគមន៍របស់អ្នក',body:'រាយការណ៍ផ្លូវលិចពីកន្លែងមានសុវត្ថិភាព ដើម្បីឱ្យអ្នកដទៃចៀសវាង។'},
+    {title:'រកផ្លូវស្ងួតទៅផ្ទះ',body:'ប្រៀបធៀបផ្លូវ និងម៉ោងចេញ ដើម្បីចៀសវាងផ្លូវលិច។'},
+  ]};

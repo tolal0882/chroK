@@ -4,6 +4,7 @@ import tokensCss from '../../styles/tokens.css?inline';
 import baseCss from '../../styles/base.css?inline';
 import dashboardCss from '../../styles/dashboard.css?inline';
 import responsiveCss from '../../styles/responsive.css?inline';
+import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { STORM_TINT } from '../../lib/floodRisk';
 import type { Session } from '../../services/session';
@@ -15,13 +16,14 @@ import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
 import { SearchResults } from './components/SearchResults';
+import { SettingsPage } from './components/SettingsPage';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { useDashboard } from './useDashboard';
 import { LocaleProvider, ViewProvider } from './ViewContext';
 
-const MAP_PAGE_STYLES = [maplibreCss, tokensCss, baseCss, dashboardCss, responsiveCss].join('\n');
+const MAP_PAGE_STYLES = [maplibreCss, tokensCss, baseCss, dashboardCss, responsiveCss, settingsCss].join('\n');
 
 interface MapPageProps {
   session: Session | null;
@@ -50,6 +52,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
     document.getElementById('pane')?.scrollTo(0, 0);
   }, [view, state.cur]);
   const searching = view === 'search';
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const navigating = view === 'nav';
 
   /* Phone: while the settings menu is open, lower the sheet just below it so they never overlap.
@@ -91,6 +94,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
           data-drawer={state.drawerOpen ? 'open' : 'closed'}
           data-view={view}
           data-menu-push={menuPush > 0 ? 'true' : undefined}
+          data-settings={settingsOpen ? 'true' : undefined}
         >
           <div
             id="map"
@@ -115,16 +119,16 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             accountOpen={dash.accountOpen}
             session={session}
             themePref={dash.theme.pref}
-            mapStyle={dash.mapStyle.style}
-            liquidGlassLevel={dash.liquidGlass.level}
             onBack={commands.back}
             onGoHome={commands.goHome}
             onSearchFocus={commands.searchFocused}
             onQueryChange={commands.setQuery}
             onToggleLanguage={commands.toggleLanguage}
             onSelectThemeMode={commands.setThemeMode}
-            onSelectMapStyle={commands.setMapStyle}
-            onChangeLiquidGlassLevel={commands.setLiquidGlassLevel}
+            onOpenSettings={() => {
+              commands.closeAccount();
+              setSettingsOpen(true);
+            }}
             onToggleAccount={commands.toggleAccountMenu}
             onCloseAccount={commands.closeAccount}
             onOpenLogin={onOpenLogin}
@@ -229,6 +233,29 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             onBack={commands.closeTooDeep}
             onGo={commands.rideAnyway}
           />
+
+          {settingsOpen && (
+            <SettingsPage
+              session={session}
+              themePref={dash.theme.pref}
+              mapStyle={dash.mapStyle.style}
+              glassLevel={dash.liquidGlass.level}
+              places={dash.home.saved}
+              starred={state.saved}
+              onSelectLanguage={(next) => next !== state.lang && commands.toggleLanguage()}
+              onSelectTheme={commands.setThemeMode}
+              onSelectMapStyle={commands.setMapStyle}
+              onChangeGlass={commands.setLiquidGlassLevel}
+              onOpenLogin={onOpenLogin}
+              onOpenPlace={commands.openPlace}
+              onChangePlace={commands.addSaved}
+              onRemovePlace={commands.removeSaved}
+              onClose={() => {
+                setSettingsOpen(false);
+                commands.closeAccountMenu(true);
+              }}
+            />
+          )}
 
           <NavHud
             active={navigating}
