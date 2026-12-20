@@ -59,12 +59,14 @@ for tx in range(int(x0), int(x1) + 1):
         if not p.exists():
             p.write_bytes(urllib.request.urlopen(urllib.request.Request(tpl.format(z=Z, x=tx, y=ty), headers={"User-Agent": UA}), timeout=30).read())
         layers = mapbox_vector_tile.decode(p.read_bytes(), default_options={"y_coord_down": True})
-        for lname, tag in (("transportation", "highway"), ("building", "building")):
+        for lname, tag in (("transportation", "highway"), ("building", "building"), ("water", "natural")):
             layer = layers.get(lname)
             if not layer: continue
             ext = layer.get("extent", 4096)
             for f in layer["features"]:
-                kind = f["properties"].get("class", "yes") if tag == "highway" else "yes"
+                if tag == "natural" and f["geometry"]["type"] not in ("Polygon", "MultiPolygon"):
+                    continue  # rivers, lakes and canals: only their areas
+                kind = f["properties"].get("class", "yes") if tag == "highway" else "water" if tag == "natural" else "yes"
                 for ring in rings(f["geometry"]):
                     geom = [dict(zip(("lat", "lon"), to_latlng(tx, ty, x, y, ext))) for x, y in ring]
                     els.append({"type": "way", "tags": {tag: kind}, "geometry": geom})
@@ -78,5 +80,5 @@ for tx in range(int(x0), int(x1) + 1):
                     markets.append((pr.get("name:en") or pr.get("name"), round(lat, 5), round(lng, 5)))
 OUT.write_text(json.dumps({"elements": els}))
 print(len(els), "features;", sum("highway" in e["tags"] for e in els), "road pieces;",
-      sum("building" in e["tags"] for e in els), "buildings")
+      sum("building" in e["tags"] for e in els), "buildings;", sum("natural" in e["tags"] for e in els), "water areas")
 for m in sorted(set(markets), key=lambda m: str(m[0])): print("market:", *m)
