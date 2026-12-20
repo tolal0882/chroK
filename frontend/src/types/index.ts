@@ -108,6 +108,8 @@ export interface AppState {
   cat: number;
   cur: Ref | null;
   sel: RouteKind;
+  /** The rider picked a route card; until then the best route follows the forecast. */
+  selPicked: boolean;
   R: RouteModel | null;
   follow: boolean;
   saved: Record<string, boolean>;

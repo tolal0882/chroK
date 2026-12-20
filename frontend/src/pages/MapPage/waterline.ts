@@ -22,6 +22,11 @@ export function marksReached(depthCm: number, mode: number): number {
   return VEHICLE_SPECS[vehicleOf(mode)].marks.filter((cm) => depthCm >= cm).length;
 }
 
+/** Water over the vehicle's second mark (a moto's exhaust): Start asks once more before going. */
+export function isTooDeep(depthCm: number, mode: number): boolean {
+  return depthCm > VEHICLE_SPECS[vehicleOf(mode)].marks[1];
+}
+
 /** Name of the highest mark the water reaches, or null when it reaches none. */
 export function highestPartReached(copy: Copy, depthCm: number, mode: number): string | null {
   const reached = marksReached(depthCm, mode);

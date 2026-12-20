@@ -9,6 +9,7 @@ import { STORM_TINT } from '../../lib/floodRisk';
 import type { Session } from '../../services/session';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { HomePanel } from './components/HomePanel';
+import { TooDeepDialog } from './components/TooDeepDialog';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
@@ -185,12 +186,21 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
                 route={state.R}
                 selected={state.sel}
                 loading={dash.routeLoading}
+                updatedAt={dash.home.updatedAt}
                 onSelectRoute={commands.selectRoute}
                 onSelectStep={commands.selectPanelStep}
                 onStart={commands.startCurrentNavigation}
               />
             )}
           </Sheet>
+
+          <TooDeepDialog
+            open={view === 'dir' && Boolean(dash.tooDeep)}
+            depthCm={dash.tooDeep?.cm ?? 0}
+            spot={dash.tooDeep?.spot ?? null}
+            onBack={commands.closeTooDeep}
+            onGo={commands.rideAnyway}
+          />
 
           <NavHud
             active={navigating}

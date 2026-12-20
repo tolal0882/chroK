@@ -14,7 +14,7 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   open:'បើក ២៤ម៉ោង',type:{M:'ផ្សារទំនើប, ចំណតមានដំបូល',P:'ស្ថានីយ៍ប្រេង',K:'ផ្សារ, មានដំបូល',p:'ទីកន្លែង',s:'ចំណុចលិចទឹក'},
   forecast:'រង្វាស់កម្ពស់ទឹក',nearRisk:'ផ្លូវជិតៗ',demo:'សាកល្បង, ទិន្នន័យក្លែងធ្វើ',
   waterAhead:'ទឹកលិចខាងមុខ',dryStretch:'ផ្លូវស្ងួត · ផ្លូវជ្រក',plovChrok:'ផ្លូវជ្រក',
-  gaugeMarks:{moto:['ដុំកង់','បំពង់ស៊ីម៉ាំង','កែប'],car:['កាំជណ្តើរ','ម៉ាស៊ីន','គម្រប'],tuk:['អ័ក្ស','ជំហាន','កៅអី'],walk:['កជើង','ជង្គង់','ចង្កេះ']},
+  gaugeMarks:{moto:['ស្នូលកង់','បំពង់ផ្សែង','កៅអី'],car:['កាំជណ្តើរ','ម៉ាស៊ីន','គម្រប'],tuk:['អ័ក្ស','ជំហាន','កៅអី'],walk:['កជើង','ជង្គង់','ចង្កេះ']},
   rainLevel:['ស្រាល','កើនឡើង','ខ្លាំង','ភ្លៀងធំ','ខ្លាំងបំផុត'],
   arrived:'អ្នកបានមកដល់',modes:['ម៉ូតូ','ឡាន','តុកតុក','ដើរ'],away:'ពីអ្នក',home:'ផ្ទះ · ទួលគោក',
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
@@ -34,4 +34,7 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   goHome:'ទៅផ្ទះ',goHomeNow:'ទៅផ្ទះឥឡូវ',takeDry:'ទៅតាមផ្លូវជ្រក',seeRoutesHome:'មើលផ្លូវទៅផ្ទះ',
   demoUpdated:(time: string)=>`ព្យាករណ៍សាកល្បង បច្ចុប្បន្នភាពម៉ោង ${time}`,floodingSoon:'កន្លែងនឹងលិចទឹក',floodedNow:'កន្លែងលិចទឹកឥឡូវ',onWayHome:'តាមផ្លូវទៅផ្ទះ',fromYou:(dist: string)=>`${dist} ពីអ្នក`,byTime:(time: string)=>`ម៉ោង ${time}`,nowShort:'ឥឡូវ',
   noWater:'គ្មានទឹក',waterAtShort:(cm: number,place: string)=>`ទឹក ${cm} cm នៅ${place}`,
-  yourPlaces:'ទីកន្លែងរបស់អ្នក',placeHome:'ផ្ទះ',placeWork:'កន្លែងធ្វើការ',addHome:'បន្ថែមផ្ទះ',addWork:'បន្ថែមកន្លែងធ្វើការ',chooseHome:'ជ្រើសរើសផ្ទះរបស់អ្នក',chooseWork:'ជ្រើសរើសកន្លែងធ្វើការ',homeSaved:'បានរក្សាទុកផ្ទះ',workSaved:'បានរក្សាទុកកន្លែងធ្វើការ',am:'ព្រឹក',pm:'ល្ងាច'};
+  yourPlaces:'ទីកន្លែងរបស់អ្នក',placeHome:'ផ្ទះ',placeWork:'កន្លែងធ្វើការ',addHome:'បន្ថែមផ្ទះ',addWork:'បន្ថែមកន្លែងធ្វើការ',chooseHome:'ជ្រើសរើសផ្ទះរបស់អ្នក',chooseWork:'ជ្រើសរើសកន្លែងធ្វើការ',homeSaved:'បានរក្សាទុកផ្ទះ',workSaved:'បានរក្សាទុកកន្លែងធ្វើការ',am:'ព្រឹក',pm:'ល្ងាច',
+  leaveNowAt:(time: string)=>`ចេញឥឡូវ ម៉ោង ${time}`,leaveAtTime:(time: string)=>`ចេញនៅម៉ោង ${time}`,allWater:'គ្រប់ផ្លូវមានទឹក',stillRising:(line: string)=>`${line} កំពុងឡើង`,
+  deepTitle:(cm: number,part: string)=>`${cm} cm លើស${part}របស់អ្នក`,deepBody:{moto:(place: string)=>`ម៉ាស៊ីនអាចរលត់នៅ${place}។`,car:(place: string)=>`ម៉ាស៊ីនអាចរលត់នៅ${place}។`,tuk:(place: string)=>`ម៉ាស៊ីនអាចរលត់នៅ${place}។`,walk:(place: string)=>`ការដើរមិនមានសុវត្ថិភាពនៅ${place}។`},
+  deepBack:'ត្រឡប់ក្រោយ',deepGo:{moto:'នៅតែទៅ',car:'នៅតែបើក',tuk:'នៅតែទៅ',walk:'នៅតែដើរ'},deepHere:'ទីនេះ'};

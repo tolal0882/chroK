@@ -8,6 +8,8 @@ import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
 import { loadRouteWater, onRouteWaterReady, routeWaterReady } from '../../lib/routeWater';
 import { homeSummary, type HomeSummary } from '../../lib/homeForecast';
+import type { RouteWater } from '../../lib/routeWater';
+import { isTooDeep } from './waterline';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
 import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, startVisibilityPolling, trackUserAction } from '../../services/apiClient';
@@ -71,6 +73,8 @@ export function useDashboard() {
   const [floodRev, setFloodRev] = useState(0);
   /** When the forecast values on screen last changed (first load, or a backend update). */
   const [floodUpdatedAt, setFloodUpdatedAt] = useState(() => new Date());
+  /** Water on the chosen route when Start asked once more ("Too deep"), or null. */
+  const [tooDeep, setTooDeep] = useState<RouteWater | null>(null);
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
   const nameOf = useCallback((record: PlaceRecord) => nameInLanguage(stateRef.current.lang, record), []);
@@ -599,6 +603,19 @@ export function useDashboard() {
     [localeContext, state.T, state.mode, routeService],
   );
 
+  /* ---------- routes: the best route is chosen until the rider picks a card ---------- */
+  useEffect(() => {
+    const { view, R, T, mode, sel, selPicked } = state;
+    if (view !== 'dir' || selPicked || !R || R.placeholder) return;
+    const cards = routeService.cardKinds(R, T, mode, sel);
+    const roles = routeService.roles(R, cards, T);
+    const best = cards.find((kind) => {
+      const role = roles.get(kind);
+      return role === 'dry' || role === 'leastWater';
+    });
+    if (best && best !== sel) dispatch({ type: 'setRoute', kind: best, auto: true });
+  }, [state, floodRev, routeService]);
+
   /* ---------- home screen: saved places, the route home, and the forecast answer ---------- */
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaces>(readSavedPlaces);
   const savedRef = useRef(savedPlaces);
@@ -670,7 +687,10 @@ export function useDashboard() {
     if (!place) return null;
     const en = copyFor('en');
     const kmCopy = copyFor('km');
-    return setCustomPin(place.p, kind === 'home' ? en.placeHome : en.placeWork, kind === 'home' ? kmCopy.placeHome : kmCopy.placeWork, place.n);
+    /* "Home, Toul Kork" like the design: the label, then the saved place's own name. */
+    const enLabel = kind === 'home' ? en.placeHome : en.placeWork;
+    const kmLabel = kind === 'home' ? kmCopy.placeHome : kmCopy.placeWork;
+    return setCustomPin(place.p, `${enLabel}, ${place.n}`, `${kmLabel} ${place.k || place.n}`, place.n);
   };
   const savedPinRef = useRef(savedPin);
   savedPinRef.current = savedPin;
@@ -962,6 +982,21 @@ export function useDashboard() {
       },
 
       startCurrentNavigation() {
+        const { R, sel, T, mode } = stateRef.current;
+        const water = R ? routeService.water(R, sel, T) : null;
+        if (water && isTooDeep(water.cm, mode)) {
+          setTooDeep(water);
+          return;
+        }
+        commandsRef.current.startNavigation();
+      },
+
+      closeTooDeep() {
+        setTooDeep(null);
+      },
+
+      rideAnyway() {
+        setTooDeep(null);
         commandsRef.current.startNavigation();
       },
 
@@ -1380,6 +1415,7 @@ export function useDashboard() {
   return {
     accountOpen,
     home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
+    tooDeep,
     appRef,
     commands,
     dirTopRef,

@@ -8,7 +8,7 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   themeToLight:'Switch to light mode',themeToDark:'Switch to dark mode',themeSystem:'System',themeDay:'Day',themeNight:'Night',mapTheme:'Map theme',mapStyle:'Map style',styleMonsoon:'Monsoon',styleOsm:'OSM',styleOsmFull:'OpenStreetMap',liquidGlass:'Liquid glass',glassOn:'On',glassOff:'Off',back:'Back',menu:'Menu',language:'Language',swap:'Swap',
   gpsPromptTitle:'Enable Live Location',gpsPromptDesc:'Allow Chrok to show your real GPS position, nearby flood alerts, and accurate routes.',gpsNotNow:'Not now',gpsAllow:'Allow Location',gpsLocating:'Locating…',
   gpsUnsupported:'GPS is not supported on this browser.',gpsActive:(m: number)=>`Live GPS active (±${m}m)`,gpsOutside:'GPS located outside Cambodia · showing Phnom Penh',gpsDenied:'Location blocked — allow Location in browser Settings, then tap Locate.',gpsRetry:'Unable to lock GPS right now — tap Locate to retry.',offRoute:'Off route · recalculating new path…',
-  turns:{straight:'Continue straight',left:'Turn left',right:'Turn right',slleft:'Keep slight left',slright:'Keep slight right',uturn:'Make a U-turn'},turnArrive:'Arrive at',
+  turns:{straight:'Continue straight',left:'Turn left',right:'Turn right',slleft:'Keep slightly left',slright:'Keep slightly right',uturn:'Make a U-turn'},turnArrive:'Arrive at',
   open:'Open 24h',type:{M:'Mall, covered parking',P:'Petrol station, canopy',K:'Market, covered arcade',p:'Place',s:'Flood hotspot'},
   forecast:'Waterline gauge',nearRisk:'Nearby streets',demo:'Demo, simulated forecasts and places',
   waterAhead:'Water ahead',dryStretch:'Dry stretch · Plov Chrok',plovChrok:'Plov Chrok',
@@ -23,7 +23,7 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   lineNone:'No water here',lineUnder:(part: string)=>`Under your ${part}`,lineOver:(part: string)=>`Over your ${part}`,lineBetween:(over: string,under: string,close: boolean)=>`Over your ${over}, ${close?'just ':''}under the ${under}`,
   waterNearNow:'Water near here now',waterNearAt:(time: string)=>`Water near here at ${time}`,clearSearch:'Clear search',vehicle:'Vehicle',
   leaveNow:'Leave now',leaveAt:(time: string)=>`Leave at ${time}`,routeDry:'Plov Chrok',routeLeastWater:'Least water',routeShortest:'Shortest',routeOther:'Other route',
-  noWaterRoute:'No water on the way',waterAt:(cm: number,place: string)=>`${cm} cm of water at ${place}`,waterOnWay:(cm: number)=>`${cm} cm of water on the way`,
+  noWaterRoute:'No water on the way',waterAt:(cm: number,place: string)=>`${cm} cm at ${place}`,waterOnWay:(cm: number)=>`${cm} cm of water on the way`,
   routeMeta:(distance: string,time: string)=>`${distance}, arrive ${time}`,startDry:'Start Plov Chrok',startLeastWater:'Start least water route',startShortest:'Start shortest route',startOther:'Start other route',from:'From',to:'To',
   noWaterNav:'No water on this route',aheadOver:(cm: number,part: string)=>`${cm} cm ahead, over your ${part}`,aheadUnder:(cm: number,part: string)=>`${cm} cm ahead, under your ${part}`,end:'End',
   notLoggedIn:'Not logged in',theme:'Theme',
@@ -32,6 +32,9 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   goHome:'Go home',goHomeNow:'Go home now',takeDry:'Take Plov Chrok',seeRoutesHome:'See routes home',
   demoUpdated:(time: string)=>`Demo forecast, updated ${time}`,floodingSoon:'Flooding soon',floodedNow:'Flooded now',onWayHome:'On your way home',fromYou:(dist: string)=>`${dist} from you`,byTime:(time: string)=>`by ${time}`,nowShort:'now',
   noWater:'No water',waterAtShort:(cm: number,place: string)=>`${cm} cm at ${place}`,
-  yourPlaces:'Your places',placeHome:'Home',placeWork:'Work',addHome:'Add home',addWork:'Add work',chooseHome:'Choose your home',chooseWork:'Choose your work',homeSaved:'Home saved',workSaved:'Work saved',am:'am',pm:'pm'};
+  yourPlaces:'Your places',placeHome:'Home',placeWork:'Work',addHome:'Add home',addWork:'Add work',chooseHome:'Choose your home',chooseWork:'Choose your work',homeSaved:'Home saved',workSaved:'Work saved',am:'am',pm:'pm',
+  leaveNowAt:(time: string)=>`Leave now, ${time}`,leaveAtTime:(time: string)=>`Leave at ${time}`,allWater:'Every route has water',stillRising:(line: string)=>`${line}, still rising`,
+  deepTitle:(cm: number,part: string)=>`${cm} cm is over your ${part}`,deepBody:{moto:(place: string)=>`Your engine may stop at ${place}.`,car:(place: string)=>`Your engine may stop at ${place}.`,tuk:(place: string)=>`Your engine may stop at ${place}.`,walk:(place: string)=>`Walking is not safe at ${place}.`},
+  deepBack:'Go back',deepGo:{moto:'Ride anyway',car:'Drive anyway',tuk:'Ride anyway',walk:'Walk anyway'},deepHere:'here'};
 
 export type Copy = typeof en;

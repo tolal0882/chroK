@@ -322,3 +322,29 @@
   /* Desktop keeps "Where to?" in the side panel, so the top bar shows only the logo and menu. */
   .srch-box:not(.open) .search-fab{display:none}
 }
+.fc-vals[hidden]{display:none}
+/* Routes: when to leave, then best route first */
+.dir-when{margin:0;font:600 18px/1.4 var(--f-d);color:var(--ui-ink)}
+.dir-title{margin:0;font:700 22px/1.4 var(--f-d);color:var(--ui-ink)}
+.dir-leave{margin:0;font:500 15px/1.4 var(--f-b);color:var(--ui-mute)}
+:root[lang="km"] .dir-when,:root[lang="km"] .dir-leave{line-height:1.55}
+:root[lang="km"] .dir-title{font-size:20px;line-height:1.55}
+.route[aria-pressed=true] .rn{font-size:17px}
+.route:not([aria-pressed=true]) .eta{font-size:17px}
+.route .rw{font-weight:600}
+/* Too deep: ask once more before a route over the exhaust */
+.deep-dim{position:fixed;inset:0;z-index:60;background:rgba(5,11,20,.55);display:flex;align-items:flex-end;justify-content:center}
+.deep{box-sizing:border-box;width:100%;max-width:480px;display:flex;flex-direction:column;gap:14px;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--ui-panel);color:var(--ui-ink);border-radius:20px 20px 0 0;box-shadow:var(--ui-shadow)}
+.deep-grip{align-self:center;width:36px;height:4px;border-radius:2px;background:var(--ui-grip);margin-bottom:4px}
+.deep-warn{display:flex;flex-direction:column;gap:4px}
+.deep-warn h2{margin:0;font:700 24px/1.2 var(--f-d);letter-spacing:-.01em;color:var(--ui-danger)}
+.deep-warn p{margin:0;font:400 16px/1.4 var(--f-b);color:var(--ui-ink)}
+:root[lang="km"] .deep-warn h2{font-size:21px;line-height:1.55;letter-spacing:0}
+:root[lang="km"] .deep-warn p{line-height:1.55}
+.deep .go{min-height:48px}
+.deep-anyway{min-height:48px;border-radius:12px;border:1.5px solid var(--ui-danger);background:var(--ui-panel);color:var(--ui-danger);font:600 16px/1.4 var(--f-b)}
+@media (min-width:768px) and (min-height:600px){
+  .deep-dim{align-items:center}
+  .deep{max-width:390px;border-radius:16px;padding:16px}
+  .deep-grip{display:none}
+}
