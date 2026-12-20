@@ -5,8 +5,8 @@ export type VehicleKey = 'moto' | 'car' | 'tuk' | 'walk';
 export const MODE_KEYS: VehicleKey[] = ['moto', 'car', 'tuk', 'walk'];
 
 /**
- * Real-world heights (cm) calibrated directly to each SVG silhouette's exact
- * pixel anatomy on the y=92 road baseline (80px = maxCm).
+ * Real-world heights (cm) of three parts on each vehicle, lowest first.
+ * The dots for them are placed in vehicleArt.ts.
  */
 export const VEHICLE_SPECS: Record<VehicleKey, { maxCm: number; marks: [number, number, number] }> = {
   moto: { maxCm: 112, marks: [18, 35, 80] },
