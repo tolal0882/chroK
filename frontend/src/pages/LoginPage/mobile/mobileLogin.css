@@ -1062,6 +1062,10 @@ body:has(.login-page[data-theme="dark"]) {
   white-space: nowrap;
 }
 
+.m-social[data-label-after] .m-social-sep {
+  order: 1;
+}
+
 .m-social-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

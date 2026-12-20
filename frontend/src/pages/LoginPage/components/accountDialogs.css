@@ -1,0 +1,183 @@
+.account-dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  margin: auto;
+  padding: clamp(18px, 5vw, 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line, var(--ui-line));
+  border-radius: 24px;
+  background: var(--panel, var(--ui-panel));
+  color: var(--ink, var(--ui-ink));
+  box-shadow: 0 24px 72px rgba(5, 11, 20, 0.3);
+  font: 500 14px/1.6 "Plus Jakarta Sans", "Kantumruy Pro", system-ui, sans-serif;
+}
+
+.account-dialog:lang(km) {
+  font-family: "Kantumruy Pro", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.account-dialog[data-theme="light"] { color-scheme: light; }
+.account-dialog[data-theme="dark"] { color-scheme: dark; }
+
+.account-dialog::backdrop {
+  background: rgba(7, 17, 30, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.account-dialog-header { padding-inline-end: 50px; }
+
+.account-dialog-header h2 {
+  margin: 0;
+  font-size: clamp(20px, 5vw, 24px);
+  line-height: 1.35;
+}
+
+.account-dialog-close {
+  position: absolute;
+  inset: 12px 12px auto auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--quiet, var(--ui-quiet));
+  color: inherit;
+  cursor: pointer;
+}
+
+.account-dialog-close:hover { background: var(--quiet-hover, var(--ui-line)); }
+
+.account-dialog-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.account-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line, var(--ui-line));
+  border-radius: 14px;
+  background: var(--field, var(--ui-quiet));
+}
+
+.account-dialog-icon svg { width: 24px; height: 24px; }
+
+.account-dialog-description {
+  margin: 8px 0 18px;
+  color: var(--ink-soft, var(--ui-mute));
+}
+
+.account-agreement {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line, var(--ui-line));
+  border-radius: 12px;
+  background: var(--note-bg, var(--ui-quiet));
+  color: var(--ink, var(--ui-ink));
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.account-agreement input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brand, var(--ui-primary));
+  cursor: pointer;
+}
+
+.account-agreement:has(input[aria-invalid="true"]) {
+  border-color: var(--err, var(--ui-danger));
+}
+
+.account-agreement label { cursor: pointer; }
+
+.account-agreement button,
+.account-dialog a {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link, var(--ui-accent));
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.account-dialog :is(button, input):focus-visible,
+.account-agreement :is(button, input):focus-visible {
+  outline: 2px solid var(--focus, var(--ui-accent));
+  outline-offset: 2px;
+}
+
+.account-provider-slot {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+}
+
+.account-provider-widget {
+  display: flex;
+  justify-content: center;
+  width: min(100%, 320px);
+}
+
+.account-provider-slot > * { grid-area: 1 / 1; }
+.account-provider-slot[data-busy="true"] .account-provider-widget { visibility: hidden; }
+.account-provider-slot[hidden] { display: none; }
+
+.account-provider-status {
+  margin: 0;
+  color: var(--ink-soft, var(--ui-mute));
+  text-align: center;
+}
+
+.account-provider-feedback {
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px solid var(--note-line, var(--ui-line));
+  border-radius: 12px;
+  background: var(--note-bg, var(--ui-quiet));
+}
+
+.account-provider-feedback[role="alert"] {
+  border-color: var(--status-err-line, var(--ui-line));
+  background: var(--status-err-bg, var(--ui-quiet));
+  color: var(--status-err-ink, var(--ui-ink));
+}
+
+.account-dialog-action {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand, var(--ui-primary));
+  color: var(--on-brand, #fff);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-dialog-action:hover { background: var(--brand-hover, var(--ui-primary)); }
+
+.account-dialog small {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink-soft, var(--ui-mute));
+}

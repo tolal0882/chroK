@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Icon } from '../../../components/Icon';
+import { effectiveTheme, useTheme } from '../../../hooks/useTheme';
 import { authRequest, providers, version } from '../../../services/adapters/apiAuth';
 import { authService } from '../../../services/authService';
 import { authCopyFor, type AuthCopy } from '../authCopy';
 import type { Lang } from '../../../types';
+import { AccountAgreement } from './AccountAgreement';
+import { GoogleIcon, TelegramIcon } from './SocialAuthRow';
 
 export type Provider = 'google' | 'telegram';
 type Google = {
   initialize: (options: { client_id: string; callback: (r: {credential: string}) => void }) => void;
-  renderButton: (element: HTMLElement, options: { theme: string; size: string }) => void;
+  renderButton: (element: HTMLElement, options: {
+    theme: 'outline' | 'outline_dark';
+    size: 'large';
+    text: 'signin_with' | 'signup_with' | 'continue_with';
+    width: string;
+  }) => void;
 };
 declare global {
   interface Window {
@@ -17,22 +25,48 @@ declare global {
   }
 }
 
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+interface ModalProps {
+  title: string;
+  closeLabel: string;
+  close: () => void;
+  children: ReactNode;
+  mark?: ReactNode;
+  description?: string;
+}
+
+function Modal({ title, closeLabel, close, children, mark, description }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  const { theme } = useTheme();
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
     return () => element.close();
   }, []);
-  return createPortal(
-    <dialog ref={dialog} aria-label={title} onCancel={close}
-      style={{ width: 'min(410px, 80vw)', maxHeight: '78dvh', padding: 24, border: 0, borderRadius: 20,
-        background: 'Canvas', color: 'CanvasText', font: '16px/1.6 system-ui', colorScheme: 'light dark' }}>
-      <button type="button" aria-label="Close" onClick={close}
-        style={{ float: 'right', fontSize: 22, cursor: 'pointer', background: 'transparent', border: 0 }}>×</button>
-      <h2 style={{ marginTop: 0, fontSize: 21 }}>{title}</h2>
+  return (
+    <dialog
+      ref={dialog}
+      className="account-dialog"
+      data-theme={theme}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onCancel={(event) => {
+        event.stopPropagation();
+        close();
+      }}
+    >
+      <button type="button" className="account-dialog-close" aria-label={closeLabel} onClick={close}>
+        <Icon name="close" />
+      </button>
+      <header className="account-dialog-header">
+        {mark && <span className="account-dialog-icon" aria-hidden="true">{mark}</span>}
+        <h2 id={titleId}>{title}</h2>
+      </header>
+      {description && <p id={descriptionId} className="account-dialog-description">{description}</p>}
       {children}
-    </dialog>, document.body);
+    </dialog>
+  );
 }
 
 const terms = [
@@ -60,7 +94,7 @@ export function Legal({ title, t, close }: { title: string; t: AuthCopy; close: 
   const [contact, setContact] = useState('');
   useEffect(() => { void providers().then(p => setContact(p.contact)).catch(() => {}); }, []);
   const paragraphs = title === t.termsName ? terms : privacy;
-  return <Modal title={title} close={close}>
+  return <Modal title={title} closeLabel={t.closeDialog} close={close}>
     <small>CHROK · {version}</small>
     {paragraphs.map(pair => <p key={pair[0]}>{pair[document.documentElement.lang === 'km' ? 1 : 0]}</p>)}
     {contact && <a href={'mailto:' + contact}>{contact}</a>}
@@ -77,11 +111,15 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
   const t = authCopyFor(lang);
   const km = lang === 'km';
   const mount = useRef<HTMLDivElement>(null);
+  const agreementId = useId();
   const [accepted, setAccepted] = useState(false);
   const [legal, setLegal] = useState('');
   const [error, setError] = useState<'unavailable' | 'register' | 'failed' | null>(null);
   const [linked, setLinked] = useState(false);
   const ready = mode !== 'register' || accepted;
+  const [loading, setLoading] = useState(ready);
+  const [submitting, setSubmitting] = useState(false);
+  const busy = loading || submitting;
   const errors = {
     unavailable: km ? 'សេវានេះមិនទាន់អាចប្រើបានទេ។' : 'This provider is currently unavailable.',
     register: t.socialAccountMissing,
@@ -90,11 +128,20 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
   useEffect(() => {
     if (!ready || linked) return;
     let disposed = false;
+    let sending = false;
     const node = mount.current!;
-    const unavailable = () => { if (!disposed) setError('unavailable'); };
-    const finish = async (credential: unknown) => {
+    setLoading(true);
+    const widgetLoaded = () => { if (!disposed) setLoading(false); };
+    const unavailable = () => {
       if (disposed) return;
+      setLoading(false);
+      setError('unavailable');
+    };
+    const finish = async (credential: unknown) => {
+      if (disposed || sending) return;
+      sending = true;
       setError(null);
+      setSubmitting(true);
       const result = await authRequest('social', {
         provider,
         credential,
@@ -102,6 +149,8 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
         link: mode === 'link',
       });
       if (disposed) return;
+      sending = false;
+      setSubmitting(false);
       if (!result.ok) {
         setError(mode === 'login' && result.code === 'consent_required' ? 'register' : 'failed');
       } else if (mode === 'link') setLinked(true);
@@ -119,7 +168,13 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
           const google = window.google?.accounts.id;
           if (!google) return unavailable();
           google.initialize({ client_id: config.google, callback: r => void finish(r.credential) });
-          google.renderButton(node, { theme: 'outline', size: 'large' });
+          google.renderButton(node, {
+            theme: effectiveTheme() === 'dark' ? 'outline_dark' : 'outline',
+            size: 'large',
+            text: mode === 'register' ? 'signup_with' : mode === 'login' ? 'signin_with' : 'continue_with',
+            width: String(Math.floor(node.clientWidth)),
+          });
+          widgetLoaded();
         };
       } else {
         window.chrokTelegram = finish;
@@ -127,6 +182,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
         script.dataset.telegramLogin = config.telegram.replace(/^@/, '');
         script.dataset.onauth = 'chrokTelegram(user)';
         script.dataset.size = 'large';
+        script.onload = widgetLoaded;
       }
       node.append(script);
     }).catch(unavailable);
@@ -137,16 +193,44 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
     };
   }, [provider, mode, ready, linked]);
 
-  return <Modal title={t[provider]} close={close}>
-    {mode === 'register' && <p>
-      <input aria-label={t.errTerms} type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />
-      {t.agreePrefix} <button type="button" onClick={() => setLegal(t.termsName)}>{t.termsName}</button>
-      {' '}{t.agreeAnd} <button type="button" onClick={() => setLegal(t.privacyName)}>{t.privacyName}</button>
-    </p>}
+  return <Modal
+    title={t.providerTitle(mode, t[provider])}
+    description={t.providerDescription[mode]}
+    mark={provider === 'google' ? <GoogleIcon /> : <TelegramIcon />}
+    closeLabel={t.closeDialog}
+    close={close}
+  >
+    {mode === 'register' && (
+      <AccountAgreement
+        id={agreementId}
+        checked={accepted}
+        disabled={submitting}
+        onChange={(checked) => {
+          setError(null);
+          setLoading(checked);
+          setAccepted(checked);
+        }}
+        onLegal={setLegal}
+        t={t}
+      />
+    )}
+    <div
+      className="account-provider-slot"
+      hidden={!ready || linked || error === 'unavailable' || error === 'register'}
+      data-busy={busy}
+    >
+      <div className="account-provider-widget" ref={mount} aria-busy={busy} />
+      {busy && (
+        <p className="account-provider-status" role="status">
+          {submitting ? t.providerFinishing : provider === 'google' ? t.googleConnectingTitle : t.telegramConnectingTitle}…
+        </p>
+      )}
+    </div>
+    {error && <p className="account-provider-feedback" role="alert">{errors[error]}</p>}
+    {error === 'register' && onRegister && (
+      <button className="account-dialog-action" type="button" onClick={onRegister}>{t.createAccountLink}</button>
+    )}
+    {linked && <p className="account-provider-feedback" role="status">{km ? 'បានភ្ជាប់គណនី។' : 'Account connected.'}</p>}
     {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
-    <div ref={mount} />
-    {error && <p role="alert">{errors[error]}</p>}
-    {error === 'register' && onRegister && <button type="button" onClick={onRegister}>{t.createAccountLink}</button>}
-    {linked && <p role="status">{km ? 'បានភ្ជាប់គណនី។' : 'Account connected.'}</p>}
   </Modal>;
 }

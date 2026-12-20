@@ -3,6 +3,7 @@ import { version } from '../../../services/adapters/apiAuth';
 import { deliveryError } from '../deliveryError';
 import { authService } from '../../../services/authService';
 import type { AuthCopy } from '../authCopy';
+import { AccountAgreement } from '../components/AccountAgreement';
 import { Field, PasswordField, PhoneField } from '../components/Field';
 import { PasswordStrength } from '../components/PasswordStrength';
 import { Segment } from '../components/Segment';
@@ -114,6 +115,16 @@ export function RegisterScreen({ sms, active, t, onGoogle, onTelegram, onLegal, 
         <p>{t.registerSubtitle}</p>
       </ScreenHead>
       <form id="registerForm" noValidate onSubmit={submit}>
+        <SocialAuthRow
+          onGoogle={onGoogle}
+          onTelegram={onTelegram}
+          label={t.orSignUpManually(sms)}
+          labelAfter
+          googleLabel={t.google}
+          telegramLabel={t.telegram}
+          googleAriaLabel={t.continueWithGoogle}
+          telegramAriaLabel={t.continueWithTelegram}
+        />
         <div className="field-grid">
           <Field id="fullName" name="fullName" label={t.fullName} autoComplete="name" placeholder={t.fullNamePlaceholder} value={form.values.fullName} message={form.messages.fullName} onChange={(v) => form.set('fullName', v)} />
           <Field id="username" name="username" label={t.username} autoComplete="username" placeholder={t.usernamePlaceholder} value={form.values.username} message={form.messages.username} onChange={(v) => form.set('username', v)} />
@@ -127,35 +138,22 @@ export function RegisterScreen({ sms, active, t, onGoogle, onTelegram, onLegal, 
         <PasswordField id="registerPassword" name="password" label={t.password} showLabel={t.showPassword} hideLabel={t.hidePassword} autoComplete="new-password" placeholder={t.newPasswordPlaceholder} value={form.values.password} message={form.messages.password} onChange={(v) => form.set('password', v)} />
         <PasswordStrength value={form.values.password} t={t} />
         <PasswordField id="confirmPassword" name="confirm" label={t.confirmPassword} showLabel={t.showPassword} hideLabel={t.hidePassword} autoComplete="new-password" placeholder={t.confirmPasswordPlaceholder} value={form.values.confirm} message={form.messages.confirm} onChange={(v) => form.set('confirm', v)} />
-        <label className="check terms">
-          <input id="terms" type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
-          <span />
-          <span>
-            {t.agreePrefix}{' '}
-            <button type="button" className="inline-link" onClick={() => onLegal(t.termsName)}>
-              {t.termsName}
-            </button>{' '}
-            {t.agreeAnd}{' '}
-            <button type="button" className="inline-link" onClick={() => onLegal(t.privacyName)}>
-              {t.privacyName}
-            </button>
-            {t.agreeEnd}
-          </span>
-        </label>
+        <AccountAgreement
+          id="terms"
+          checked={terms}
+          t={t}
+          errorId={termsMessage ? 'termsMsg' : undefined}
+          onChange={(checked) => {
+            setTerms(checked);
+            if (checked) setTermsMessage('');
+          }}
+          onLegal={onLegal}
+        />
         <span className="field-message standalone" id="termsMsg">
           {termsMessage}
         </span>
         <StatusBanner id="registerStatus" status={status} />
         <PrimaryButton label={t.createAccountBtn} loading={loading} />
-        <SocialAuthRow
-          onGoogle={onGoogle}
-          onTelegram={onTelegram}
-          label={t.orSignUpWith}
-          googleLabel={t.google}
-          telegramLabel={t.telegram}
-          googleAriaLabel={t.continueWithGoogle}
-          telegramAriaLabel={t.continueWithTelegram}
-        />
         <p className="switch-copy">
           {t.alreadyHaveAccount} <a href="#login">{t.signInLink}</a>
         </p>

@@ -2,6 +2,7 @@ interface SocialAuthRowProps {
   onGoogle?: () => void;
   onTelegram?: () => void;
   label?: string;
+  labelAfter?: boolean;
   googleLabel?: string;
   telegramLabel?: string;
   googleAriaLabel?: string;
@@ -48,13 +49,14 @@ export function SocialAuthRow({
   onGoogle,
   onTelegram,
   label = 'or continue with',
+  labelAfter = false,
   googleLabel = 'Google',
   telegramLabel = 'Telegram',
   googleAriaLabel = 'Continue with Google',
   telegramAriaLabel = 'Continue with Telegram',
 }: SocialAuthRowProps) {
   return (
-    <div className="m-social">
+    <div className="m-social" data-label-after={labelAfter || undefined}>
       <div className="m-social-sep" aria-hidden="true">
         <span />
         <em>{label}</em>

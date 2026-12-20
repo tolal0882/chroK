@@ -15,7 +15,7 @@ const en = {
   countryCodeLabel: 'Code',
   countryCodeAria: 'Country code',
   orContinueWith: 'or continue with',
-  orSignUpWith: 'or sign up with',
+  orSignUpManually: (sms: boolean): string => sms ? 'or sign up with email or phone' : 'or sign up with email',
   google: 'Google',
   telegram: 'Telegram',
   continueWithGoogle: 'Continue with Google',
@@ -139,6 +139,18 @@ const en = {
   resetSuccess: 'Password updated! Returning to Sign In…',
 
   /* Google & Telegram dialogs */
+  closeDialog: 'Close',
+  providerTitle: (mode: 'login' | 'register' | 'link', provider: string) => ({
+    login: `Sign in with ${provider}`,
+    register: `Create an account with ${provider}`,
+    link: `Link your ${provider} account`,
+  })[mode],
+  providerDescription: {
+    login: 'Choose the account you already use with Chrok.',
+    register: 'Review and accept the terms to continue.',
+    link: 'Connect this provider to your current Chrok account.',
+  },
+  providerFinishing: 'Finishing up',
   googleCloseAria: 'Close Google authentication',
   googleKicker: 'SECURE CONNECTION',
   googleConnectingTitle: 'Connecting to Google',
@@ -177,7 +189,7 @@ const km: AuthCopy = {
   countryCodeLabel: 'កូដ',
   countryCodeAria: 'លេខកូដប្រទេស',
   orContinueWith: 'ឬបន្តជាមួយ',
-  orSignUpWith: 'ឬបង្កើតគណនីជាមួយ',
+  orSignUpManually: (sms: boolean) => sms ? 'ឬបង្កើតគណនីតាមអ៊ីមែល ឬទូរសព្ទ' : 'ឬបង្កើតគណនីតាមអ៊ីមែល',
   google: 'Google',
   telegram: 'Telegram',
   continueWithGoogle: 'បន្តជាមួយ Google',
@@ -301,6 +313,18 @@ const km: AuthCopy = {
   resetSuccess: 'បានធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់! កំពុងត្រឡប់ទៅទំព័រចូលគណនី…',
 
   /* Google & Telegram dialogs */
+  closeDialog: 'បិទ',
+  providerTitle: (mode: 'login' | 'register' | 'link', provider: string) => ({
+    login: `ចូលគណនីជាមួយ ${provider}`,
+    register: `បង្កើតគណនីជាមួយ ${provider}`,
+    link: `ភ្ជាប់គណនី ${provider} របស់អ្នក`,
+  })[mode],
+  providerDescription: {
+    login: 'ជ្រើសរើសគណនីដែលអ្នកបានប្រើជាមួយ Chrok។',
+    register: 'សូមអាន និងយល់ព្រមលើលក្ខខណ្ឌ ដើម្បីបន្ត។',
+    link: 'ភ្ជាប់សេវានេះជាមួយគណនី Chrok បច្ចុប្បន្នរបស់អ្នក។',
+  },
+  providerFinishing: 'កំពុងបញ្ចប់',
   googleCloseAria: 'បិទការផ្ទៀងផ្ទាត់ Google',
   googleKicker: 'ការតភ្ជាប់សុវត្ថិភាព',
   googleConnectingTitle: 'កំពុងភ្ជាប់ទៅ Google',
