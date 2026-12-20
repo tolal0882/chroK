@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authService } from '../../../services/authService';
+import { GoogleIcon } from './SocialAuthRow';
 
 interface GoogleDialogProps {
   open: boolean;
@@ -23,7 +24,7 @@ export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     authService.signInWithGoogle().then(() => {
-      timer = setTimeout(() => !cancelled && setDone(true), 1050);
+      timer = setTimeout(() => !cancelled && setDone(true), 700);
     });
     return () => {
       cancelled = true;
@@ -33,33 +34,38 @@ export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
 
   return (
     <dialog
-      className="google-dialog"
+      className="oauth-dialog google-dialog"
       id="googleDialog"
       ref={dialogRef}
       aria-labelledby="googleTitle"
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="dialog-glow" aria-hidden="true" />
       <button className="dialog-close" type="button" aria-label="Close Google authentication" onClick={onClose}>
         ×
       </button>
-      <span className="google-orbit" aria-hidden="true">
-        <b>G</b>
+      <span className="oauth-badge" aria-hidden="true">
+        <GoogleIcon />
       </span>
-      <span className="screen-kicker">SECURE CONNECTION</span>
+      <span className="oauth-kicker">SECURE CONNECTION</span>
       <h2 id="googleTitle">{done ? 'Integration Required' : 'Connecting to Google'}</h2>
-      <p hidden={done}>Preparing the protected authentication handoff…</p>
-      <div className="dialog-progress" aria-hidden="true" hidden={done}>
-        <span />
-      </div>
-      <div className="dialog-result" hidden={!done}>
-        <strong>Google OAuth isn’t connected yet.</strong>
-        <span>This prototype does not access your Google account or create a Chrok session.</span>
-        <button className="button primary" type="button" onClick={onClose}>
-          Return to Chrok
-        </button>
-      </div>
+      {!done && (
+        <>
+          <p>Preparing the protected authentication handoff…</p>
+          <div className="oauth-progress" aria-hidden="true">
+            <span />
+          </div>
+        </>
+      )}
+      {done && (
+        <div className="oauth-result">
+          <strong>Google OAuth isn’t connected yet.</strong>
+          <span>This prototype does not access your Google account or create a Chrok session.</span>
+          <button className="button primary" type="button" onClick={onClose}>
+            Return to Chrok
+          </button>
+        </div>
+      )}
     </dialog>
   );
 }

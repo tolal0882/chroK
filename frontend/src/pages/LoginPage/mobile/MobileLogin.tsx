@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
+import { SocialAuthRow } from '../components/SocialAuthRow';
 import { useDelayedSubmit } from '../useForm';
 import { emailOK, MESSAGES, phoneOK } from '../validation';
 
@@ -28,10 +29,12 @@ const icon = {
 
 interface MobileLoginProps {
   onGuest?: () => void;
+  onGoogle?: () => void;
+  onTelegram?: () => void;
 }
 
 /** Sign-in card, used on every screen size (desktop, tablet, phone portrait and landscape). */
-export function MobileLogin({ onGuest }: MobileLoginProps) {
+export function MobileLogin({ onGuest, onGoogle, onTelegram }: MobileLoginProps) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -171,6 +174,7 @@ export function MobileLogin({ onGuest }: MobileLoginProps) {
                 {status}
               </p>
             )}
+            <SocialAuthRow onGoogle={onGoogle} onTelegram={onTelegram} />
             <button className="m-guest" type="button" onClick={guest}>
               Continue as guest
             </button>

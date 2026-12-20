@@ -28,7 +28,7 @@ class SignInRequest(BaseModel):
 class RegisterRequest(BaseModel):
     full_name: str | None = None
     username: str | None = None
-    email: str
+    email: str = ""
     phone: str = ""
     password: str | None = None
 
@@ -168,21 +168,29 @@ async def login(request: Request, payload: SignInRequest):
 @router.post("/register")
 async def register(request: Request, payload: RegisterRequest):
     st = request.app.state.chrok
-    email = payload.email.strip().lower()
+    raw_email = (payload.email or "").strip().lower()
     full_name = (payload.full_name or "").strip()
-    username = (payload.username or email).strip()
     phone = _normalize_phone(payload.phone or "")
     password = payload.password or ""
 
-    if not email:
+    if not raw_email and not phone:
         return {"ok": False, "code": "missing_credentials", "access_token": None}
     if len(password.strip()) < 6:
         return {"ok": False, "code": "weak_password", "access_token": None}
 
+    email = raw_email or f"{phone}@phone.chrok.local"
+    username = (payload.username or raw_email or phone).strip()
     pw_hash = await asyncio.to_thread(hash_password, password)
 
     if st.db is not None:
         try:
+            if phone:
+                existing_phone = await st.db.fetchrow(
+                    "SELECT 1 FROM users WHERE phone = $1 LIMIT 1",
+                    phone,
+                )
+                if existing_phone is not None:
+                    return {"ok": False, "code": "already_exists", "access_token": None}
             await st.db.execute(
                 "INSERT INTO users (full_name, username, email, phone, password) VALUES ($1, $2, $3, $4, $5)",
                 full_name,

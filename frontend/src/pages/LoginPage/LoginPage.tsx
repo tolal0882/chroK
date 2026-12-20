@@ -10,6 +10,7 @@ import { useAuthScreen } from './useAuthScreen';
 import { emailOK, phoneDigits } from './validation';
 
 const GoogleDialog = lazy(() => import('./components/GoogleDialog').then((m) => ({ default: m.GoogleDialog })));
+const TelegramDialog = lazy(() => import('./components/TelegramDialog').then((m) => ({ default: m.TelegramDialog })));
 const ForgotScreen = lazy(() => import('./screens/ForgotScreen').then((m) => ({ default: m.ForgotScreen })));
 const RegisterScreen = lazy(() => import('./screens/RegisterScreen').then((m) => ({ default: m.RegisterScreen })));
 const ResetScreen = lazy(() => import('./screens/ResetScreen').then((m) => ({ default: m.ResetScreen })));
@@ -34,6 +35,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const copy = copyFor(lang);
   const theme = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
+  const [telegramOpen, setTelegramOpen] = useState(false);
   const [recoveryFlow, setRecoveryFlow] = useState(false);
   const [masks, setMasks] = useState(DEFAULT_MASKS);
   const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
@@ -49,7 +51,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   }, [screen, theme.isDark, lang]);
 
   useEffect(() => {
-    if (!onClose || googleOpen) return;
+    if (!onClose || googleOpen || telegramOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -58,7 +60,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, googleOpen]);
+  }, [onClose, googleOpen, telegramOpen]);
 
   const notify = (message: string) => {
     const id = Date.now();
@@ -117,7 +119,11 @@ export function LoginPage({ onClose }: LoginPageProps) {
       </div>
 
       {screen === 'login' ? (
-        <MobileLogin onGuest={onClose} />
+        <MobileLogin
+          onGuest={onClose}
+          onGoogle={() => setGoogleOpen(true)}
+          onTelegram={() => setTelegramOpen(true)}
+        />
       ) : (
         <>
           <main className="m-login" id="authMain">
@@ -129,6 +135,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
                 <RegisterScreen
                   active={screen === 'register'}
                   onGoogle={() => setGoogleOpen(true)}
+                  onTelegram={() => setTelegramOpen(true)}
                   onLegal={(name) => notify(`${name} are not connected in this prototype.`)}
                 />
                 <ForgotScreen active={screen === 'forgot'} onRequested={onRecovery} />
@@ -158,12 +165,18 @@ export function LoginPage({ onClose }: LoginPageProps) {
               </div>
             ))}
           </div>
-          {googleOpen && (
-            <Suspense fallback={null}>
-              <GoogleDialog open={googleOpen} onClose={() => setGoogleOpen(false)} />
-            </Suspense>
-          )}
         </>
+      )}
+
+      {googleOpen && (
+        <Suspense fallback={null}>
+          <GoogleDialog open={googleOpen} onClose={() => setGoogleOpen(false)} />
+        </Suspense>
+      )}
+      {telegramOpen && (
+        <Suspense fallback={null}>
+          <TelegramDialog open={telegramOpen} onClose={() => setTelegramOpen(false)} />
+        </Suspense>
       )}
     </div>
   );
