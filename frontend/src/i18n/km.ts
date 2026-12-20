@@ -5,7 +5,7 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   leave:'ចេញ',now:'ឥឡូវ',alerts:'ទឹកលិចជិតអ្នក',shelters:'ទីជម្រកមានដំបូលជិតៗ',
   dir:'ទិសដៅ',start:'ចាប់ផ្តើម',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងឈ្មោះ',alertMe:'ជូនដំណឹងខ្ញុំ',alertOn:'បើកការជូនដំណឹង',
   yourLoc:'ទីតាំងរបស់អ្នក',calculating:'កំពុងព្យាករណ៍ផ្លូវល្អបំផុត ៣…',
-  min:'នាទី',water:'ទឹកខ្ពស់បំផុត',safe:'ស្ងួត · ផ្លូវជ្រក',watch:'ប្រុងប្រយ័ត្ន',avoid:'លិចទឹក',recents:'ថ្មីៗ',results:'លទ្ធផល',none:'រកមិនឃើញ',
+  min:'នាទី',water:'ទឹកខ្ពស់បំផុត',safe:'ស្ងួត · ផ្លូវជ្រក',watch:'ប្រុងប្រយ័ត្ន',avoid:'លិចទឹក',recents:'ថ្មីៗ',noRecents:'មិនទាន់មានទីកន្លែងថ្មីៗទេ',results:'លទ្ធផល',none:'រកមិនឃើញ',
   layers:'ស្រទាប់ផែនទី',lFlood:'ហានិភ័យទឹកលិច',lFloodSub:'កម្ពស់ទឹកផ្ទាល់ + ព្យាករណ៍ព្យុះ',lRadar:'រ៉ាដាភ្លៀង',lPlaces:'ចំណុចសម្គាល់',lShelters:'ទីជម្រក',l3d:'អគារ 3D',lTraffic:'ចរាចរណ៍ព្យាករណ៍',lTrafficShort:'ចរាចរណ៍',lTrafficSub:'តម្រូវការផ្លូវ + ព្យាករណ៍ព្យុះ',recenter:'ត្រឡប់មកកណ្តាល',north:'តម្រង់ជើងមេឃ និងផ្អៀង 3D',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',collapse:'បិទផ្ទាំង',expand:'បើកផ្ទាំង',
   themeToLight:'ប្តូរទៅរបៀបភ្លឺ',themeToDark:'ប្តូរទៅរបៀបងងឹត',themeSystem:'ប្រព័ន្ធ',themeDay:'ថ្ងៃ',themeNight:'យប់',mapTheme:'ពណ៌ផែនទី',mapStyle:'រចនាប័ទ្មផែនទី',styleMonsoon:'Monsoon',styleOsm:'OSM',styleOsmFull:'OpenStreetMap',liquidGlass:'កញ្ចក់រលោង (Liquid glass)',glassOn:'បើក',glassOff:'បិទ',back:'ត្រឡប់ក្រោយ',menu:'ម៉ឺនុយ',language:'ភាសា',swap:'ប្តូរទីតាំង',
   gpsPromptTitle:'បើកទីតាំងផ្ទាល់ (GPS)',gpsPromptDesc:'អនុញ្ញាតឱ្យ Chrok បង្ហាញទីតាំង GPS ពិត ការជូនដំណឹងទឹកលិចជិតៗ និងផ្លូវត្រឹមត្រូវ។',gpsNotNow:'មិនទាន់ទេ',gpsAllow:'អនុញ្ញាតទីតាំង',gpsLocating:'កំពុងកំណត់ទីតាំង…',

@@ -3,7 +3,7 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   leave:'Leave',now:'Now',alerts:'Flood alerts near you',shelters:'Covered shelters nearby',
   dir:'Directions',start:'Start',save:'Save',saved:'Saved',share:'Share',copied:'Name copied',alertMe:'Alert me',alertOn:'Alert on',
   yourLoc:'Your location',calculating:'Predicting 3 optimal routes…',
-  min:'min',water:'Max water',safe:'Dry · Plov Chrok',watch:'Watch',avoid:'Flooded',recents:'Recent',results:'Results',none:'No places match',
+  min:'min',water:'Max water',safe:'Dry · Plov Chrok',watch:'Watch',avoid:'Flooded',recents:'Recent',noRecents:'No recent places yet',results:'Results',none:'No places match',
   layers:'Map layers',lFlood:'Flood risk',lFloodSub:'Live water depth + storm forecast',lRadar:'Rain radar',lPlaces:'Landmarks',lShelters:'Shelters',l3d:'3D buildings',lTraffic:'Predicted traffic',lTrafficShort:'Traffic',lTrafficSub:'Road demand + storm forecast',recenter:'Re-center',north:'Reset north and 3D tilt',exit:'Exit',arr:'arrival',then:'Then',collapse:'Collapse panel',expand:'Expand panel',
   themeToLight:'Switch to light mode',themeToDark:'Switch to dark mode',themeSystem:'System',themeDay:'Day',themeNight:'Night',mapTheme:'Map theme',mapStyle:'Map style',styleMonsoon:'Monsoon',styleOsm:'OSM',styleOsmFull:'OpenStreetMap',liquidGlass:'Liquid glass',glassOn:'On',glassOff:'Off',back:'Back',menu:'Menu',language:'Language',swap:'Swap',
   gpsPromptTitle:'Enable Live Location',gpsPromptDesc:'Allow Chrok to show your real GPS position, nearby flood alerts, and accurate routes.',gpsNotNow:'Not now',gpsAllow:'Allow Location',gpsLocating:'Locating…',

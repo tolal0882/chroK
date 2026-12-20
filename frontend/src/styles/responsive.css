@@ -117,7 +117,7 @@
   .app[data-drawer="closed"] .drawer-tog svg.i{transform:rotate(0deg)}
   .pane{padding:2px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 
-  .spanel{inset:auto;left:var(--railLeft);right:auto;top:calc(78px + env(safe-area-inset-top,0px));bottom:auto;width:var(--drawerW);max-height:min(420px,calc(100dvh - 110px - var(--kb,0px)));box-sizing:border-box;padding:14px 16px;border-radius:20px}
+  .spanel{--search-panel-top:calc(var(--railY,72px) + 6px);inset:auto;left:var(--railLeft);top:var(--search-panel-top);width:var(--drawerW);max-height:calc(100% - var(--search-panel-top) - 16px - env(safe-area-inset-bottom,0px));box-sizing:border-box;padding:14px 16px;border-radius:20px}
 
   .fab-r{right:calc(16px + env(safe-area-inset-right,0px))}
   .fab-r.high{top:calc(16px + env(safe-area-inset-top,0px))}

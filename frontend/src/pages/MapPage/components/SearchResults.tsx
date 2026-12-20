@@ -1,7 +1,8 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon';
 import { formatDistance } from '../../../i18n';
 import { distanceMeters } from '../../../lib/geometry';
+import { readRecentSearches, recentSearchKey, rememberRecentSearch, type RecentSearch, type SearchPoi } from '../../../lib/recentSearches';
 import { fetchNearbyPlaces, searchLivePlaces, type RemotePlace } from '../../../services/apiClient';
 import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
 import { HOME, places, setCustomPin, shelters, spots } from '../../../services/floodData';
@@ -19,7 +20,7 @@ const ALL_SEARCH_REFS: Ref[] = [
   ...spots.map((_, i): Ref => ({ kind: 's', i })),
 ];
 
-const RECENT_REFS: Ref[] = [1, 2, 3, 4, 5, 6].map((i) => ({ kind: 'p', i }));
+const PHONE_SUGGESTIONS: Ref[] = [1, 2, 3, 4, 5, 6].map((i) => ({ kind: 'p', i }));
 
 /** Bundled covered shelters (malls, fuel canopies, market arcades), listed without the backend. */
 const SHELTER_CAT = 'shelter';
@@ -53,13 +54,14 @@ const CAT_BADGE: Record<string, string> = {
 };
 
 interface PoiRowProps {
-  place: RemotePlace;
+  place: SearchPoi;
   lang: Lang;
   homeRev: number;
-  onSelect: (place: RemotePlace) => void;
+  right?: ReactNode;
+  onSelect: (place: SearchPoi) => void;
 }
 
-const PoiRow = memo(function PoiRow({ place, lang, homeRev: _homeRev, onSelect }: PoiRowProps) {
+const PoiRow = memo(function PoiRow({ place, lang, homeRev: _homeRev, right, onSelect }: PoiRowProps) {
   const distM = distanceMeters(HOME, [place.lat, place.lng]);
   const catLabel = CAT_BADGE[place.category] ?? place.category;
   const displayName = lang === 'km' && place.name_km ? place.name_km : place.name;
@@ -72,13 +74,14 @@ const PoiRow = memo(function PoiRow({ place, lang, homeRev: _homeRev, onSelect }
         <span className="t">{displayName}</span>
         <span className="m">{catLabel}{place.address ? `, ${place.address}` : ''}</span>
       </span>
-      <span className="r">{formatDistance(lang, distM)}</span>
+      <span className="r">{right ?? formatDistance(lang, distM)}</span>
     </button>
   );
 });
 
 interface SearchResultsProps {
   open: boolean;
+  wide: boolean;
   query: string;
   purpose: AppState['searchPurpose'];
   onOpen: (ref: Ref) => void;
@@ -90,8 +93,8 @@ interface SearchResultsProps {
 
 const SAVED_KINDS: SavedKind[] = ['home', 'work'];
 
-/** The full-screen search panel: quick category discovery, local matches, and live 7,500+ Phnom Penh POI search. */
-export const SearchResults = memo(function SearchResults({ open, query, purpose, onOpen, saved, onOpenSaved, onAddSaved }: SearchResultsProps) {
+/** Saved places, quick categories, recent selections, and local and live Phnom Penh search. */
+export const SearchResults = memo(function SearchResults({ open, wide, query, purpose, onOpen, saved, onOpenSaved, onAddSaved }: SearchResultsProps) {
   const view = useLocale();
   const { copy, lang, homeRev } = view;
   const needle = query.trim().toLowerCase();
@@ -100,6 +103,7 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
   const [loadingNearby, setLoadingNearby] = useState(false);
   const [remoteHits, setRemoteHits] = useState<RemotePlace[]>([]);
   const [searchingRemote, setSearchingRemote] = useState(false);
+  const [history, setHistory] = useState(readRecentSearches);
 
   const clock = useMemo(() => <Icon name="clock" style={{ width: 16, height: 16, color: 'var(--mute)' }} />, []);
 
@@ -150,14 +154,24 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
     };
   }, [open, query]);
 
+  const remember = useCallback((entry: RecentSearch) => {
+    if (wide) setHistory(rememberRecentSearch(history, entry));
+  }, [wide, history]);
+
+  const handleSelectRef = useCallback((ref: Ref) => {
+    remember(ref);
+    onOpen(ref);
+  }, [remember, onOpen]);
+
   const handleSelectPoi = useCallback(
-    (p: RemotePlace) => {
+    (p: SearchPoi) => {
       const catLabel = CAT_BADGE[p.category] ?? p.category;
       const subLine = p.address || (p.subcategory && p.subcategory !== p.category ? `${catLabel}, ${p.subcategory}` : catLabel);
       const ref = setCustomPin([p.lat, p.lng], p.name, p.name_km || p.name, subLine);
+      remember(p);
       onOpen(ref);
     },
-    [onOpen],
+    [remember, onOpen],
   );
 
   const localResults = useMemo(() => {
@@ -179,6 +193,9 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
   let body = null;
   if (open && !needle) {
     const activeCatMeta = QUICK_CATEGORIES.find((c) => c.id === selectedCat);
+    const recents = wide
+      ? history.filter((entry) => purpose === 'place' || !('kind' in entry) || entry.kind !== 's')
+      : PHONE_SUGGESTIONS;
     body = (
       <>
         <div className="spanel-cats" role="group" aria-label="Phnom Penh categories">
@@ -199,7 +216,7 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
             <div className="sec">{lang === 'km' ? activeCatMeta?.km : activeCatMeta?.en}</div>
             <div className="list">
               {selectedCat === SHELTER_CAT &&
-                SHELTER_REFS.map((ref) => <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={onOpen} />)}
+                SHELTER_REFS.map((ref) => <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={handleSelectRef} />)}
               {nearbyHits.map((p) => (
                 <PoiRow key={`poi-${p.id}`} place={p} lang={lang} homeRev={homeRev} onSelect={handleSelectPoi} />
               ))}
@@ -238,9 +255,14 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
               {purpose === 'destination' ? copy.chooseDestination : purpose === 'home' ? copy.chooseHome : purpose === 'work' ? copy.chooseWork : copy.recents}
             </div>
             <div className="list">
-              {RECENT_REFS.map((ref) => (
-                <PlaceRow key={ref.i} target={ref} right={clock} onOpen={onOpen} />
-              ))}
+              {recents.map((entry) =>
+                'kind' in entry ? (
+                  <PlaceRow key={recentSearchKey(entry)} target={entry} right={clock} onOpen={handleSelectRef} />
+                ) : (
+                  <PoiRow key={recentSearchKey(entry)} place={entry} lang={lang} homeRev={homeRev} right={clock} onSelect={handleSelectPoi} />
+                ),
+              )}
+              {!recents.length && <div className="sub">{copy.noRecents}</div>}
             </div>
           </>
         )}
@@ -252,7 +274,7 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
         <div className="sec">{copy.results}</div>
         <div className="list">
           {localResults.map((ref) => (
-            <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={onOpen} />
+            <PlaceRow key={ref.kind + ref.i} target={ref} onOpen={handleSelectRef} />
           ))}
           {filteredRemote.map((p) => (
             <PoiRow key={`poi-${p.id}`} place={p} lang={lang} homeRev={homeRev} onSelect={handleSelectPoi} />

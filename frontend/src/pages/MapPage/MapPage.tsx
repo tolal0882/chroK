@@ -139,6 +139,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
 
           <SearchResults
             open={searching}
+            wide={viewport.wide}
             query={state.query}
             purpose={state.searchPurpose}
             onOpen={
