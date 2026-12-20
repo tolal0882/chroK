@@ -1,6 +1,6 @@
 # Chrok (ច្រក)
 
-**Live app: [Chrok](https://chork-v2.vercel.app/)**
+**Live app: [Chrok](https://chrok.vercel.app/)**
 
 Chrok is a mobile-first, flood-aware navigation app for Phnom Penh. It shows
 predicted street flooding, compares a fast route with a drier one, finds

@@ -39,6 +39,9 @@ class Config:
             cors_origins = tuple(o.strip() for o in raw_origins.split(",") if o.strip())
         else:
             cors_origins = (
+                "https://chrok.vercel.app",
+                "https://chrok-v2.vercel.app",
+                "https://chork-v2.vercel.app",
                 "http://localhost:5173",
                 "http://127.0.0.1:5173",
                 "http://localhost:4173",
