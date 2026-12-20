@@ -97,7 +97,8 @@ export function createScene(env: SceneEnv) {
     const colors = { safe, watch, avoid };
 
     const showFlood = state.lay.flood && !(view === 'explore' && cat >= 0 && cat !== 3);
-    const routesOn = Boolean(route && (view === 'dir' || view === 'nav'));
+    /* "When to leave" draws its picked route once the real one has loaded. */
+    const routesOn = Boolean(route && (view === 'dir' || view === 'nav' || (view === 'leave' && !route.placeholder)));
 
     if (env.isReady()) {
       radar.setVisible(map, state.lay.radar && view !== 'nav' && view !== 'place', step);

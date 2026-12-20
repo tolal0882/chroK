@@ -9,6 +9,7 @@ import { STORM_TINT } from '../../lib/floodRisk';
 import type { Session } from '../../services/session';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { ForecastPanel } from './components/ForecastPanel';
+import { LeavePanel } from './components/LeavePanel';
 import { TooDeepDialog } from './components/TooDeepDialog';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
@@ -138,7 +139,9 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             purpose={state.searchPurpose}
             onOpen={
               state.searchPurpose === 'destination'
-                ? commands.openDirections
+                ? state.searchReturn === 'dir'
+                  ? commands.openDirections
+                  : commands.openLeave
                 : state.searchPurpose === 'home' || state.searchPurpose === 'work'
                   ? commands.saveSearchedPlace
                   : commands.openPlace
@@ -181,6 +184,14 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
                 onSelectStep={commands.selectPanelStep}
                 onPreload={commands.preloadStep}
                 onWhereTo={commands.openDestinationSearch}
+              />
+            )}
+            {view === 'leave' && state.cur && (
+              <LeavePanel
+                options={dash.leave.options}
+                updatedAt={dash.home.updatedAt}
+                onPick={commands.selectPanelStep}
+                onView={commands.viewLeaveRoute}
               />
             )}
             {view === 'place' && state.cur && (

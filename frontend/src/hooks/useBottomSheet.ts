@@ -145,7 +145,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       const height = appRef.current?.clientHeight ?? 0;
       const short = height < 520 && !wide;
       const cap = maxAllowedHeight(true);
-      if (targetView === 'explore') {
+      if (targetView === 'explore' || targetView === 'leave') {
         /* Small: the answer and its button. Swiped up: the list of streets or saved places. */
         const low = Math.min(cap, measureHomeHeaderHeight() ?? (short ? 180 : 210));
         return [low, Math.max(low, cap)];

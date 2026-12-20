@@ -35,6 +35,8 @@ export type Action =
   | { type: 'setDrawer'; open: boolean }
   | { type: 'openPlace'; ref: Ref; wide: boolean }
   | { type: 'openDirections'; ref: Ref; route: RouteModel; sel?: RouteKind; wide: boolean }
+  | { type: 'openLeave'; ref: Ref; route: RouteModel; wide: boolean }
+  | { type: 'setLeaveRoute'; route: RouteModel; sel: RouteKind }
   | { type: 'updateRoute'; route: RouteModel }
   | { type: 'updateNavRoute'; route: RouteModel }
   | { type: 'startNavigation' }
@@ -100,6 +102,24 @@ function apply(state: AppState, action: Action): AppState {
         drawerOpen: openDrawerIfWide(state, action.wide),
       };
     }
+    case 'openLeave':
+      /* "When to leave" compares Now, +15 and +30 min, so the map shows one of those steps. */
+      return {
+        ...state,
+        cur: action.ref,
+        R: action.route,
+        sel: 'dry',
+        selPicked: false,
+        T: Math.min(2, state.T),
+        view: 'leave',
+        query: '',
+        searchPurpose: 'place',
+        searchReturn: 'explore',
+        showLay: false,
+        drawerOpen: openDrawerIfWide(state, action.wide),
+      };
+    case 'setLeaveRoute':
+      return state.view === 'leave' ? { ...state, R: action.route, sel: action.sel } : state;
     case 'updateRoute': {
       if (state.view !== 'dir') return state;
       const kinds = action.route.availableKinds;
@@ -115,6 +135,10 @@ function apply(state: AppState, action: Action): AppState {
     case 'back': {
       const drawerOpen = openDrawerIfWide(state, action.wide);
       if (state.view === 'nav') return { ...state, view: 'dir', follow: true, drawerOpen };
+      /* "When to leave" goes back to the destination search. */
+      if (state.view === 'leave') {
+        return { ...state, view: 'search', cur: null, R: null, query: '', searchPurpose: 'destination', searchReturn: 'explore', drawerOpen };
+      }
       if (state.view === 'search' && state.searchPurpose === 'destination' && state.searchReturn === 'dir' && state.cur && state.R) {
         return { ...state, view: 'dir', query: '', searchPurpose: 'place', searchReturn: 'explore', drawerOpen };
       }

@@ -2,7 +2,7 @@
 export type LatLng = [number, number];
 
 export type Lang = 'en' | 'km';
-export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav';
+export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav' | 'leave';
 export type RouteKind = 'fast' | 'dry' | 'alt';
 export type LayerName = 'flood' | 'radar' | 'places' | 'shelters' | 'b3d' | 'traffic';
 export type ShelterType = 'M' | 'P' | 'K';

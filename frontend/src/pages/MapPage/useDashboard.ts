@@ -8,6 +8,7 @@ import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
 import { loadRouteWater, mapWaterOnRoute, onRouteWaterReady } from '../../lib/routeWater';
 import { forecastFocus } from '../../lib/forecastPanel';
+import { bestLeaveOption, type LeaveOption, type LeaveSlot } from '../../lib/leaveTime';
 import { FORECAST_STEPS } from '../../lib/floodRisk';
 import { homeSummary, type HomeSummary } from '../../lib/homeForecast';
 import type { RouteWater } from '../../lib/routeWater';
@@ -697,6 +698,31 @@ export function useDashboard() {
   /* Phone: "Next hour" opens the big forecast; tablet and desktop always show it. */
   const [forecastBig, setForecastBig] = useState(false);
 
+  /* "When to leave": the real routes to the picked place for Now, +15 and +30 min. */
+  const LEAVE_LOADING: LeaveSlot[] = [{ status: 'loading' }, { status: 'loading' }, { status: 'loading' }];
+  const [leaveSlots, setLeaveSlots] = useState<LeaveSlot[]>(LEAVE_LOADING);
+  const leaveReqRef = useRef(0);
+  const leaveFlownRef = useRef(false);
+  const leaveOptions: LeaveOption[] = useMemo(
+    () => leaveSlots.map((slot, step) => bestLeaveOption(slot, step, state.mode, spots, routeService)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [leaveSlots, state.mode, floodRev, routeService],
+  );
+  const leaveOptionsRef = useRef(leaveOptions);
+  leaveOptionsRef.current = leaveOptions;
+  /* The map draws the route picked for the chosen time. */
+  useEffect(() => {
+    if (state.view !== 'leave') return;
+    const option = leaveOptions[Math.min(2, state.T)];
+    if (option?.status !== 'ok') return;
+    if (state.R !== option.route || state.sel !== option.kind) dispatch({ type: 'setLeaveRoute', route: option.route, sel: option.kind });
+    if (!leaveFlownRef.current) {
+      leaveFlownRef.current = true;
+      afterCommit(() => map()?.flyRoute(option.route));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.view, state.T, leaveOptions]);
+
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
     if (stateRef.current.view !== 'explore' || viewport.isWide()) return;
@@ -970,7 +996,7 @@ export function useDashboard() {
       },
 
       /** Returns the new route, or null when the destination is where you already are. */
-      openDirections(target?: Ref, step: number = stateRef.current.T): RouteModel | null {
+      openDirections(target?: Ref, step: number = stateRef.current.T, sel?: RouteKind): RouteModel | null {
         const ref = target ?? stateRef.current.cur ?? DEFAULT_TARGET;
         const destRec = resolveRecord(ref);
         const t = copyFor(stateRef.current.lang);
@@ -985,7 +1011,8 @@ export function useDashboard() {
         );
         setStartingNav(false);
         const route: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };
-        dispatch({ type: 'openDirections', ref, route, wide: viewport.isWide() });
+        if (step !== stateRef.current.T) dispatch({ type: 'setStep', step });
+        dispatch({ type: 'openDirections', ref, route, sel, wide: viewport.isWide() });
         /* Fit tightly to DirectionsPanel content after React lays out #top + #pane so there is zero blank space. */
         afterCommit(() => {
           requestAnimationFrame(() => {
@@ -1152,6 +1179,10 @@ export function useDashboard() {
       setQuery: (query: string) => dispatch({ type: 'setQuery', query }),
 
       searchFocused() {
+        if (stateRef.current.view === 'leave') {
+          dispatch({ type: 'enterSearch', purpose: 'destination', returnTo: 'explore' });
+          return;
+        }
         if (stateRef.current.view !== 'search') {
           dispatch({ type: 'enterSearch', purpose: 'place', returnTo: 'explore' });
         }
@@ -1335,7 +1366,51 @@ export function useDashboard() {
 
       openSaved(kind: SavedKind) {
         const ref = savedPinRef.current(kind);
-        if (ref) commandsRef.current.openDirections(ref);
+        if (ref) commandsRef.current.openLeave(ref);
+      },
+
+      /** "When to leave" for a place picked from "Where to?": loads the real routes for Now, +15 and +30 min. */
+      openLeave(ref: Ref) {
+        const dest = resolveRecord(ref).p;
+        if (distanceMeters(HOME, dest) < 60) {
+          showToast(copyFor(stateRef.current.lang).yourLoc);
+          return;
+        }
+        const req = ++leaveReqRef.current;
+        leaveFlownRef.current = false;
+        const base: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };
+        const modeIndex = stateRef.current.mode;
+        const vehicle = (['moto', 'car', 'tuk', 'walk'] as const)[modeIndex] ?? 'moto';
+        trackUserAction('plan_leave', { dest: resolveRecord(ref).n, vehicle }, dest);
+        setLeaveSlots([{ status: 'loading' }, { status: 'loading' }, { status: 'loading' }]);
+        dispatch({ type: 'openLeave', ref, route: base, wide: viewport.isWide() });
+        afterCommit(() => {
+          requestAnimationFrame(() => {
+            if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('leave')[0]);
+          });
+        });
+        ensureLiveOriginRef.current().then((origin) => {
+          [0, 1, 2].forEach((step) => {
+            planLiveRoute({ origin_lat: origin[0], origin_lng: origin[1], dest_lat: dest[0], dest_lng: dest[1], vehicle, step }).then((options) => {
+              if (req !== leaveReqRef.current) return;
+              /* No route from the planner: say so. A straight line would look "dry" when nothing is known. */
+              const ok = Boolean(options?.some((o) => o.coordinates.length >= 2));
+              const slot: LeaveSlot = ok
+                ? { status: 'ok', route: mergeLiveRouteRef.current(base, options, origin, dest, modeIndex, step) }
+                : { status: 'fail' };
+              setLeaveSlots((prev) => prev.map((old, i) => (i === step ? slot : old)));
+            });
+          });
+        });
+      },
+
+      /** The last button of "When to leave": the normal route screen with that time and route chosen. */
+      viewLeaveRoute() {
+        const live = stateRef.current;
+        const step = Math.min(2, live.T);
+        const option = leaveOptionsRef.current[step];
+        if (live.view !== 'leave' || !live.cur || option?.status !== 'ok') return;
+        commandsRef.current.openDirections(live.cur, step, option.kind);
       },
 
       addSaved(kind: SavedKind) {
@@ -1450,6 +1525,7 @@ export function useDashboard() {
     accountOpen,
     home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
     forecast: { big: forecastBig, homeRouteDry },
+    leave: { options: leaveOptions },
     tooDeep,
     appRef,
     commands,

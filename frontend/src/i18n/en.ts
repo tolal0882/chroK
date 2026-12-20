@@ -43,6 +43,9 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   fcMore:'Next hour',fcLess:'Show less',fcUp:'Rising',fcDown:'Falling',fcSame:'No change',fcPlay:'Play forecast',fcPause:'Pause',
   fcNowAt:(time: string)=>`Now, ${time}`,fcAt:(time: string)=>`${time} forecast`,fcBackNow:'Back to now',fcNearNow:'Nearby streets now',fcNear:(time: string)=>`Nearby streets at ${time}`,
   fcDeep:(part: string)=>`Deep enough to reach your ${part}.`,fcDeeper:'Leave now, before it gets deeper.',fcDry:'Take Plov Chrok to stay dry.',fcAvoid:'Water is still rising. Avoid this area.',fcSoon:'Leave before water rises.',fcNone:'No water in the next hour.',
-  savedPlaces:'Saved places'};
+  savedPlaces:'Saved places',
+  lvTitle:'When to leave',lvSub:'Compare times for this trip.',lvNone:(time: string)=>`No water on the way, arrive ${time}`,lvPlov:(time: string)=>`Plov Chrok detour, arrive ${time}`,
+  lvWet:(cm: number,time: string)=>`Least water, ${cm} cm, arrive ${time}`,lvWetAt:(cm: number,place: string,time: string)=>`Least water, ${cm} cm at ${place}, arrive ${time}`,
+  lvFail:'Could not load this route. Water is unknown.',lvView:(time: string)=>`View route for ${time}`};
 
 export type Copy = typeof en;
