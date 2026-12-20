@@ -119,8 +119,7 @@
 
   .spanel{inset:auto;left:var(--railLeft);top:calc(78px + env(safe-area-inset-top,0px));width:var(--drawerW);max-height:min(420px,calc(100dvh - 110px - var(--kb,0px)));box-sizing:border-box;padding:14px 16px;border-radius:20px}
   .spanel-destinations{--search-panel-top:calc(var(--railY,72px) + 6px);top:var(--search-panel-top);max-height:calc(100% - var(--search-panel-top) - 16px - env(safe-area-inset-bottom,0px))}
-  .spanel-destinations .spanel-cats{flex-wrap:wrap;overflow:visible;margin:8px 0 0}
-  .spanel-destinations .sec:not(:first-child),.spanel-category{margin-top:14px}
+  .spanel-destinations .list + .sec,.spanel-category{margin-top:14px}
   .spanel-category h3{margin:0;font:600 14px/20px var(--f-b);color:var(--ui-mute)}
 
   .fab-r{right:calc(16px + env(safe-area-inset-right,0px))}

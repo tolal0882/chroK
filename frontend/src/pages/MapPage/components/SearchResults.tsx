@@ -189,29 +189,26 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
   let body = null;
   if (open && !needle) {
     const activeCatMeta = QUICK_CATEGORIES.find((c) => c.id === selectedCat);
-    const categoryButtons = (
-      <div className="spanel-cats" role="group" aria-label={browseDestinations ? copy.chooseDestination : 'Phnom Penh categories'}>
-        {browseDestinations && (
-          <button type="button" className="spanel-cat" aria-pressed={!selectedCat} onClick={() => setSelectedCat(null)}>
-            {copy.allCategories}
-          </button>
-        )}
-        {QUICK_CATEGORIES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className="spanel-cat"
-            aria-pressed={selectedCat === c.id}
-            onClick={() => setSelectedCat((cur) => (cur === c.id ? null : c.id))}
-          >
-            {lang === 'km' ? c.km : c.en}
-          </button>
-        ))}
-      </div>
-    );
     body = (
       <>
-        {!browseDestinations && categoryButtons}
+        <div className="spanel-cats" role="group" aria-label={browseDestinations ? copy.chooseDestination : 'Phnom Penh categories'}>
+          {browseDestinations && (
+            <button type="button" className="spanel-cat" aria-pressed={!selectedCat} onClick={() => setSelectedCat(null)}>
+              {copy.allCategories}
+            </button>
+          )}
+          {QUICK_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="spanel-cat"
+              aria-pressed={selectedCat === c.id}
+              onClick={() => setSelectedCat((cur) => (cur === c.id ? null : c.id))}
+            >
+              {lang === 'km' ? c.km : c.en}
+            </button>
+          ))}
+        </div>
         {selectedCat && !browseDestinations ? (
           <>
             <div className="sec">{lang === 'km' ? activeCatMeta?.km : activeCatMeta?.en}</div>
@@ -257,7 +254,6 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
             </div>
             {browseDestinations ? (
               <>
-                {categoryButtons}
                 {(activeCatMeta ? [activeCatMeta] : QUICK_CATEGORIES).map((category) => {
                   const refs = category.id === SHELTER_CAT
                     ? (selectedCat ? SHELTER_REFS : SHELTER_REFS.slice(0, CATEGORY_PREVIEW_SIZE))
