@@ -7,7 +7,6 @@ import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
 import { loadRouteWater, mapWaterOnRoute, onRouteWaterReady } from '../../lib/routeWater';
-import { forecastFocus } from '../../lib/forecastPanel';
 import { bestLeaveOption, type LeaveOption, type LeaveSlot } from '../../lib/leaveTime';
 import { FORECAST_STEPS } from '../../lib/floodRisk';
 import { homeSummary, type HomeSummary } from '../../lib/homeForecast';
@@ -124,7 +123,6 @@ export function useDashboard() {
       nameOf,
       resolve: resolveRecord,
       routeService,
-      getFocusSpot: () => focusSpotRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
         drawerOpen: stateRef.current.drawerOpen,
@@ -670,19 +668,6 @@ export function useDashboard() {
   );
   const homeAnswerRef = useRef(homeAnswer);
   homeAnswerRef.current = homeAnswer;
-
-  /* The forecast panel follows one place for the whole hour; its map label shows the name. */
-  const forecastPlace = useMemo(
-    () => forecastFocus(homeAnswer.header, spots),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [homeAnswer, floodRev],
-  );
-  const focusSpotRef = useRef<number | null>(forecastPlace.spot);
-  focusSpotRef.current = forecastPlace.spot;
-  useEffect(() => {
-    map()?.draw();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forecastPlace.spot]);
 
   /* "Take Plov Chrok" only when there is a saved home and the map shows no water on that route, per step. */
   const homeRouteDry = useMemo(

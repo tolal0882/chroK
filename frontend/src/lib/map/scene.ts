@@ -18,8 +18,6 @@ import { ensureTrafficLayer } from './traffic';
 
 import type { LatLng } from '../../types';
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
 const SHELTER_COLORS: Record<ShelterType, string> = { P: '#1A73E8', K: '#E37400', M: '#9334E6' };
 
 interface ScenePalette {
@@ -73,7 +71,6 @@ export interface SceneEnv {
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
   resolve: (ref: Ref) => PlaceRecord;
-  getFocusSpot: () => number | null;
   callbacks: { openPlace: (ref: Ref) => void; selectRoute: (kind: RouteKind) => void };
 }
 
@@ -112,22 +109,16 @@ export function createScene(env: SceneEnv) {
     markers.beginSync();
 
     if (showFlood && view !== 'nav' && view !== 'dir') {
-      /* Home: the place the forecast panel follows gets a big label with its name, even at 0 cm. */
-      const focus = view === 'explore' ? env.getFocusSpot() : null;
       spots.forEach((spot, index) => {
         const depth = spot.d[step] ?? 0;
-        const main = index === focus;
-        if (!(depth > 0) && !main) return; // no "0 cm" labels on a dry map
+        if (!(depth > 0)) return; // no "0 cm" labels on a dry map
         const color = colors[levelOf(depth)];
         const selected = cur && cur.kind === 's' && cur.i === index;
         const ring = selected ? `box-shadow:0 0 0 4px color-mix(in srgb,${color} 30%,transparent)` : '';
-        const html = main
-          ? `<span class="flood-lbl main">${escapeHtml(env.nameOf(spot))}<b>${depth} cm</b></span>`
-          : `<span class="flood-lbl" style="--c:${color};${ring}">${depth} cm</span>`;
-        markers.sync(`flood:${index}`, spot.p, html, {
+        markers.sync(`flood:${index}`, spot.p, `<span class="flood-lbl" style="--c:${color};${ring}">${depth} cm</span>`, {
           click: () => env.callbacks.openPlace({ kind: 's', i: index }),
           title: `${env.nameOf(spot)} · ${depth} cm`,
-          z: main ? 400 : 200 + index,
+          z: 200 + index,
         });
       });
     }

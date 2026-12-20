@@ -39,8 +39,6 @@ export interface MapEnv {
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getLayout: () => Layout;
-  /** The flood spot the home forecast panel follows; its map label shows the name. */
-  getFocusSpot: () => number | null;
   onNavProgress: () => void;
   onFailed: () => void;
   callbacks: {
@@ -91,7 +89,6 @@ export function createMapController(env: MapEnv) {
     copy: env.copy,
     nameOf: env.nameOf,
     resolve: env.resolve,
-    getFocusSpot: env.getFocusSpot,
     callbacks: env.callbacks,
   });
 
