@@ -355,3 +355,63 @@
   .deep{max-width:390px;border-radius:16px;padding:16px}
   .deep-grip{display:none}
 }
+
+/* ---------- Flood forecast panel (home). From design/chrok-forecast/forecast.css; every color is an app token. ---------- */
+.ff{display:flex;flex-direction:column;color:var(--ui-ink);font-family:var(--f-b)}
+.ff button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.ff button:focus-visible,.ff [role=slider]:focus-visible{outline:3px solid var(--ui-accent);outline-offset:2px;border-radius:8px}
+.ff-head{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.ff-title{margin:0;font:700 18px/1.4 var(--f-b)}
+.ff .ff-more{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:14px;color:var(--ui-accent)}
+.ff-more svg{transition:transform .25s}
+.ff.big .ff-more svg{transform:rotate(180deg)}
+.ff-place{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.ff-name{font:500 16px/1.4 var(--f-b);min-width:0}
+.ff-depth{display:flex;align-items:center;gap:6px;color:var(--lv);white-space:nowrap}
+.ff-depth b{font:700 18px/1.3 var(--f-b);font-variant-numeric:tabular-nums}
+.ff-depth span{font-weight:600;font-size:14px}
+.ff-depth svg{width:20px;height:20px}
+.ff-depth[data-trend=down] svg{transform:rotate(90deg)}
+.ff-depth[data-trend=same] svg{transform:rotate(45deg)}
+/* Chart: 5 columns. --v is the bar height from 0 to 1, --max the tallest bar. */
+.ff-chart{--max:28px;position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.ff.big .ff-chart{--max:84px}
+.ff-col{display:flex;flex-direction:column;align-items:center;min-width:44px;position:relative;z-index:1}
+.ff-cm{display:none;font:600 13px/18px var(--f-b);font-variant-numeric:tabular-nums}
+.ff.big .ff-cm{display:block}
+.ff-well{height:var(--max);display:flex;align-items:flex-end;transition:height .25s}
+.ff.big .ff-col{justify-content:flex-end}
+.ff.big .ff-well{height:auto}
+.ff-bar{width:34px;height:max(3px,calc(var(--max)*var(--v)));border-radius:4px 4px 2px 2px;background:var(--bar);opacity:.6;transition:height .25s,opacity .2s}
+.ff-col.on .ff-bar{opacity:1}
+.ff-stop{width:12px;height:12px;margin:9px 0 5px;border-radius:50%;box-sizing:border-box;background:var(--ui-panel);border:2px solid var(--ui-mute)}
+.ff-col.past .ff-stop{border-color:var(--ui-accent)}
+.ff-col.on .ff-stop{width:22px;height:22px;margin:4px 0 0;border:3px solid var(--ui-accent)}
+.ff-t{font:500 14px/20px var(--f-b);color:var(--ui-mute)}
+.ff-col.on .ff-t,.ff-col.on .ff-cm{color:var(--ui-accent);font-weight:700}
+/* Bars are shapes, not text, so in day mode they can be brighter than the text colors. */
+.ff-col{--bar:#3FA06B}.ff-col[data-level=watch]{--bar:#E8700C}.ff-col[data-level=avoid]{--bar:#D94F4F}
+:root[data-theme="dark"] .ff-col{--bar:var(--ui-safe)}:root[data-theme="dark"] .ff-col[data-level=watch]{--bar:var(--ui-watch)}:root[data-theme="dark"] .ff-col[data-level=avoid]{--bar:var(--ui-danger)}
+/* The rail sits behind the dots, from the middle of the first column to the middle of the last. */
+.ff-rail{position:absolute;left:10%;right:10%;bottom:29px;height:4px;border-radius:2px;background:var(--ui-grip)}
+.ff-rail i{position:absolute;inset:0 auto 0 0;width:calc(var(--at)*100%);border-radius:2px;background:var(--ui-accent);transition:width .25s}
+.ff-play{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ff .ff-playbtn{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ui-accent);background:color-mix(in srgb,var(--ui-accent) 12%,var(--ui-panel))}
+.ff-time{flex:1;font-weight:600;font-size:15px}
+.ff .ff-back{min-height:44px;font-weight:600;font-size:14px;color:var(--ui-accent)}
+.ff-near{display:none;margin-top:8px}
+.ff.big .ff-near{display:block}
+.ff-near h3{margin:0 0 4px;font:600 15px/1.45 var(--f-b)}
+.ff-near div{display:flex;align-items:center;gap:10px;min-height:34px;font-size:15px}
+.ff-near div span{flex:1}
+.ff-near b{font-weight:600;font-variant-numeric:tabular-nums}
+.ff-near svg.i,.ff-near b{color:var(--water)}
+.ff-near svg.i{width:24px;height:24px}
+.ff-near [data-depth=low]{--water:#2878BA}.ff-near [data-depth=mid]{--water:#1B5FA8}.ff-near [data-depth=deep]{--water:#0D3B78}
+:root[data-theme="dark"] .ff-near [data-depth=low]{--water:#4F9FE8}:root[data-theme="dark"] .ff-near [data-depth=mid]{--water:#7CC0F2}:root[data-theme="dark"] .ff-near [data-depth=deep]{--water:#A9DCFA}
+.ff-advice{margin:8px 0 0;font:600 15px/1.45 var(--f-b)}
+.ff-src{margin:2px 0 12px;font-size:13px;line-height:1.45;color:var(--ui-mute)}
+.ff .go.ff-go{display:flex;width:100%;min-height:50px;border-radius:12px;background:var(--ui-primary);color:#fff;font:600 16px/20px var(--f-b)}
+:root[lang="km"] .ff{line-height:1.6}
+:root[lang="km"] .ff-title,:root[lang="km"] .ff-name,:root[lang="km"] .ff-advice{line-height:1.6;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){.ff *{transition:none!important}}

@@ -1,7 +1,7 @@
 import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { iconSvg } from '../../components/icons';
-import { RAIN_CELLS } from '../../data/floodSpots';
+import { RAIN_CELLS, spots } from '../../data/floodSpots';
 import type { Copy } from '../../i18n';
 import type { AppState, Layout, LatLng, NavRuntime, PlaceRecord, Ref, RouteKind, RouteModel } from '../../types';
 import type { RouteService } from '../routeService';
@@ -9,7 +9,7 @@ import { ensureBuildings, setBuildingVisibility } from './buildings';
 import { createCamera } from './camera';
 import { HOME_CAMERA, MAP_BOUNDS, supportsWebGL, type ThemeName } from './constants';
 import { getChrokMapStyle, getKhmerFontFaces, MAP_LIGHTS, type MapStyleId } from './customStyle';
-import { ensureFloodImageLayers } from './floodImages';
+import { ensureFloodImageLayers, preloadFloodImages } from './floodImages';
 import { ensureFloodLayers, stopRippleAnimation } from './floodLayer';
 import { createMarkerManager } from './markers';
 import { createNavigationSim, type Rider } from './navigationSim';
@@ -39,6 +39,8 @@ export interface MapEnv {
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getLayout: () => Layout;
+  /** The flood spot the home forecast panel follows; its map label shows the name. */
+  getFocusSpot: () => number | null;
   onNavProgress: () => void;
   onFailed: () => void;
   callbacks: {
@@ -89,6 +91,7 @@ export function createMapController(env: MapEnv) {
     copy: env.copy,
     nameOf: env.nameOf,
     resolve: env.resolve,
+    getFocusSpot: env.getFocusSpot,
     callbacks: env.callbacks,
   });
 
@@ -484,6 +487,8 @@ export function createMapController(env: MapEnv) {
     },
     destroy,
     draw,
+    /** Loads the flood water images for a step before it is shown. */
+    preloadStep: (step: number): Promise<void> => (map && ready ? preloadFloodImages(map, spots, step) : Promise.resolve()),
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
     home: (instant?: boolean) => camera.home(instant),

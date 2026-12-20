@@ -112,10 +112,10 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     return h >= 140 ? h : null;
   }, []);
 
-  /** Home: the sheet opens small, just tall enough for the answer and its main button. */
+  /** Home: the sheet opens just tall enough for the forecast panel and its main button. */
   const measureHomeHeaderHeight = useCallback((): number | null => {
     const sheetEl = document.getElementById('sheet');
-    const goEl = document.querySelector('#pane .home-go') as HTMLElement | null;
+    const goEl = document.querySelector('#pane .home-go, #pane .ff-go') as HTMLElement | null;
     if (!sheetEl || !goEl) return null;
     const h = Math.ceil(goEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
     return h >= 120 ? h : null;

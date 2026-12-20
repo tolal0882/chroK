@@ -39,6 +39,10 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   tgTagline:'See flooded streets before you ride.',tgTitle:'Get flood alerts',tgBody:'We message you on Telegram before your streets flood.',tgContinue:'Continue with Telegram',tgGuest:'Continue as guest',tgNotReady:'Telegram alerts are not ready yet.',
   backToMap:'Back to map',placesTitle:'Which places should we watch?',placeChange:'Change',placeAdd:'Add',msgLike:'You will get messages like this',
   msgExample:(time: string,place: string,leave: string)=>`Water by ${time} at ${place}, on your way home. Leave by ${leave} to stay dry.`,turnOnAlerts:'Turn on alerts',
-  tgFinishTitle:'Finish in Telegram',tgFinishBody:'Tap Start in the Chrok chat. Alerts begin only after that.',tgOpenAgain:'Open Telegram again',searchPlace:'Search for a place'};
+  tgFinishTitle:'Finish in Telegram',tgFinishBody:'Tap Start in the Chrok chat. Alerts begin only after that.',tgOpenAgain:'Open Telegram again',searchPlace:'Search for a place',
+  fcMore:'Next hour',fcLess:'Show less',fcUp:'Rising',fcDown:'Falling',fcSame:'No change',fcPlay:'Play forecast',fcPause:'Pause',
+  fcNowAt:(time: string)=>`Now, ${time}`,fcAt:(time: string)=>`${time} forecast`,fcBackNow:'Back to now',fcNearNow:'Nearby streets now',fcNear:(time: string)=>`Nearby streets at ${time}`,
+  fcDeep:(part: string)=>`Deep enough to reach your ${part}.`,fcDeeper:'Leave now, before it gets deeper.',fcDry:'Take Plov Chrok to stay dry.',fcAvoid:'Water is still rising. Avoid this area.',fcSoon:'Leave before water rises.',fcNone:'No water in the next hour.',
+  savedPlaces:'Saved places'};
 
 export type Copy = typeof en;

@@ -6,7 +6,9 @@ import { createMapController, type MapController } from '../../lib/map/mapContro
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
-import { loadRouteWater, onRouteWaterReady, routeWaterReady } from '../../lib/routeWater';
+import { loadRouteWater, mapWaterOnRoute, onRouteWaterReady } from '../../lib/routeWater';
+import { forecastFocus } from '../../lib/forecastPanel';
+import { FORECAST_STEPS } from '../../lib/floodRisk';
 import { homeSummary, type HomeSummary } from '../../lib/homeForecast';
 import type { RouteWater } from '../../lib/routeWater';
 import { isTooDeep } from './waterline';
@@ -31,6 +33,9 @@ const DEFAULT_TARGET: Ref = { kind: 'p', i: 1 };
  * The dashboard's brain: state, the map controller, the bottom sheet, and every
  * user command. Components receive plain values and callbacks from here.
  */
+/** Phone landscape: the side panel opens at start, so the forecast and its main button are in reach. */
+const isLandscapePhone = () => typeof window !== 'undefined' && innerHeight < 600 && innerWidth > innerHeight;
+
 export function useDashboard() {
   const appRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -39,7 +44,7 @@ export function useDashboard() {
   const searchRef = useRef<HTMLInputElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
 
-  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'en') as Lang, isWideNow()));
+  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'en') as Lang, isWideNow() || isLandscapePhone()));
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -118,6 +123,7 @@ export function useDashboard() {
       nameOf,
       resolve: resolveRecord,
       routeService,
+      getFocusSpot: () => focusSpotRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
         drawerOpen: stateRef.current.drawerOpen,
@@ -664,16 +670,32 @@ export function useDashboard() {
   const homeAnswerRef = useRef(homeAnswer);
   homeAnswerRef.current = homeAnswer;
 
-  /* Water coming: show the map at the time the water arrives, once, like the design. */
-  const autoStepDone = useRef(false);
+  /* The forecast panel follows one place for the whole hour; its map label shows the name. */
+  const forecastPlace = useMemo(
+    () => forecastFocus(homeAnswer.header, spots),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [homeAnswer, floodRev],
+  );
+  const focusSpotRef = useRef<number | null>(forecastPlace.spot);
+  focusSpotRef.current = forecastPlace.spot;
   useEffect(() => {
-    if (autoStepDone.current) return;
-    const waitingForHome = Boolean(savedPlaces.home) && !homeRoute;
-    if (!routeWaterReady() || waitingForHome) return;
-    autoStepDone.current = true;
-    const live = stateRef.current;
-    if (homeAnswer.kind === 'coming' && live.view === 'explore' && live.T === 0) dispatch({ type: 'setStep', step: homeAnswer.step });
-  }, [homeAnswer, homeRoute, savedPlaces.home]);
+    map()?.draw();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forecastPlace.spot]);
+
+  /* "Take Plov Chrok" only when there is a saved home and the map shows no water on that route, per step. */
+  const homeRouteDry = useMemo(
+    () =>
+      FORECAST_STEPS.map((step) => {
+        if (!savedPlaces.home || !homeRoute || homeRoute.placeholder || !homeRoute.availableKinds.includes('dry')) return false;
+        return mapWaterOnRoute(homeRoute.dry, step, spots)?.cm === 0;
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedPlaces.home, homeRoute, floodRev],
+  );
+
+  /* Phone: "Next hour" opens the big forecast; tablet and desktop always show it. */
+  const [forecastBig, setForecastBig] = useState(false);
 
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
@@ -681,6 +703,20 @@ export function useDashboard() {
     afterCommit(() => requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [homeAnswer.kind, homeAnswer.onWay, homeAnswer.leaveBy, homeAnswer.dryRoute, state.lang]);
+
+  /* "Next hour" / "Show less": the phone sheet grows or shrinks to the panel once it has drawn. */
+  useEffect(() => {
+    if (stateRef.current.view !== 'explore' || viewport.isWide()) return undefined;
+    const fit = () => sheet.setHeight(sheet.snapPoints('explore')[0]);
+    const frame = requestAnimationFrame(fit);
+    /* The bars grow for 0.25 s; fit once more when they are done. */
+    const timer = window.setTimeout(fit, 320);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forecastBig]);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -1288,15 +1324,13 @@ export function useDashboard() {
           return next;
         });
       },
-      /** The main home button: the route home leaving now, or search when no home is saved. */
-      homeMain() {
-        const ref = savedPinRef.current('home');
-        if (!ref) {
-          commandsRef.current.openDestinationSearch();
-          return;
-        }
-        if (stateRef.current.T !== 0) dispatch({ type: 'setStep', step: 0 });
-        commandsRef.current.openDirections(ref, 0);
+      toggleForecastBig() {
+        setForecastBig((big) => !big);
+      },
+
+      /** Loads the map water for a step, so Play can show it without a blink. */
+      preloadStep(step: number): Promise<void> {
+        return map()?.preloadStep(step) ?? Promise.resolve();
       },
 
       openSaved(kind: SavedKind) {
@@ -1415,6 +1449,7 @@ export function useDashboard() {
   return {
     accountOpen,
     home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
+    forecast: { big: forecastBig, homeRouteDry },
     tooDeep,
     appRef,
     commands,

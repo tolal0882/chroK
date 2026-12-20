@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon';
 import { formatDistance } from '../../../i18n';
 import { distanceMeters } from '../../../lib/geometry';
 import { fetchNearbyPlaces, searchLivePlaces, type RemotePlace } from '../../../services/apiClient';
+import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
 import { HOME, places, setCustomPin, shelters, spots } from '../../../services/floodData';
 import type { AppState, Lang, Ref, Shelter } from '../../../types';
 import { useLocale } from '../ViewContext';
@@ -81,10 +82,16 @@ interface SearchResultsProps {
   query: string;
   purpose: AppState['searchPurpose'];
   onOpen: (ref: Ref) => void;
+  /** Destination search lists the saved Home and Work first, so they stay one tap away. */
+  saved?: SavedPlaces;
+  onOpenSaved?: (kind: SavedKind) => void;
+  onAddSaved?: (kind: SavedKind) => void;
 }
 
+const SAVED_KINDS: SavedKind[] = ['home', 'work'];
+
 /** The full-screen search panel: quick category discovery, local matches, and live 7,500+ Phnom Penh POI search. */
-export const SearchResults = memo(function SearchResults({ open, query, purpose, onOpen }: SearchResultsProps) {
+export const SearchResults = memo(function SearchResults({ open, query, purpose, onOpen, saved, onOpenSaved, onAddSaved }: SearchResultsProps) {
   const view = useLocale();
   const { copy, lang, homeRev } = view;
   const needle = query.trim().toLowerCase();
@@ -205,6 +212,28 @@ export const SearchResults = memo(function SearchResults({ open, query, purpose,
           </>
         ) : (
           <>
+            {purpose === 'destination' && saved && onOpenSaved && onAddSaved ? (
+              <>
+                <div className="sec">{copy.savedPlaces}</div>
+                <div className="list">
+                  {SAVED_KINDS.map((kind) => {
+                    const record = saved[kind];
+                    const label = kind === 'home' ? copy.placeHome : copy.placeWork;
+                    return (
+                      <button key={kind} type="button" className="row" onClick={() => (record ? onOpenSaved(kind) : onAddSaved(kind))}>
+                        <span className="ic" aria-hidden="true">
+                          <Icon name={kind === 'home' ? 'home' : 'work'} />
+                        </span>
+                        <span>
+                          <span className="t">{record ? label : kind === 'home' ? copy.addHome : copy.addWork}</span>
+                          {record ? <span className="m">{lang === 'km' && record.k ? record.k : record.n}</span> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : null}
             <div className="sec">
               {purpose === 'destination' ? copy.chooseDestination : purpose === 'home' ? copy.chooseHome : purpose === 'work' ? copy.chooseWork : copy.recents}
             </div>
