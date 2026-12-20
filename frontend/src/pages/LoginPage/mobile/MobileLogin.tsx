@@ -28,15 +28,55 @@ const icon = {
   'aria-hidden': true,
 } as const;
 
+/** Phone-landscape feature summary card rendered alongside the login card. */
+export function MobileLoginInfo({ t }: { t: AuthCopy }) {
+  return (
+    <aside className="m-info" aria-label="Chrok features">
+      <ChrokLogo />
+      <p className="m-info-tag">{t.tagline}</p>
+      <div className="m-card-sep" aria-hidden="true" />
+      <div className="m-info-row">
+        <span className="m-info-ic" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0063fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 7c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
+            <path d="M2 12c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
+            <path d="M2 17c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
+          </svg>
+        </span>
+        {t.infoFlood}
+      </div>
+      <div className="m-info-row">
+        <span className="m-info-ic" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0063fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        {t.infoForecast}
+      </div>
+      <div className="m-info-row">
+        <span className="m-info-ic" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0063fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 3 3 10.5l7.5 3 3 7.5z" />
+            <path d="m10.5 13.5 4-4" />
+          </svg>
+        </span>
+        {t.infoRoutes}
+      </div>
+    </aside>
+  );
+}
+
 interface MobileLoginProps {
+  active?: boolean;
   onGuest?: () => void;
   onGoogle?: () => void;
   onTelegram?: () => void;
   t: AuthCopy;
 }
 
-/** Sign-in card, used on every screen size (desktop, tablet, phone portrait and landscape). */
-export function MobileLogin({ onGuest, onGoogle, onTelegram, t }: MobileLoginProps) {
+/** Sign-in screen section mounted inside the persistent auth card shell. */
+export function MobileLogin({ active = true, onGuest, onGoogle, onTelegram, t }: MobileLoginProps) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -74,50 +114,16 @@ export function MobileLogin({ onGuest, onGoogle, onTelegram, t }: MobileLoginPro
   };
 
   return (
-    <main className="m-login" id="authMain">
-        <aside className="m-info" aria-label="Chrok features">
-          <ChrokLogo />
-          <p className="m-info-tag">{t.tagline}</p>
-          <div className="m-card-sep" aria-hidden="true" />
-          <div className="m-info-row">
-            <span className="m-info-ic" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0063fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 7c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
-                <path d="M2 12c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
-                <path d="M2 17c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0 3.3-1.3 5 0 3.3 1.3 5 0" />
-              </svg>
-            </span>
-            {t.infoFlood}
-          </div>
-          <div className="m-info-row">
-            <span className="m-info-ic" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0063fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-            </span>
-            {t.infoForecast}
-          </div>
-          <div className="m-info-row">
-            <span className="m-info-ic" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0063fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 3 3 10.5l7.5 3 3 7.5z" />
-                <path d="m10.5 13.5 4-4" />
-              </svg>
-            </span>
-            {t.infoRoutes}
-          </div>
-        </aside>
-
-        <section className="m-card" aria-labelledby="mobileLoginTitle">
-          <div className="m-brand">
-            <ChrokLogo />
-            <p>{t.tagline}</p>
-          </div>
-          <form className="m-form" onSubmit={submit} noValidate>
+    <section
+      className={`screen${active ? ' active' : ''}`}
+      data-screen="login"
+      aria-labelledby="mobileLoginTitle"
+      hidden={!active}
+    >
+      <form className="m-form" onSubmit={submit} noValidate>
             <div className="m-head">
               <div className="m-head-row">
-                <h1 id="mobileLoginTitle">{t.loginTitle}</h1>
+                <h1 id="mobileLoginTitle" tabIndex={-1}>{t.loginTitle}</h1>
                 <a className="m-forgot-inline" href="#forgot">{t.forgotPassword}</a>
               </div>
             </div>
@@ -191,8 +197,7 @@ export function MobileLogin({ onGuest, onGoogle, onTelegram, t }: MobileLoginPro
             <div className="m-new">
               {t.newToChrok} <a href="#register">{t.createAccountLink}</a>
             </div>
-          </form>
-      </section>
-    </main>
+      </form>
+    </section>
   );
 }

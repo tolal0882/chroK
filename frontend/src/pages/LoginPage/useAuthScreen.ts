@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 export const SCREENS = ['login', 'register', 'forgot', 'verify-email', 'verify-phone', 'reset'] as const;
 export type ScreenName = (typeof SCREENS)[number];
@@ -19,25 +19,26 @@ const fromHash = (): ScreenName | null => {
 
 /** Hash router: one screen at a time, with focus moved to its heading. */
 export function useAuthScreen(): ScreenName {
-  const [screen, setScreen] = useState<ScreenName>(fromHash() ?? 'login');
+  const [screen, setScreen] = useState<ScreenName>(() => fromHash() ?? 'login');
 
   useEffect(() => {
+    let current = fromHash() ?? 'login';
+    if (!fromHash()) history.replaceState(history.state, '', '#login');
+
     const route = () => {
-      const name = fromHash();
-      if (name) setScreen(name);
-      else location.hash = 'login';
+      const next = fromHash() ?? 'login';
+      if (next === current) return;
+      current = next;
+      setScreen(next);
     };
     addEventListener('hashchange', route);
-    route();
     return () => removeEventListener('hashchange', route);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = `${TITLES[screen]} · Chrok`;
-    const frame = requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(`[data-screen="${screen}"] h2`)?.focus({ preventScroll: true }),
-    );
-    return () => cancelAnimationFrame(frame);
+    const heading = document.querySelector<HTMLElement>(`[data-screen="${screen}"] :is(h1, h2)`);
+    heading?.focus({ preventScroll: true });
   }, [screen]);
 
   return screen;

@@ -1,10 +1,14 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
 import { authCopyFor } from './authCopy';
 import { CambodiaFlag, UkFlag } from './components/FlagIcons';
 import { LoginArt } from './components/LoginArt';
-import { ChrokLogo, MobileLogin } from './mobile/MobileLogin';
+import { ChrokLogo, MobileLogin, MobileLoginInfo } from './mobile/MobileLogin';
+import { ForgotScreen } from './screens/ForgotScreen';
+import { RegisterScreen } from './screens/RegisterScreen';
+import { ResetScreen } from './screens/ResetScreen';
+import { VerifyScreen } from './screens/VerifyScreen';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import type { Lang } from '../../types';
 import { useAuthScreen } from './useAuthScreen';
@@ -12,12 +16,22 @@ import { emailOK, phoneDigits } from './validation';
 
 const GoogleDialog = lazy(() => import('./components/GoogleDialog').then((m) => ({ default: m.GoogleDialog })));
 const TelegramDialog = lazy(() => import('./components/TelegramDialog').then((m) => ({ default: m.TelegramDialog })));
-const ForgotScreen = lazy(() => import('./screens/ForgotScreen').then((m) => ({ default: m.ForgotScreen })));
-const RegisterScreen = lazy(() => import('./screens/RegisterScreen').then((m) => ({ default: m.RegisterScreen })));
-const ResetScreen = lazy(() => import('./screens/ResetScreen').then((m) => ({ default: m.ResetScreen })));
-const VerifyScreen = lazy(() => import('./screens/VerifyScreen').then((m) => ({ default: m.VerifyScreen })));
 
 const DEFAULT_MASKS = { email: 'yo•••@example.com', phone: '+855 •• ••• 482' };
+const CARD_COLOR_TRANSITION =
+  'background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1)';
+
+const preventPointerFocus = (event: React.MouseEvent<HTMLButtonElement>) => {
+  event.preventDefault();
+};
+
+function handlePointerButtonClick(
+  event: React.MouseEvent<HTMLButtonElement>,
+  action: () => void,
+) {
+  if (event.detail > 0) event.currentTarget.blur();
+  action();
+}
 
 function maskEmail(email: string): string {
   const [name, domain] = email.trim().split('@');
@@ -39,6 +53,11 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const [recoveryFlow, setRecoveryFlow] = useState(false);
   const [masks, setMasks] = useState(DEFAULT_MASKS);
   const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
+  const cardRef = useRef<HTMLElement>(null);
+  const prevScreenRef = useRef(screen);
+  const lastHeightRef = useRef(0);
+  const animatingHeightRef = useRef(false);
+  const heightCleanupRef = useRef<(() => void) | null>(null);
 
   const toggleLang = () => {
     setLang((current) => {
@@ -47,6 +66,88 @@ export function LoginPage({ onClose }: LoginPageProps) {
       return next;
     });
   };
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    lastHeightRef.current = el.getBoundingClientRect().height;
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (!animatingHeightRef.current) {
+        lastHeightRef.current = el.getBoundingClientRect().height;
+      }
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      heightCleanupRef.current?.();
+      heightCleanupRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el || prevScreenRef.current === screen) return;
+    prevScreenRef.current = screen;
+    el.scrollTop = 0;
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      heightCleanupRef.current?.();
+      heightCleanupRef.current = null;
+      el.style.height = '';
+      el.style.overflow = '';
+      el.style.transition = '';
+      animatingHeightRef.current = false;
+      lastHeightRef.current = el.getBoundingClientRect().height;
+      return;
+    }
+
+    const fromH = animatingHeightRef.current
+      ? el.getBoundingClientRect().height
+      : lastHeightRef.current;
+
+    heightCleanupRef.current?.();
+    heightCleanupRef.current = null;
+
+    el.style.transition = 'none';
+    el.style.height = '';
+    el.style.overflow = '';
+    const toH = el.getBoundingClientRect().height;
+
+    if (fromH > 0 && toH > 0 && Math.abs(fromH - toH) > 2) {
+      animatingHeightRef.current = true;
+      el.style.height = `${fromH}px`;
+      el.style.overflow = 'hidden';
+      void el.offsetHeight;
+      el.style.transition = `height 0.34s cubic-bezier(0.22, 1, 0.36, 1), ${CARD_COLOR_TRANSITION}`;
+      el.style.height = `${toH}px`;
+
+      const finish = () => {
+        window.clearTimeout(timer);
+        el.removeEventListener('transitionend', onEnd);
+        el.style.height = '';
+        el.style.overflow = '';
+        el.style.transition = '';
+        animatingHeightRef.current = false;
+        lastHeightRef.current = el.getBoundingClientRect().height;
+        heightCleanupRef.current = null;
+      };
+      const onEnd = (event: TransitionEvent) => {
+        if (event.target === el && event.propertyName === 'height') finish();
+      };
+      const timer = window.setTimeout(finish, 380);
+      el.addEventListener('transitionend', onEnd);
+      heightCleanupRef.current = () => {
+        window.clearTimeout(timer);
+        el.removeEventListener('transitionend', onEnd);
+        animatingHeightRef.current = false;
+      };
+    } else {
+      el.style.transition = '';
+      animatingHeightRef.current = false;
+      lastHeightRef.current = toH;
+    }
+  }, [screen]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -95,7 +196,8 @@ export function LoginPage({ onClose }: LoginPageProps) {
           <button
             type="button"
             className="m-back-btn"
-            onClick={onClose}
+            onMouseDown={preventPointerFocus}
+            onClick={(event) => handlePointerButtonClick(event, onClose)}
             aria-label={t.backToMap}
             title={t.backToMap}
           >
@@ -109,16 +211,17 @@ export function LoginPage({ onClose }: LoginPageProps) {
           <button
             type="button"
             className="m-theme-toggle m-icon-btn"
-            onClick={theme.toggle}
+            onMouseDown={preventPointerFocus}
+            onClick={(event) => handlePointerButtonClick(event, theme.toggle)}
             aria-label={theme.isDark ? t.themeToLight : t.themeToDark}
             title={theme.isDark ? t.themeToLight : t.themeToDark}
           >
             <span className="m-icon-stack" aria-hidden="true">
-              <svg className={`m-sun${theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className={`m-toggle-icon${theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
               </svg>
-              <svg className={`m-moon${!theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className={`m-toggle-icon${!theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
             </span>
@@ -126,15 +229,16 @@ export function LoginPage({ onClose }: LoginPageProps) {
           <button
             type="button"
             className="m-lang-toggle m-icon-btn"
-            onClick={toggleLang}
+            onMouseDown={preventPointerFocus}
+            onClick={(event) => handlePointerButtonClick(event, toggleLang)}
             aria-label={lang === 'en' ? t.switchToKm : t.switchToEn}
             title={lang === 'en' ? t.switchToKm : t.switchToEn}
           >
-            <span className="m-flag-stack" aria-hidden="true">
-              <span className={`m-flag${lang === 'km' ? ' is-active' : ''}`}>
+            <span className="m-icon-stack" aria-hidden="true">
+              <span className={`m-toggle-icon${lang === 'km' ? ' is-active' : ''}`}>
                 <CambodiaFlag />
               </span>
-              <span className={`m-flag${lang === 'en' ? ' is-active' : ''}`}>
+              <span className={`m-toggle-icon${lang === 'en' ? ' is-active' : ''}`}>
                 <UkFlag />
               </span>
             </span>
@@ -142,59 +246,55 @@ export function LoginPage({ onClose }: LoginPageProps) {
         </div>
       </div>
 
-      {screen === 'login' ? (
-        <MobileLogin
-          t={t}
-          onGuest={onClose}
-          onGoogle={() => setGoogleOpen(true)}
-          onTelegram={() => setTelegramOpen(true)}
-        />
-      ) : (
-        <>
-          <main className="m-login" id="authMain">
-            <section className="m-card m-card-auth">
-              <div className="m-brand">
-                <ChrokLogo />
-              </div>
-              <Suspense fallback={null}>
-                <RegisterScreen
-                  active={screen === 'register'}
-                  t={t}
-                  onGoogle={() => setGoogleOpen(true)}
-                  onTelegram={() => setTelegramOpen(true)}
-                  onLegal={(name) => notify(t.legalNotConnected(name))}
-                />
-                <ForgotScreen active={screen === 'forgot'} t={t} onRequested={onRecovery} />
-                <VerifyScreen
-                  channel="email"
-                  active={screen === 'verify-email'}
-                  t={t}
-                  masked={masks.email}
-                  recoveryFlow={recoveryFlow}
-                  onResend={() => notify(t.verifyEmailResent)}
-                />
-                <VerifyScreen
-                  channel="phone"
-                  active={screen === 'verify-phone'}
-                  t={t}
-                  masked={masks.phone}
-                  recoveryFlow={recoveryFlow}
-                  onResend={() => notify(t.verifyPhoneResent)}
-                />
-                <ResetScreen active={screen === 'reset'} t={t} />
-              </Suspense>
-            </section>
-          </main>
-
-          <div className="toast-region" id="toastRegion" aria-live="polite">
-            {toasts.map((toast) => (
-              <div className="toast" key={toast.id}>
-                {toast.message}
-              </div>
-            ))}
+      <main className="m-login" id="authMain">
+        {screen === 'login' && <MobileLoginInfo t={t} />}
+        <section ref={cardRef} className={`m-card m-auth-card${screen === 'login' ? '' : ' m-card-auth'}`}>
+          <div className="m-brand">
+            <ChrokLogo />
+            {screen === 'login' && <p className="m-tagline">{t.tagline}</p>}
           </div>
-        </>
-      )}
+          <MobileLogin
+            active={screen === 'login'}
+            t={t}
+            onGuest={onClose}
+            onGoogle={() => setGoogleOpen(true)}
+            onTelegram={() => setTelegramOpen(true)}
+          />
+          <RegisterScreen
+            active={screen === 'register'}
+            t={t}
+            onGoogle={() => setGoogleOpen(true)}
+            onTelegram={() => setTelegramOpen(true)}
+            onLegal={(name) => notify(t.legalNotConnected(name))}
+          />
+          <ForgotScreen active={screen === 'forgot'} t={t} onRequested={onRecovery} />
+          <VerifyScreen
+            channel="email"
+            active={screen === 'verify-email'}
+            t={t}
+            masked={masks.email}
+            recoveryFlow={recoveryFlow}
+            onResend={() => notify(t.verifyEmailResent)}
+          />
+          <VerifyScreen
+            channel="phone"
+            active={screen === 'verify-phone'}
+            t={t}
+            masked={masks.phone}
+            recoveryFlow={recoveryFlow}
+            onResend={() => notify(t.verifyPhoneResent)}
+          />
+          <ResetScreen active={screen === 'reset'} t={t} />
+        </section>
+      </main>
+
+      <div className="toast-region" id="toastRegion" aria-live="polite">
+        {toasts.map((toast) => (
+          <div className="toast" key={toast.id}>
+            {toast.message}
+          </div>
+        ))}
+      </div>
 
       {googleOpen && (
         <Suspense fallback={null}>
