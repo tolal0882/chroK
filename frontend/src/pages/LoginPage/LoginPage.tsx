@@ -1,5 +1,5 @@
 import { providers } from '../../services/adapters/apiAuth';
-import { Legal, ProviderDialog } from './components/Accounts';
+import { Legal, ProviderDialog, type Provider } from './components/Accounts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
@@ -47,8 +47,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const [lang, setLang] = useState<Lang>(() => (getPreference('lang', 'en') === 'km' ? 'km' : 'en'));
   const t = authCopyFor(lang);
   const theme = useTheme();
-  const [googleOpen, setGoogleOpen] = useState(false);
-  const [telegramOpen, setTelegramOpen] = useState(false);
+  const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(null);
   const [sms, setSms] = useState(false);
   useEffect(() => {
     void providers().then(config => setSms(Boolean(config.sms))).catch(() => setSms(false));
@@ -165,7 +164,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   }, [screen, theme.isDark, lang]);
 
   useEffect(() => {
-    if (!onClose || legal || googleOpen || telegramOpen) return;
+    if (!onClose || legal || social) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -174,7 +173,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, legal, googleOpen, telegramOpen]);
+  }, [onClose, legal, social]);
 
   const begin = ({ email, phone }: { email: string; phone: string }, id: string, recovery: boolean) => {
     setRecoveryFlow(recovery);
@@ -264,15 +263,15 @@ export function LoginPage({ onClose }: LoginPageProps) {
           <MobileLogin
             active={screen === 'login'}
             t={t}
-            onGoogle={() => setGoogleOpen(true)}
-            onTelegram={() => setTelegramOpen(true)}
+            onGoogle={() => setSocial({ provider: 'google', mode: 'login' })}
+            onTelegram={() => setSocial({ provider: 'telegram', mode: 'login' })}
           />
           <RegisterScreen
             sms={sms}
             active={screen === 'register'}
             t={t}
-            onGoogle={() => setGoogleOpen(true)}
-            onTelegram={() => setTelegramOpen(true)}
+            onGoogle={() => setSocial({ provider: 'google', mode: 'register' })}
+            onTelegram={() => setSocial({ provider: 'telegram', mode: 'register' })}
             onLegal={setLegal}
             onRequested={(details, id) => begin(details, id, false)}
           />
@@ -298,9 +297,17 @@ export function LoginPage({ onClose }: LoginPageProps) {
       </main>
 
       {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
-      {(googleOpen || telegramOpen) && (
-        <ProviderDialog provider={googleOpen ? 'google' : 'telegram'} lang={lang}
-          close={() => { setGoogleOpen(false); setTelegramOpen(false); }} />
+      {social && (
+        <ProviderDialog
+          provider={social.provider}
+          mode={social.mode}
+          lang={lang}
+          close={() => setSocial(null)}
+          onRegister={() => {
+            setSocial(null);
+            window.location.hash = '#register';
+          }}
+        />
       )}
     </div>
   );

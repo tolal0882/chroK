@@ -33,6 +33,7 @@ const en = {
   errMismatch: 'Passwords must match.',
   hintMatch: 'Passwords match.',
   errTerms: 'Accept the Terms and Privacy Policy to continue.',
+  socialAccountMissing: 'No Chrok account is linked to this sign-in. Choose Create Account to continue with this provider.',
   errOtpDigits: 'Please enter all six digits.',
 
   /* Password strength */
@@ -194,6 +195,7 @@ const km: AuthCopy = {
   errMismatch: 'ពាក្យសម្ងាត់ត្រូវតែដូចគ្នា។',
   hintMatch: 'ពាក្យសម្ងាត់ត្រូវគ្នា។',
   errTerms: 'សូមយល់ព្រមលើលក្ខខណ្ឌ និងគោលការណ៍ឯកជនភាព។',
+  socialAccountMissing: 'មិនមានគណនី Chrok ភ្ជាប់ជាមួយការចូលនេះទេ។ សូមជ្រើស បង្កើតគណនី ដើម្បីបន្តជាមួយសេវានេះ។',
   errOtpDigits: 'សូមបញ្ចូលលេខកូដទាំង ៦ ខ្ទង់។',
 
   /* Password strength */

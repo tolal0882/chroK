@@ -330,7 +330,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
           )}
         </div>
       )}
-      {provider && <ProviderDialog link provider={provider} lang={lang} close={() => setProvider(null)} />}
+      {provider && <ProviderDialog mode="link" provider={provider} lang={lang} close={() => setProvider(null)} />}
     </div>
   );
 });

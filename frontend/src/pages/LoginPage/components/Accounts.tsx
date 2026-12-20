@@ -5,7 +5,7 @@ import { authService } from '../../../services/authService';
 import { authCopyFor, type AuthCopy } from '../authCopy';
 import type { Lang } from '../../../types';
 
-type Provider = 'google' | 'telegram';
+export type Provider = 'google' | 'telegram';
 type Google = {
   initialize: (options: { client_id: string; callback: (r: {credential: string}) => void }) => void;
   renderButton: (element: HTMLElement, options: { theme: string; size: string }) => void;
@@ -67,28 +67,44 @@ export function Legal({ title, t, close }: { title: string; t: AuthCopy; close: 
   </Modal>;
 }
 
-export function ProviderDialog({ provider, lang, close, link = false }: {
-  provider: Provider; lang: Lang; close: () => void; link?: boolean;
+export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
+  provider: Provider;
+  mode: 'login' | 'register' | 'link';
+  lang: Lang;
+  close: () => void;
+  onRegister?: () => void;
 }) {
   const t = authCopyFor(lang);
   const km = lang === 'km';
   const mount = useRef<HTMLDivElement>(null);
   const [accepted, setAccepted] = useState(false);
   const [legal, setLegal] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'unavailable' | 'register' | 'failed' | null>(null);
   const [linked, setLinked] = useState(false);
+  const ready = mode !== 'register' || accepted;
+  const errors = {
+    unavailable: km ? 'សេវានេះមិនទាន់អាចប្រើបានទេ។' : 'This provider is currently unavailable.',
+    register: t.socialAccountMissing,
+    failed: km ? 'សូមចូលគណនីដើម រួចភ្ជាប់ម្ដងទៀត។' : 'Could not connect. Sign in to your original account and link from the menu.',
+  };
   useEffect(() => {
-    if ((!link && !accepted) || linked) return;
+    if (!ready || linked) return;
     let disposed = false;
     const node = mount.current!;
-    const unavailable = () => setError(km ? 'សេវានេះមិនទាន់អាចប្រើបានទេ។' : 'This provider is currently unavailable.');
+    const unavailable = () => { if (!disposed) setError('unavailable'); };
     const finish = async (credential: unknown) => {
       if (disposed) return;
-      const result = await authRequest('social', { provider, credential, consent: accepted ? version : '', link });
+      setError(null);
+      const result = await authRequest('social', {
+        provider,
+        credential,
+        ...(mode === 'register' ? { consent: version } : {}),
+        link: mode === 'link',
+      });
       if (disposed) return;
       if (!result.ok) {
-        setError(km ? 'សូមចូលគណនីដើម រួចភ្ជាប់ម្ដងទៀត។' : 'Could not connect. Sign in to your original account and link from the menu.');
-      } else if (link) setLinked(true);
+        setError(mode === 'login' && result.code === 'consent_required' ? 'register' : 'failed');
+      } else if (mode === 'link') setLinked(true);
       else if (result.session) authService.startSession(result.session);
     };
     const script = document.createElement('script');
@@ -119,17 +135,18 @@ export function ProviderDialog({ provider, lang, close, link = false }: {
       node.replaceChildren();
       delete window.chrokTelegram;
     };
-  }, [provider, link, accepted, linked, km]);
+  }, [provider, mode, ready, linked]);
 
   return <Modal title={t[provider]} close={close}>
-    {!link && <p>
+    {mode === 'register' && <p>
       <input aria-label={t.errTerms} type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />
       {t.agreePrefix} <button type="button" onClick={() => setLegal(t.termsName)}>{t.termsName}</button>
       {' '}{t.agreeAnd} <button type="button" onClick={() => setLegal(t.privacyName)}>{t.privacyName}</button>
     </p>}
     {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
     <div ref={mount} />
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{errors[error]}</p>}
+    {error === 'register' && onRegister && <button type="button" onClick={onRegister}>{t.createAccountLink}</button>}
     {linked && <p role="status">{km ? 'បានភ្ជាប់គណនី។' : 'Account connected.'}</p>}
   </Modal>;
 }
