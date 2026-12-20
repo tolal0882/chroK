@@ -46,6 +46,15 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   savedPlaces:'Saved places',
   lvTitle:'When to leave',lvSub:'Compare times for this trip.',lvNone:(time: string)=>`No water on the way, arrive ${time}`,lvPlov:(time: string)=>`Plov Chrok detour, arrive ${time}`,
   lvWet:(cm: number,time: string)=>`Least water, ${cm} cm, arrive ${time}`,lvWetAt:(cm: number,place: string,time: string)=>`Least water, ${cm} cm at ${place}, arrive ${time}`,
-  lvFail:'Could not load this route. Water is unknown.',lvView:(time: string)=>`View route for ${time}`};
+  lvFail:'Could not load this route. Water is unknown.',lvView:(time: string)=>`View route for ${time}`,
+  setTitle:'Settings',setPrefs:'Preferences',setApp:'App',setAlerts:'Alerts',setHelp:'Help',setAccount:'Account',
+  setTelegram:'Telegram alerts',setTelegramSub:'Home and Work',setLoginFirst:'Log in to turn this on',setReminder:'Departure reminders',setReminderSub:'Before flooding is forecast',setNotReady:'Choice saved. Messages are not ready yet.',
+  setSaved:'Saved locations',setPlaces:(n: number)=>n===1?'1 place':`${n} places`,setRemove:'Remove',setStarred:'Starred',setLink:(name: string)=>`Link ${name}`,
+  setTutorial:'Tutorial',setTutorialSub:'How to use CHROK in 3 steps',tutSkip:'Skip',tutPrev:'Previous step',tutNext:'Next step',tutFinish:'Finish',tutStep:(n: number)=>`Step ${n} of 3`,
+  tutSteps:[
+    {title:'Know before you go',body:'Get flood alerts before water reaches your usual route.'},
+    {title:'Help your community',body:'Report flooded streets from a safe spot so other riders can avoid them.'},
+    {title:'Find a drier way home',body:'Compare routes and departure times to avoid flooded streets.'},
+  ]};
 
 export type Copy = typeof en;

@@ -1,10 +1,8 @@
-import { ProviderDialog } from '../../LoginPage/components/Accounts';
-import { memo, useState, useCallback, useEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import { MAP_ATTRIBUTION } from '../../../lib/map/constants';
-import type { MapStyleId } from '../../../lib/map/customStyle';
 import type { Session } from '../../../services/session';
 import type { AppState, Lang, Ref, RouteModel, View } from '../../../types';
 import { useLocale, useView } from '../ViewContext';
@@ -15,10 +13,6 @@ const THEME_MODES: { id: ThemePref; key: 'themeSystem' | 'themeDay' | 'themeNigh
   { id: 'system', key: 'themeSystem' },
   { id: 'light', key: 'themeDay' },
   { id: 'dark', key: 'themeNight' },
-];
-const MAP_STYLES_SEG: { id: MapStyleId; label: 'styleMonsoon' | 'styleOsm'; full: 'styleMonsoon' | 'styleOsmFull' }[] = [
-  { id: 'monsoon', label: 'styleMonsoon', full: 'styleMonsoon' },
-  { id: 'osm', label: 'styleOsm', full: 'styleOsmFull' },
 ];
 
 interface TopBarProps {
@@ -36,16 +30,13 @@ interface TopBarProps {
   accountOpen: boolean;
   session: Session | null;
   themePref: ThemePref;
-  mapStyle: MapStyleId;
-  liquidGlassLevel: number;
   onBack: () => void;
   onGoHome: () => void;
   onSearchFocus: () => void;
   onQueryChange: (query: string) => void;
   onToggleLanguage: () => void;
   onSelectThemeMode: (mode: ThemePref) => void;
-  onSelectMapStyle: (style: MapStyleId) => void;
-  onChangeLiquidGlassLevel: (level: number) => void;
+  onOpenSettings: () => void;
   onToggleAccount: () => void;
   onCloseAccount: () => void;
   onOpenLogin: () => void;
@@ -62,7 +53,6 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
   const searching = view === 'search';
   /* Place and "When to leave" show the place's name with a back button. */
   const place = (view === 'place' || view === 'leave') && cur;
-  const [provider, setProvider] = useState<'google' | 'telegram' | null>(null);
   const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -208,6 +198,12 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
           )}
         </div>
 
+        <button type="button" className="menu-row" id="menuSettings" role="menuitem" onClick={props.onOpenSettings}>
+          <Icon name="gear" />
+          <span>{copy.setTitle}</span>
+          <Icon name="next" />
+        </button>
+
         <div className="menu-set">
           <span className="menu-lbl" id="menuLangLbl">
             {copy.language}
@@ -261,50 +257,6 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
           </div>
         </div>
 
-        <div className="menu-set" id="mapStyleMenu">
-          <span className="menu-lbl" id="menuStyleLbl">
-            {copy.mapStyle}
-          </span>
-          <div className="theme-seg lang-seg style-seg" role="group" aria-labelledby="menuStyleLbl" data-style={props.mapStyle}>
-            <span className="theme-seg-thumb" aria-hidden="true" style={{ transform: `translateX(${props.mapStyle === 'osm' ? 100 : 0}%)` }} />
-            {MAP_STYLES_SEG.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={props.mapStyle === s.id}
-                onClick={() => props.onSelectMapStyle(s.id)}
-              >
-                {copy[s.full]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="menu-set" id="glassBtn">
-          <span className="menu-lbl menu-lbl-row">
-            <label htmlFor="glassRange">{copy.liquidGlass}</label>
-            <span className="menu-val">{props.liquidGlassLevel}%</span>
-          </span>
-          <input
-            id="glassRange"
-            type="range"
-            className="glass-range"
-            min={0}
-            max={100}
-            step={1}
-            value={props.liquidGlassLevel}
-            style={{ '--fill': `${props.liquidGlassLevel}%` } as CSSProperties}
-            onChange={(e) => props.onChangeLiquidGlassLevel(Number(e.target.value))}
-          />
-        </div>
-
-        {session?.mode === 'user' && (['google', 'telegram'] as const).map(name => (
-          <button key={name} type="button" role="menuitem" className="menu-link" onClick={() => setProvider(name)}>
-            {lang === 'km' ? 'ភ្ជាប់' : 'Link'} {name === 'google' ? 'Google' : 'Telegram'}
-          </button>
-        ))}
-        {provider && <ProviderDialog link provider={provider} lang={lang} close={() => setProvider(null)} />}
         {session && (
           <button type="button" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
             {copy.logout}

@@ -43,6 +43,13 @@ export const ICONS = {
  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  moon:'<path d="M20.5 14.3A8.5 8.5 0 019.7 3.5a8.5 8.5 0 1010.8 10.8z"/>',
+ /* Settings (Figma: "Settings and language") */
+ gear:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c-2.7 3.3-4 6.7-4 10s1.3 6.7 4 10c2.7-3.3 4-6.7 4-10s-1.3-6.7-4-10z"/>',
+ map:'<path d="M9 4v13.5M15 6.5V20M15 6.5L9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4z"/>',
+ plane:'<path d="M11 16l7 5 4-18L2 11l5 3M11 16l-4 3v-5M11 16l7-9L7 14"/>',
+ play:'<circle cx="12" cy="12" r="9.8"/><path d="M10 8l6 4-6 4z" fill="currentColor"/>',
+ next:'<path d="M9 5l7 7-7 7"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

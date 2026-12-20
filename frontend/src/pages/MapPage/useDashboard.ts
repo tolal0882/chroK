@@ -1403,6 +1403,13 @@ export function useDashboard() {
         setFocusSearchTick((tick) => tick + 1);
       },
 
+      removeSaved(kind: SavedKind) {
+        const next: SavedPlaces = { ...savedRef.current };
+        delete next[kind];
+        writeSavedPlaces(next);
+        setSavedPlaces(next);
+      },
+
       /** A search result picked while choosing Home or Work. */
       saveSearchedPlace(ref: Ref) {
         const kind = stateRef.current.searchPurpose;
