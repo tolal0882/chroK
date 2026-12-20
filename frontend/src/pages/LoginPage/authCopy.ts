@@ -60,7 +60,6 @@ const en = {
   loggingIn: 'Logging in…',
   loginSuccess: 'Signed in. Opening Chrok…',
   loginFailed: 'Sign-in failed. Check your details and try again.',
-  continueAsGuest: 'Continue as guest',
   newToChrok: 'New to CHROK?',
   createAccountLink: 'Create account',
 
@@ -222,7 +221,6 @@ const km: AuthCopy = {
   loggingIn: 'កំពុងចូល…',
   loginSuccess: 'បានចូលគណនី។ កំពុងបើក Chrok…',
   loginFailed: 'ការចូលគណនីបរាជ័យ។ សូមពិនិត្យព័ត៌មានម្តងទៀត។',
-  continueAsGuest: 'បន្តជាភ្ញៀវ',
   newToChrok: 'ថ្មីសម្រាប់ CHROK?',
   createAccountLink: 'បង្កើតគណនី',
 

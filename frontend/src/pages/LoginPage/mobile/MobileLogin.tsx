@@ -69,14 +69,13 @@ export function MobileLoginInfo({ t }: { t: AuthCopy }) {
 
 interface MobileLoginProps {
   active?: boolean;
-  onGuest?: () => void;
   onGoogle?: () => void;
   onTelegram?: () => void;
   t: AuthCopy;
 }
 
 /** Sign-in screen section mounted inside the persistent auth card shell. */
-export function MobileLogin({ active = true, onGuest, onGoogle, onTelegram, t }: MobileLoginProps) {
+export function MobileLogin({ active = true, onGoogle, onTelegram, t }: MobileLoginProps) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -106,11 +105,6 @@ export function MobileLogin({ active = true, onGuest, onGoogle, onTelegram, t }:
         setStatus(t.loginFailed);
       }
     });
-  };
-
-  const guest = () => {
-    if (onGuest) onGuest();
-    else authService.startSession({ mode: 'demo', startedAt: new Date().toISOString() });
   };
 
   return (
@@ -191,9 +185,6 @@ export function MobileLogin({ active = true, onGuest, onGoogle, onTelegram, t }:
               googleAriaLabel={t.continueWithGoogle}
               telegramAriaLabel={t.continueWithTelegram}
             />
-            <button className="m-guest" type="button" onClick={guest}>
-              {t.continueAsGuest}
-            </button>
             <div className="m-new">
               {t.newToChrok} <a href="#register">{t.createAccountLink}</a>
             </div>

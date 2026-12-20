@@ -256,7 +256,6 @@ export function LoginPage({ onClose }: LoginPageProps) {
           <MobileLogin
             active={screen === 'login'}
             t={t}
-            onGuest={onClose}
             onGoogle={() => setGoogleOpen(true)}
             onTelegram={() => setTelegramOpen(true)}
           />
