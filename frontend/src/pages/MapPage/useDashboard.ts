@@ -39,7 +39,7 @@ export function useDashboard() {
   const searchRef = useRef<HTMLInputElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
 
-  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'km') as Lang, isWideNow()));
+  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'en') as Lang, isWideNow()));
   const stateRef = useRef(state);
   stateRef.current = state;
 
