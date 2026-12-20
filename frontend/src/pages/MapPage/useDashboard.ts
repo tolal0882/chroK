@@ -6,6 +6,7 @@ import { createMapController, type MapController } from '../../lib/map/mapContro
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
+import { loadRouteWater, onRouteWaterReady } from '../../lib/routeWater';
 import { authService } from '../../services/authService';
 import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, startVisibilityPolling, trackUserAction } from '../../services/apiClient';
 import { setLiveWeather } from '../../lib/map/constants';
@@ -193,6 +194,17 @@ export function useDashboard() {
       active = false;
       stopPolling();
     };
+  }, []);
+
+  /* ---------- read the flood images so route water matches the map ---------- */
+  useEffect(() => {
+    const stop = onRouteWaterReady(() => {
+      setFloodRev((r) => r + 1);
+      map()?.draw();
+    });
+    void loadRouteWater();
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
@@ -573,6 +585,9 @@ export function useDashboard() {
       mode: state.mode,
       eta: (route, kind, mode = state.mode) => routeService.eta(route, kind, state.T, mode),
       maxWater: (route, kind) => routeService.maxWater(route, kind, state.T),
+      water: (route, kind, step = state.T, from = 0) => routeService.water(route, kind, step, from),
+      roles: (route, kinds) => routeService.roles(route, kinds, state.T),
+      cardKinds: (route, selected) => routeService.cardKinds(route, state.T, state.mode, selected),
     }),
     [localeContext, state.T, state.mode, routeService],
   );

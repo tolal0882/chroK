@@ -37,7 +37,7 @@ interface NavHudProps {
  */
 export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel, mode, follow, nav, onExit, onRecenter }: NavHudProps) {
   const view = useView();
-  const { copy } = view;
+  const { copy, step } = view;
   const path = nav.current.path;
   const progress = nav.current.progress;
   const active = isNavView && Boolean(route) && Boolean(path) && Boolean(cur);
@@ -51,8 +51,10 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
     const remainingMin = Math.max(0, Math.round(view.eta(route, sel) * (1 - progress)));
     const destination = view.nameOf(view.resolve(cur));
 
-    // Water ahead on the active route at the current forecast step, placed against the vehicle's marks
-    const aheadWater = view.maxWater(route, sel);
+    // Water still ahead on the active route at the chosen step (the same source as the route cards)
+    const aheadWater = view.water(route, sel, step, progress).cm;
+    /* Arrival = the time the rider leaves (the chosen step) + the trip time still to go. */
+    const leaveOffset = step * 15;
     const parts = copy.parts[vehicleOf(mode)];
     const reached = marksReached(aheadWater, mode);
     const waterLine =
@@ -76,7 +78,7 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
           </div>
         </div>
       );
-      summary = { big: `0 ${copy.min}`, meta: view.clock(0) };
+      summary = { big: `0 ${copy.min}`, meta: view.clock(leaveOffset) };
     } else {
       const foundIdx = maneuvers.findIndex((m) => m.progress > progress + 0.005);
       const currentM =
@@ -116,7 +118,7 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
       );
       summary = {
         big: `${remainingMin} ${copy.min}`,
-        meta: copy.routeMeta(`${(totalKm * (1 - progress)).toFixed(1)} ${copy.km}`, view.clock(remainingMin)),
+        meta: copy.routeMeta(`${(totalKm * (1 - progress)).toFixed(1)} ${copy.km}`, view.clock(leaveOffset + remainingMin)),
       };
     }
   }

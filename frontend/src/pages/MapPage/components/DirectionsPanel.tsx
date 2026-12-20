@@ -1,9 +1,11 @@
 import { memo, useMemo } from 'react';
 import { FORECAST_STEPS, levelOf } from '../../../lib/floodRisk';
 import { spots } from '../../../services/floodData';
+import type { RouteRole } from '../../../lib/routeService';
+import type { RouteWater } from '../../../lib/routeWater';
 import type { RouteKind, RouteModel } from '../../../types';
 import { UI_LEVEL_COLOR } from '../uiLevel';
-import { useView, type ViewContextValue } from '../ViewContext';
+import { useView } from '../ViewContext';
 import { ForecastSegment } from './ForecastSegment';
 
 interface DirectionsPanelProps {
@@ -15,59 +17,37 @@ interface DirectionsPanelProps {
   onStart: () => void;
 }
 
-/** The dry route is only called "Dry route" while its water stays under 10 cm. */
-const DRY_LIMIT_CM = 10;
-
-const hitsOf = (route: RouteModel, kind: RouteKind): number[] =>
-  kind === 'fast' ? route.hitF : kind === 'alt' ? route.hitA : route.hitD;
-
 const distanceOf = (route: RouteModel, kind: RouteKind): number =>
   kind === 'fast' ? route.fk : kind === 'alt' ? route.ak : route.dk;
 
 interface RouteFacts {
   kind: RouteKind;
+  role: RouteRole;
   minutes: number;
-  water: number;
+  water: RouteWater;
   km: number;
 }
 
-function routeFacts(view: ViewContextValue, route: RouteModel, kind: RouteKind): RouteFacts {
-  return { kind, minutes: view.eta(route, kind), water: view.maxWater(route, kind), km: distanceOf(route, kind) };
-}
+const ROUTE_NAME: Record<RouteRole, 'routeDry' | 'routeLeastWater' | 'routeShortest' | 'routeOther'> = {
+  dry: 'routeDry',
+  leastWater: 'routeLeastWater',
+  shortest: 'routeShortest',
+  other: 'routeOther',
+};
 
-/** Balanced earns a card only when it is quicker, drier or shorter than both other routes. */
-function balancedBeatsOthers(facts: RouteFacts[]): boolean {
-  const alt = facts.find((f) => f.kind === 'alt');
-  const others = facts.filter((f) => f.kind !== 'alt');
-  if (!alt || !others.length) return Boolean(alt);
-  return (
-    others.every((o) => alt.minutes < o.minutes) || others.every((o) => alt.water < o.water) || others.every((o) => alt.km < o.km)
-  );
-}
-
-function routeName(view: ViewContextValue, facts: RouteFacts): string {
-  const { copy } = view;
-  if (facts.kind === 'fast') return copy.routeFast;
-  if (facts.kind === 'alt') return copy.routeBalanced;
-  return facts.water < DRY_LIMIT_CM ? copy.routeDry : copy.routeDriest;
-}
-
-function startLabel(view: ViewContextValue, facts: RouteFacts | undefined): string {
-  const { copy } = view;
-  if (!facts) return copy.start;
-  if (facts.kind === 'fast') return copy.startFast;
-  if (facts.kind === 'alt') return copy.startBalanced;
-  return facts.water < DRY_LIMIT_CM ? copy.startDry : copy.startDriest;
-}
+const START_LABEL: Record<RouteRole, 'startDry' | 'startLeastWater' | 'startShortest' | 'startOther'> = {
+  dry: 'startDry',
+  leastWater: 'startLeastWater',
+  shortest: 'startShortest',
+  other: 'startOther',
+};
 
 const RouteCard = memo(function RouteCard({
-  route,
   facts,
   selected,
   loading,
   onSelect,
 }: {
-  route: RouteModel;
   facts: RouteFacts;
   selected: RouteKind;
   loading?: boolean;
@@ -75,26 +55,24 @@ const RouteCard = memo(function RouteCard({
 }) {
   const view = useView();
   const { copy, step } = view;
-  const { kind, minutes, water, km } = facts;
-
-  /* Name the deepest flooded spot on this route, if the route passes one. */
-  const worstSpot = hitsOf(route, kind).reduce<number | null>(
-    (best, idx) => (best === null || (spots[idx]?.d[step] ?? 0) > (spots[best]?.d[step] ?? 0) ? idx : best),
-    null,
-  );
+  const { kind, role, minutes, water, km } = facts;
   const waterLine =
-    water <= 0 ? copy.noWaterRoute : worstSpot !== null ? copy.waterAt(water, view.nameOf(spots[worstSpot])) : copy.waterOnWay(water);
+    water.cm <= 0
+      ? copy.noWaterRoute
+      : water.spot !== null && spots[water.spot]
+        ? copy.waterAt(water.cm, view.nameOf(spots[water.spot]))
+        : copy.waterOnWay(water.cm);
 
   return (
     <button className={`route${loading ? ' is-loading' : ''}`} aria-pressed={selected === kind} onClick={() => onSelect(kind)}>
-      <span className="rn">{routeName(view, facts)}</span>
+      <span className="rn">{copy[ROUTE_NAME[role]]}</span>
       <span className="eta">
         {minutes} {copy.min}
       </span>
-      <span className="rw" style={{ color: UI_LEVEL_COLOR[levelOf(water)] }}>
+      <span className="rw" style={{ color: UI_LEVEL_COLOR[levelOf(water.cm)] }}>
         {waterLine}
       </span>
-      <span className="m">{copy.routeMeta(`${km.toFixed(1)} ${copy.km}`, view.clock(minutes + step * 15))}</span>
+      <span className="m">{copy.routeMeta(`${km.toFixed(1)} ${copy.km}`, view.clock(step * 15 + minutes))}</span>
     </button>
   );
 });
@@ -106,26 +84,33 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
   const isInitialLoading = Boolean(route.placeholder);
   const isBusy = Boolean(loading || isInitialLoading);
   const kinds = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
-  const facts = kinds.map((kind) => routeFacts(view, route, kind));
-  const showBalanced = selected === 'alt' || balancedBeatsOthers(facts);
-  const shown = facts.filter((f) => f.kind !== 'alt' || showBalanced);
-  const hitIndices = hitsOf(route, selected);
+  /* Names are given among the cards on screen, so "Dry route" never goes to a hidden one. */
+  const cards = view.cardKinds(route, selected);
+  const roles = view.roles(route, cards);
+  const facts: RouteFacts[] = kinds.map((kind) => ({
+    kind,
+    role: roles.get(kind) ?? 'other',
+    minutes: view.eta(route, kind),
+    water: view.water(route, kind),
+    km: distanceOf(route, kind),
+  }));
+  const shown = facts.filter((f) => roles.has(f.kind));
+  const selectedFacts = facts.find((f) => f.kind === selected);
+  /* The slider shows the selected route's water at every step, from the same source as the cards. */
   const routeDepths = useMemo(
-    () =>
-      hitIndices.length
-        ? FORECAST_STEPS.map((s) => hitIndices.reduce((mx, idx) => Math.max(mx, spots[idx]?.d[s] ?? 0), 0))
-        : undefined,
-    [hitIndices, floodRev],
+    () => FORECAST_STEPS.map((s) => view.water(route, selected, s).cm),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [route, selected, floodRev, view.water],
   );
   return (
     <>
       <h2 className="sec">{step === 0 ? copy.leaveNow : copy.leaveAt(view.clock(step * 15))}</h2>
       <ForecastSegment depths={routeDepths} onSelect={onSelectStep} />
       {!isInitialLoading &&
-        shown.map((f) => <RouteCard key={f.kind} route={route} facts={f} selected={selected} loading={loading} onSelect={onSelectRoute} />)}
+        shown.map((f) => <RouteCard key={f.kind} facts={f} selected={selected} loading={loading} onSelect={onSelectRoute} />)}
       <button className={`go${isBusy ? ' is-loading' : ''}`} id="go" disabled={isBusy} onClick={onStart}>
         {isBusy ? <span className="btn-spin" aria-hidden="true" /> : null}
-        {isBusy ? copy.calculating : startLabel(view, facts.find((f) => f.kind === selected))}
+        {isBusy ? copy.calculating : selectedFacts ? copy[START_LABEL[selectedFacts.role]] : copy.start}
       </button>
       <div className="note">{copy.demo}</div>
     </>

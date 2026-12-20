@@ -50,9 +50,6 @@ export interface RouteModel extends RouteSet {
   fk: number;
   dk: number;
   ak: number;
-  hitF: number[];
-  hitD: number[];
-  hitA: number[];
   /** Live per-segment traffic congestion (0..1) from the neural model. */
   congD?: number[];
   congF?: number[];

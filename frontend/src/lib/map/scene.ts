@@ -150,6 +150,9 @@ export function createScene(env: SceneEnv) {
     if (routesOn && route) {
       const available = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
       if (view === 'dir' && !route.placeholder) {
+        const cards = routeService.cardKinds(route, step, state.mode, sel);
+        const roles = routeService.roles(route, cards, step);
+        const ROLE_LABEL = { dry: copy.routeDry, leastWater: copy.routeLeastWater, shortest: copy.routeShortest, other: copy.routeOther };
         available.forEach((kind, idx) => {
           const pts = route[kind];
           if (!pts || pts.length < 2) return;
@@ -158,11 +161,11 @@ export function createScene(env: SceneEnv) {
           const fallbackTone = kind === 'dry' ? brand : water >= 25 ? avoid : water >= 10 ? watch : alt;
           const tone = routeTrafficTone(congs, fallbackTone);
           const minutes = routeService.eta(route, kind, step, state.mode);
-          const label = kind === 'dry' ? copy.best : kind === 'fast' ? copy.fastest : copy.altRoute;
+          const label = ROLE_LABEL[roles.get(kind) ?? 'other'];
           markers.sync(
             `route:${kind}`,
             cachedMidpoint(pts),
-            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}"><b>${minutes} ${copy.min}</b><small>${copy[levelOf(water)]}</small></button>`,
+            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}, ${water > 0 ? `${water} cm` : copy.safe}"><b>${minutes} ${copy.min}</b><small>${water > 0 ? `${water} cm` : copy.safe}</small></button>`,
             { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12 - idx * 4], z: kind === sel ? 560 : 520 + idx },
           );
         });
