@@ -1,13 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
-import { LoginArt } from './components/LoginArt';
-import { ChrokLogo } from './mobile/MobileLogin';
-import { TelegramLogin } from './components/TelegramLogin';
-import { copyFor } from '../../i18n';
-import { getPreference } from '../../lib/platform/preferences';
-import { authService } from '../../services/authService';
-import type { Lang } from '../../types';
+import { AnimatedMapBg } from './components/AnimatedMapBg';
+import { MobileLogin } from './mobile/MobileLogin';
 import { useAuthScreen } from './useAuthScreen';
 import { emailOK, phoneDigits } from './validation';
 
@@ -17,6 +11,7 @@ const RegisterScreen = lazy(() => import('./screens/RegisterScreen').then((m) =>
 const ResetScreen = lazy(() => import('./screens/ResetScreen').then((m) => ({ default: m.ResetScreen })));
 const VerifyScreen = lazy(() => import('./screens/VerifyScreen').then((m) => ({ default: m.VerifyScreen })));
 
+const BASE = import.meta.env.BASE_URL;
 const DEFAULT_MASKS = { email: 'yo•••@example.com', phone: '+855 •• ••• 482' };
 
 function maskEmail(email: string): string {
@@ -31,24 +26,20 @@ interface LoginPageProps {
 /** The sign-in, register, recovery and verification screens. */
 export function LoginPage({ onClose }: LoginPageProps) {
   const screen = useAuthScreen();
-  /* Same language as the map: English unless the rider picked Khmer. */
-  const lang: Lang = getPreference('lang', 'en') === 'km' ? 'km' : 'en';
-  const copy = copyFor(lang);
-  const theme = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
   const [recoveryFlow, setRecoveryFlow] = useState(false);
   const [masks, setMasks] = useState(DEFAULT_MASKS);
   const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = 'en';
     const meta = document.querySelector('meta[name="theme-color"]');
     const previous = meta?.getAttribute('content');
-    meta?.setAttribute('content', theme.isDark ? '#07111e' : '#eef3f8');
+    meta?.setAttribute('content', '#f3f6fb');
     return () => {
       if (previous) meta?.setAttribute('content', previous);
     };
-  }, [screen, theme.isDark, lang]);
+  }, [screen]);
 
   useEffect(() => {
     if (!onClose || googleOpen) return;
@@ -78,61 +69,35 @@ export function LoginPage({ onClose }: LoginPageProps) {
   };
 
   return (
-    <div className="login-page" data-theme={theme.theme}>
+    <>
       <style>{mobileCss}</style>
-      <LoginArt theme={theme.theme} />
+      <AnimatedMapBg />
 
-      <div className="m-top-controls">
-        {onClose && (
-          <button
-            type="button"
-            className="m-back-btn"
-            onClick={onClose}
-            aria-label={copy.backToMap}
-            title={copy.backToMap}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-            <span>{copy.backToMap}</span>
-          </button>
-        )}
+      {onClose && (
         <button
           type="button"
-          className="m-theme-toggle"
-          onClick={theme.toggle}
-          aria-label={theme.isDark ? copy.themeToLight : copy.themeToDark}
-          title={theme.isDark ? copy.themeToLight : copy.themeToDark}
+          className="m-back-btn"
+          onClick={onClose}
+          aria-label="Back to map"
+          title="Back to map"
         >
-          {theme.isDark ? (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-          ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          )}
-          <span>{theme.isDark ? copy.themeDay : copy.themeNight}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Back</span>
         </button>
-      </div>
+      )}
 
       {screen === 'login' ? (
-        <main className="m-login" id="authMain" lang={lang}>
-          <TelegramLogin
-            copy={copy}
-            lang={lang}
-            onGuest={() => (onClose ? onClose() : authService.startSession({ mode: 'demo', startedAt: new Date().toISOString() }))}
-          />
-        </main>
+        <MobileLogin onGuest={onClose} />
       ) : (
         <>
           <main className="m-login" id="authMain">
             <section className="m-card m-card-auth">
               <div className="m-brand">
-                <ChrokLogo />
+                <img src={`${BASE}chrok-logo.png`} alt="CHROK" width={95} height={47} />
               </div>
+              <div className="m-card-sep" aria-hidden="true" />
               <Suspense fallback={null}>
                 <RegisterScreen
                   active={screen === 'register'}
@@ -173,6 +138,6 @@ export function LoginPage({ onClose }: LoginPageProps) {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
