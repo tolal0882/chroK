@@ -27,6 +27,7 @@
 }
 
 .account-dialog-header { padding-inline-end: 50px; }
+.account-dialog-header:has(.account-dialog-icon) { padding-inline-end: 0; }
 
 .account-dialog-header h2 {
   margin: 0;

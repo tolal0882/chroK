@@ -15,6 +15,7 @@ type Google = {
     theme: 'outline' | 'outline_dark';
     size: 'large';
     text: 'signin_with' | 'signup_with' | 'continue_with';
+    locale: Lang;
     width: string;
   }) => void;
 };
@@ -162,7 +163,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
       if (disposed) return;
       if (!config[provider]) return unavailable();
       if (provider === 'google') {
-        script.src = 'https://accounts.google.com/gsi/client';
+        script.src = `https://accounts.google.com/gsi/client?hl=${lang}`;
         script.onload = () => {
           if (disposed) return;
           const google = window.google?.accounts.id;
@@ -172,6 +173,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
             theme: effectiveTheme() === 'dark' ? 'outline_dark' : 'outline',
             size: 'large',
             text: mode === 'register' ? 'signup_with' : mode === 'login' ? 'signin_with' : 'continue_with',
+            locale: lang,
             width: String(Math.floor(node.clientWidth)),
           });
           widgetLoaded();
@@ -191,7 +193,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
       node.replaceChildren();
       delete window.chrokTelegram;
     };
-  }, [provider, mode, ready, linked]);
+  }, [provider, mode, ready, linked, lang]);
 
   return <Modal
     title={t.providerTitle(mode, t[provider])}
