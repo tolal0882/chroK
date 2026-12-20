@@ -20,6 +20,7 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     query: '',
     searchPurpose: 'place',
     searchReturn: 'explore',
+    dirFromPlace: false,
   };
 }
 
@@ -98,6 +99,8 @@ function apply(state: AppState, action: Action): AppState {
         view: 'dir',
         searchPurpose: 'place',
         searchReturn: 'explore',
+        /* Re-planning inside directions keeps where it came from. */
+        dirFromPlace: state.view === 'dir' ? state.dirFromPlace : state.view === 'place',
         showLay: false,
         drawerOpen: openDrawerIfWide(state, action.wide),
       };
@@ -142,7 +145,7 @@ function apply(state: AppState, action: Action): AppState {
       if (state.view === 'search' && state.searchPurpose === 'destination' && state.searchReturn === 'dir' && state.cur && state.R) {
         return { ...state, view: 'dir', query: '', searchPurpose: 'place', searchReturn: 'explore', drawerOpen };
       }
-      if (state.view === 'dir' && state.cur && state.cur.kind !== 'p') return { ...state, view: 'place', drawerOpen };
+      if (state.view === 'dir' && state.cur && (state.cur.kind !== 'p' || state.dirFromPlace)) return { ...state, view: 'place', drawerOpen };
       return {
         ...state,
         view: 'explore',

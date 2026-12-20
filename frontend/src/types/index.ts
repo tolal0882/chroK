@@ -123,4 +123,6 @@ export interface AppState {
   searchPurpose: 'place' | 'destination' | 'home' | 'work';
   /** Destination editing can return to an existing directions view on Back. */
   searchReturn: 'explore' | 'dir';
+  /** Directions opened from a place card: Back returns to that card. */
+  dirFromPlace: boolean;
 }
