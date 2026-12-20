@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
+import { authCopyFor } from './authCopy';
+import { CambodiaFlag, UkFlag } from './components/FlagIcons';
 import { LoginArt } from './components/LoginArt';
 import { ChrokLogo, MobileLogin } from './mobile/MobileLogin';
-import { copyFor } from '../../i18n';
-import { getPreference } from '../../lib/platform/preferences';
+import { getPreference, setPreference } from '../../lib/platform/preferences';
 import type { Lang } from '../../types';
 import { useAuthScreen } from './useAuthScreen';
 import { emailOK, phoneDigits } from './validation';
@@ -30,15 +31,22 @@ interface LoginPageProps {
 /** The sign-in, register, recovery and verification screens. */
 export function LoginPage({ onClose }: LoginPageProps) {
   const screen = useAuthScreen();
-  /* Same language as the map: English unless the rider picked Khmer. */
-  const lang: Lang = getPreference('lang', 'en') === 'km' ? 'km' : 'en';
-  const copy = copyFor(lang);
+  const [lang, setLang] = useState<Lang>(() => (getPreference('lang', 'en') === 'km' ? 'km' : 'en'));
+  const t = authCopyFor(lang);
   const theme = useTheme();
   const [googleOpen, setGoogleOpen] = useState(false);
   const [telegramOpen, setTelegramOpen] = useState(false);
   const [recoveryFlow, setRecoveryFlow] = useState(false);
   const [masks, setMasks] = useState(DEFAULT_MASKS);
   const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
+
+  const toggleLang = () => {
+    setLang((current) => {
+      const next: Lang = current === 'en' ? 'km' : 'en';
+      setPreference('lang', next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -78,7 +86,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   };
 
   return (
-    <div className="login-page" data-theme={theme.theme}>
+    <div className="login-page" data-theme={theme.theme} lang={lang}>
       <style>{mobileCss}</style>
       <LoginArt theme={theme.theme} />
 
@@ -88,38 +96,55 @@ export function LoginPage({ onClose }: LoginPageProps) {
             type="button"
             className="m-back-btn"
             onClick={onClose}
-            aria-label={copy.backToMap}
-            title={copy.backToMap}
+            aria-label={t.backToMap}
+            title={t.backToMap}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 18l-6-6 6-6" />
             </svg>
-            <span>{copy.backToMap}</span>
+            <span>{t.map}</span>
           </button>
         )}
-        <button
-          type="button"
-          className="m-theme-toggle"
-          onClick={theme.toggle}
-          aria-label={theme.isDark ? copy.themeToLight : copy.themeToDark}
-          title={theme.isDark ? copy.themeToLight : copy.themeToDark}
-        >
-          {theme.isDark ? (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-          ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          )}
-          <span>{theme.isDark ? copy.themeDay : copy.themeNight}</span>
-        </button>
+        <div className="m-top-actions">
+          <button
+            type="button"
+            className="m-theme-toggle m-icon-btn"
+            onClick={theme.toggle}
+            aria-label={theme.isDark ? t.themeToLight : t.themeToDark}
+            title={theme.isDark ? t.themeToLight : t.themeToDark}
+          >
+            <span className="m-icon-stack" aria-hidden="true">
+              <svg className={`m-sun${theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <svg className={`m-moon${!theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="m-lang-toggle m-icon-btn"
+            onClick={toggleLang}
+            aria-label={lang === 'en' ? t.switchToKm : t.switchToEn}
+            title={lang === 'en' ? t.switchToKm : t.switchToEn}
+          >
+            <span className="m-flag-stack" aria-hidden="true">
+              <span className={`m-flag${lang === 'km' ? ' is-active' : ''}`}>
+                <CambodiaFlag />
+              </span>
+              <span className={`m-flag${lang === 'en' ? ' is-active' : ''}`}>
+                <UkFlag />
+              </span>
+            </span>
+          </button>
+        </div>
       </div>
 
       {screen === 'login' ? (
         <MobileLogin
+          t={t}
           onGuest={onClose}
           onGoogle={() => setGoogleOpen(true)}
           onTelegram={() => setTelegramOpen(true)}
@@ -134,26 +159,29 @@ export function LoginPage({ onClose }: LoginPageProps) {
               <Suspense fallback={null}>
                 <RegisterScreen
                   active={screen === 'register'}
+                  t={t}
                   onGoogle={() => setGoogleOpen(true)}
                   onTelegram={() => setTelegramOpen(true)}
-                  onLegal={(name) => notify(`${name} are not connected in this prototype.`)}
+                  onLegal={(name) => notify(t.legalNotConnected(name))}
                 />
-                <ForgotScreen active={screen === 'forgot'} onRequested={onRecovery} />
+                <ForgotScreen active={screen === 'forgot'} t={t} onRequested={onRecovery} />
                 <VerifyScreen
                   channel="email"
                   active={screen === 'verify-email'}
+                  t={t}
                   masked={masks.email}
                   recoveryFlow={recoveryFlow}
-                  onResend={() => notify('A new 6-digit verification code has been sent.')}
+                  onResend={() => notify(t.verifyEmailResent)}
                 />
                 <VerifyScreen
                   channel="phone"
                   active={screen === 'verify-phone'}
+                  t={t}
                   masked={masks.phone}
                   recoveryFlow={recoveryFlow}
-                  onResend={() => notify('A new 6-digit SMS verification code has been sent.')}
+                  onResend={() => notify(t.verifyPhoneResent)}
                 />
-                <ResetScreen active={screen === 'reset'} />
+                <ResetScreen active={screen === 'reset'} t={t} />
               </Suspense>
             </section>
           </main>
@@ -170,12 +198,12 @@ export function LoginPage({ onClose }: LoginPageProps) {
 
       {googleOpen && (
         <Suspense fallback={null}>
-          <GoogleDialog open={googleOpen} onClose={() => setGoogleOpen(false)} />
+          <GoogleDialog open={googleOpen} t={t} onClose={() => setGoogleOpen(false)} />
         </Suspense>
       )}
       {telegramOpen && (
         <Suspense fallback={null}>
-          <TelegramDialog open={telegramOpen} onClose={() => setTelegramOpen(false)} />
+          <TelegramDialog open={telegramOpen} t={t} onClose={() => setTelegramOpen(false)} />
         </Suspense>
       )}
     </div>

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { authService } from '../../../services/authService';
+import type { AuthCopy } from '../authCopy';
 import { GoogleIcon } from './SocialAuthRow';
 
 interface GoogleDialogProps {
   open: boolean;
   onClose: () => void;
+  t: AuthCopy;
 }
 
 /** The "Continue with Google" dialog. Until OAuth exists it reports that. */
-export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
+export function GoogleDialog({ open, onClose, t }: GoogleDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [done, setDone] = useState(false);
 
@@ -41,17 +43,17 @@ export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <button className="dialog-close" type="button" aria-label="Close Google authentication" onClick={onClose}>
+      <button className="dialog-close" type="button" aria-label={t.googleCloseAria} onClick={onClose}>
         ×
       </button>
       <span className="oauth-badge" aria-hidden="true">
         <GoogleIcon />
       </span>
-      <span className="oauth-kicker">SECURE CONNECTION</span>
-      <h2 id="googleTitle">{done ? 'Integration Required' : 'Connecting to Google'}</h2>
+      <span className="oauth-kicker">{t.googleKicker}</span>
+      <h2 id="googleTitle">{done ? t.googleDoneTitle : t.googleConnectingTitle}</h2>
       {!done && (
         <>
-          <p>Preparing the protected authentication handoff…</p>
+          <p>{t.googleConnectingDesc}</p>
           <div className="oauth-progress" aria-hidden="true">
             <span />
           </div>
@@ -59,10 +61,10 @@ export function GoogleDialog({ open, onClose }: GoogleDialogProps) {
       )}
       {done && (
         <div className="oauth-result">
-          <strong>Google OAuth isn’t connected yet.</strong>
-          <span>This prototype does not access your Google account or create a Chrok session.</span>
+          <strong>{t.googleDoneStrong}</strong>
+          <span>{t.googleDoneDesc}</span>
           <button className="button primary" type="button" onClick={onClose}>
-            Return to Chrok
+            {t.returnToChrok}
           </button>
         </div>
       )}

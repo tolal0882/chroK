@@ -48,14 +48,18 @@ export function Field({ id, label, value, onChange, message, type = 'text', icon
 }
 
 /** Password input with the show/hide toggle matching the login page SVG eye icon. */
-export function PasswordField(props: Omit<FieldProps, 'type' | 'children' | 'className'>) {
+export function PasswordField({
+  showLabel = 'Show password',
+  hideLabel = 'Hide password',
+  ...props
+}: Omit<FieldProps, 'type' | 'children' | 'className'> & { showLabel?: string; hideLabel?: string }) {
   const [shown, setShown] = useState(false);
   return (
     <Field {...props} type={shown ? 'text' : 'password'} className="password-field">
       <button
         className={`visibility${shown ? ' on' : ''}`}
         type="button"
-        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-label={shown ? hideLabel : showLabel}
         onClick={() => setShown((value) => !value)}
       >
         <svg
@@ -87,13 +91,20 @@ export function PasswordField(props: Omit<FieldProps, 'type' | 'children' | 'cla
 export function PhoneField({
   codeId,
   hidden,
+  codeLabel = 'Code',
+  codeAriaLabel = 'Country code',
   ...field
-}: Omit<FieldProps, 'type' | 'children' | 'className'> & { codeId: string; hidden?: boolean }) {
+}: Omit<FieldProps, 'type' | 'children' | 'className'> & {
+  codeId: string;
+  hidden?: boolean;
+  codeLabel?: string;
+  codeAriaLabel?: string;
+}) {
   return (
     <div className="phone-wrap" hidden={hidden}>
       <div className="field code-field">
-        <label htmlFor={codeId}>Code</label>
-        <select id={codeId} aria-label="Country code">
+        <label htmlFor={codeId}>{codeLabel}</label>
+        <select id={codeId} aria-label={codeAriaLabel}>
           <option>+855</option>
         </select>
       </div>

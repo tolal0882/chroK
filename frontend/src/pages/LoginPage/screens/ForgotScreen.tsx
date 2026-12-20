@@ -1,32 +1,34 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
+import type { AuthCopy } from '../authCopy';
 import { Field, PhoneField } from '../components/Field';
 import { Segment } from '../components/Segment';
 import { StatusBanner, type Status } from '../components/StatusBanner';
 import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
 import { useDelayedSubmit, useForm } from '../useForm';
-import { emailOK, MESSAGES, phoneOK } from '../validation';
+import { emailOK, phoneOK } from '../validation';
 
 type Method = 'email' | 'phone';
-const METHODS: { value: Method; label: string }[] = [
-  { value: 'email', label: 'Email Address' },
-  { value: 'phone', label: 'Phone Number' },
-];
 
 interface ForgotScreenProps {
   active: boolean;
+  t: AuthCopy;
   /** Called with the typed email and phone so the verify screens can show masked copies. */
   onRequested: (target: { email: string; phone: string }) => void;
 }
 
-export function ForgotScreen({ active, onRequested }: ForgotScreenProps) {
+export function ForgotScreen({ active, t, onRequested }: ForgotScreenProps) {
   const [method, setMethod] = useState<Method>('email');
   const [status, setStatus] = useState<Status | null>(null);
   const { loading, run } = useDelayedSubmit();
+  const methods: { value: Method; label: string }[] = [
+    { value: 'email', label: t.emailTab },
+    { value: 'phone', label: t.phoneTab },
+  ];
   const form = useForm({ email: '', phone: '' }, (values) =>
     method === 'email'
-      ? { email: { error: emailOK(values.email) ? '' : MESSAGES.email } }
-      : { phone: { error: phoneOK(values.phone) ? '' : MESSAGES.phone } },
+      ? { email: { error: emailOK(values.email) ? '' : t.errEmail } }
+      : { phone: { error: phoneOK(values.phone) ? '' : t.errPhone } },
   );
 
   const submit = (event: React.FormEvent) => {
@@ -42,7 +44,7 @@ export function ForgotScreen({ active, onRequested }: ForgotScreenProps) {
       await authService.requestRecovery({ method, target });
       setStatus({
         kind: 'success',
-        content: <strong>Verification code sent! Opening code entry…</strong>,
+        content: <strong>{t.codeSentStatus}</strong>,
       });
       window.setTimeout(() => {
         setStatus(null);
@@ -53,20 +55,20 @@ export function ForgotScreen({ active, onRequested }: ForgotScreenProps) {
 
   return (
     <ScreenSection name="forgot" titleId="forgotTitle" active={active}>
-      <ScreenHead titleId="forgotTitle" kicker="ACCOUNT RECOVERY" title="Forgot Your Password?" icon="↗">
-        <p>No worries. We’ll help you recover your account.</p>
+      <ScreenHead titleId="forgotTitle" kicker={t.forgotKicker} title={t.forgotTitle} icon="↗">
+        <p>{t.forgotSubtitle}</p>
       </ScreenHead>
       <form id="forgotForm" noValidate onSubmit={submit}>
-        <Segment value={method} label="Recovery method" options={METHODS} onChange={setMethod} />
+        <Segment value={method} label={t.recoveryMethodAria} options={methods} onChange={setMethod} />
         {method === 'email' ? (
-          <Field id="recoveryEmail" name="email" label="Registered email" type="email" autoComplete="email" placeholder="you@example.com" value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
+          <Field id="recoveryEmail" name="email" label={t.registeredEmail} type="email" autoComplete="email" placeholder={t.emailOrPhonePlaceholder} value={form.values.email} message={form.messages.email} onChange={(v) => form.set('email', v)} />
         ) : (
-          <PhoneField codeId="recoveryCode" id="recoveryPhone" name="phone" label="Registered phone" placeholder="12 345 678" value={form.values.phone} message={form.messages.phone} onChange={(v) => form.set('phone', v)} />
+          <PhoneField codeId="recoveryCode" id="recoveryPhone" name="phone" label={t.registeredPhone} codeLabel={t.countryCodeLabel} codeAriaLabel={t.countryCodeAria} placeholder={t.phonePlaceholder} value={form.values.phone} message={form.messages.phone} onChange={(v) => form.set('phone', v)} />
         )}
         <StatusBanner id="forgotStatus" status={status} />
-        <PrimaryButton label="Send Verification Code" loading={loading} />
+        <PrimaryButton label={t.sendCodeBtn} loading={loading} />
         <p className="switch-copy">
-          <a href="#login">← Return to Sign In</a>
+          <a href="#login">{t.returnToSignIn}</a>
         </p>
       </form>
     </ScreenSection>

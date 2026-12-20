@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AuthCopy } from '../authCopy';
 import { OtpInput } from '../components/OtpInput';
 import { StatusBanner, type Status } from '../components/StatusBanner';
 import { PrimaryButton, ScreenHead, ScreenSection } from '../components/ScreenSection';
@@ -8,42 +9,41 @@ const RESEND_SECONDS = 30;
 interface VerifyScreenProps {
   channel: 'email' | 'phone';
   active: boolean;
+  t: AuthCopy;
   /** Masked destination shown in the intro, such as yo•••@example.com. */
   masked: string;
   recoveryFlow: boolean;
   onResend: () => void;
 }
 
-const COPY = {
-  email: {
-    name: 'verify-email' as const,
-    titleId: 'verifyEmailTitle',
-    icon: '✉',
-    kicker: 'EMAIL VERIFICATION',
-    title: 'Check Your Inbox',
-    lead: 'Enter the six-digit code sent to',
-    note: 'Enter any 6-digit verification code to continue.',
-    group: 'Six-digit email verification code',
-    submit: 'Verify Email',
-    other: 'Use another email',
-  },
-  phone: {
-    name: 'verify-phone' as const,
-    titleId: 'verifyPhoneTitle',
-    icon: '⌁',
-    kicker: 'PHONE VERIFICATION',
-    title: 'Enter Your OTP',
-    lead: 'Enter the six-digit SMS code sent to',
-    note: 'Enter any 6-digit SMS code to continue.',
-    group: 'Six-digit phone verification code',
-    submit: 'Verify Phone',
-    other: 'Use another phone number',
-  },
-};
-
 /** Six-digit code entry with a 30-second resend timer. No code is ever checked. */
-export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }: VerifyScreenProps) {
-  const copy = COPY[channel];
+export function VerifyScreen({ channel, active, t, masked, recoveryFlow, onResend }: VerifyScreenProps) {
+  const copy =
+    channel === 'email'
+      ? {
+          name: 'verify-email' as const,
+          titleId: 'verifyEmailTitle',
+          icon: '✉',
+          kicker: t.verifyEmailKicker,
+          title: t.verifyEmailTitle,
+          lead: t.verifyEmailLead,
+          note: t.verifyEmailNote,
+          group: t.verifyEmailGroup,
+          submit: t.verifyEmailSubmit,
+          other: t.verifyEmailOther,
+        }
+      : {
+          name: 'verify-phone' as const,
+          titleId: 'verifyPhoneTitle',
+          icon: '⌁',
+          kicker: t.verifyPhoneKicker,
+          title: t.verifyPhoneTitle,
+          lead: t.verifyPhoneLead,
+          note: t.verifyPhoneNote,
+          group: t.verifyPhoneGroup,
+          submit: t.verifyPhoneSubmit,
+          other: t.verifyPhoneOther,
+        };
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
@@ -82,14 +82,14 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (digits.join('').length !== 6) {
-      setMessage('Please enter all six digits.');
+      setMessage(t.errOtpDigits);
       firstInput.current?.querySelector('input')?.focus();
       return;
     }
     setMessage('');
     setStatus({
       kind: 'success',
-      content: <strong>Code verified! {recoveryFlow ? 'Opening password reset…' : 'Returning to Sign In…'}</strong>,
+      content: <strong>{recoveryFlow ? t.codeVerifiedRecovery : t.codeVerifiedSignIn}</strong>,
     });
     window.setTimeout(() => {
       setStatus(null);
@@ -121,15 +121,9 @@ export function VerifyScreen({ channel, active, masked, recoveryFlow, onResend }
         </div>
         <span className="field-message standalone otp-message">{message}</span>
         <div className="resend">
-          Didn’t receive it?{' '}
+          {t.didntReceive}{' '}
           <button type="button" disabled={seconds > 0} onClick={resend}>
-            {seconds > 0 ? (
-              <>
-                Resend in <span>{seconds}</span>s
-              </>
-            ) : (
-              'Resend code'
-            )}
+            {seconds > 0 ? t.resendIn(seconds) : t.resendCode}
           </button>
         </div>
         <StatusBanner className="verify-status" status={status} />

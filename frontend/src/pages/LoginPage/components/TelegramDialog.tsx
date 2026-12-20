@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AuthCopy } from '../authCopy';
 import { TelegramIcon } from './SocialAuthRow';
 
 const BOT = String(import.meta.env.VITE_TELEGRAM_BOT ?? '').trim().replace(/^@/, '');
@@ -7,10 +8,11 @@ const telegramLoginUrl = () => `https://t.me/${encodeURIComponent(BOT)}?start=lo
 interface TelegramDialogProps {
   open: boolean;
   onClose: () => void;
+  t: AuthCopy;
 }
 
 /** The "Continue with Telegram" dialog. Opens the Telegram bot if configured. */
-export function TelegramDialog({ open, onClose }: TelegramDialogProps) {
+export function TelegramDialog({ open, onClose, t }: TelegramDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [done, setDone] = useState(false);
 
@@ -41,17 +43,17 @@ export function TelegramDialog({ open, onClose }: TelegramDialogProps) {
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <button className="dialog-close" type="button" aria-label="Close Telegram authentication" onClick={onClose}>
+      <button className="dialog-close" type="button" aria-label={t.telegramCloseAria} onClick={onClose}>
         ×
       </button>
       <span className="oauth-badge" aria-hidden="true">
         <TelegramIcon />
       </span>
-      <span className="oauth-kicker">TELEGRAM LOGIN</span>
-      <h2 id="telegramTitle">{BOT ? 'Continue in Telegram' : done ? 'Integration Required' : 'Connecting to Telegram'}</h2>
+      <span className="oauth-kicker">{t.telegramKicker}</span>
+      <h2 id="telegramTitle">{BOT ? t.telegramReadyTitle : done ? t.telegramDoneTitle : t.telegramConnectingTitle}</h2>
       {!done && !BOT && (
         <>
-          <p>Preparing the Telegram login handoff…</p>
+          <p>{t.telegramConnectingDesc}</p>
           <div className="oauth-progress" aria-hidden="true">
             <span />
           </div>
@@ -59,24 +61,24 @@ export function TelegramDialog({ open, onClose }: TelegramDialogProps) {
       )}
       {done && BOT && (
         <div className="oauth-result">
-          <strong>Opening @{BOT} in Telegram.</strong>
-          <span>Tap Start in Telegram to finish connecting your account to Chrok.</span>
+          <strong>{t.telegramOpeningStrong(BOT)}</strong>
+          <span>{t.telegramOpeningDesc}</span>
           <div className="oauth-actions">
             <a className="button primary" href={telegramLoginUrl()} target="_blank" rel="noopener noreferrer">
-              Open Telegram
+              {t.openTelegram}
             </a>
             <button className="button google" type="button" onClick={onClose}>
-              Return to Chrok
+              {t.returnToChrok}
             </button>
           </div>
         </div>
       )}
       {done && !BOT && (
         <div className="oauth-result">
-          <strong>Telegram Login isn’t connected yet.</strong>
-          <span>You can sign in or create an account right now with your email or phone number.</span>
+          <strong>{t.telegramDoneStrong}</strong>
+          <span>{t.telegramDoneDesc}</span>
           <button className="button primary" type="button" onClick={onClose}>
-            Return to Chrok
+            {t.returnToChrok}
           </button>
         </div>
       )}

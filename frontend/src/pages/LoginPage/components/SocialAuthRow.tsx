@@ -2,6 +2,10 @@ interface SocialAuthRowProps {
   onGoogle?: () => void;
   onTelegram?: () => void;
   label?: string;
+  googleLabel?: string;
+  telegramLabel?: string;
+  googleAriaLabel?: string;
+  telegramAriaLabel?: string;
 }
 
 export function GoogleIcon() {
@@ -40,7 +44,15 @@ export function TelegramIcon() {
 }
 
 /** Shared Google + Telegram quick-connect button row for Login and Create Account cards. */
-export function SocialAuthRow({ onGoogle, onTelegram, label = 'or continue with' }: SocialAuthRowProps) {
+export function SocialAuthRow({
+  onGoogle,
+  onTelegram,
+  label = 'or continue with',
+  googleLabel = 'Google',
+  telegramLabel = 'Telegram',
+  googleAriaLabel = 'Continue with Google',
+  telegramAriaLabel = 'Continue with Telegram',
+}: SocialAuthRowProps) {
   return (
     <div className="m-social">
       <div className="m-social-sep" aria-hidden="true">
@@ -49,13 +61,13 @@ export function SocialAuthRow({ onGoogle, onTelegram, label = 'or continue with'
         <span />
       </div>
       <div className="m-social-row">
-        <button className="m-social-btn" type="button" onClick={onGoogle} aria-label="Continue with Google">
+        <button className="m-social-btn" type="button" onClick={onGoogle} aria-label={googleAriaLabel}>
           <GoogleIcon />
-          <span>Google</span>
+          <span>{googleLabel}</span>
         </button>
-        <button className="m-social-btn" type="button" onClick={onTelegram} aria-label="Continue with Telegram">
+        <button className="m-social-btn" type="button" onClick={onTelegram} aria-label={telegramAriaLabel}>
           <TelegramIcon />
-          <span>Telegram</span>
+          <span>{telegramLabel}</span>
         </button>
       </div>
     </div>

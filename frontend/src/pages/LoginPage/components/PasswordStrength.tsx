@@ -1,7 +1,8 @@
+import type { AuthCopy } from '../authCopy';
 import { PASSWORD_RULES, strengthOf } from '../validation';
 
 /** Strength meter and the five-rule checklist for a password. */
-export function PasswordStrength({ value }: { value: string }) {
+export function PasswordStrength({ value, t }: { value: string; t: AuthCopy }) {
   const level = strengthOf(value);
   return (
     <>
@@ -11,12 +12,12 @@ export function PasswordStrength({ value }: { value: string }) {
           <span />
           <span />
         </div>
-        <b>{level || 'Not set'}</b>
+        <b>{level ? t.strengthLabels[level] : t.strengthNotSet}</b>
       </div>
       <ul className="requirements">
         {PASSWORD_RULES.map((rule) => (
           <li key={rule.id} className={rule.test(value) ? 'met' : undefined}>
-            {rule.label}
+            {t.passwordRules[rule.id]}
           </li>
         ))}
       </ul>
