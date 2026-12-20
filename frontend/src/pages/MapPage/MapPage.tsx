@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import tokensCss from '../../styles/tokens.css?inline';
 import baseCss from '../../styles/base.css?inline';
@@ -52,9 +52,30 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
   const searching = view === 'search';
   const navigating = view === 'nav';
 
+  /* Phone: while the settings menu is open, lower the sheet just below it so they never overlap.
+     Only the drawn height changes; the sheet's saved height comes back when the menu closes. */
+  const [menuPush, setMenuPush] = useState(0);
+  useLayoutEffect(() => {
+    const menu = document.getElementById('profileMenu');
+    const app = dash.appRef.current;
+    if (!dash.accountOpen || viewport.wide || !menu || !app) {
+      setMenuPush(0);
+      return undefined;
+    }
+    const measure = () => {
+      const sheetTop = app.getBoundingClientRect().bottom - sheet.sheetPx;
+      const overlap = Math.ceil(menu.getBoundingClientRect().bottom + 12 - sheetTop);
+      setMenuPush(Math.min(sheet.sheetPx, Math.max(0, overlap)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(menu);
+    return () => observer.disconnect();
+  }, [dash.accountOpen, dash.appRef, viewport.wide, sheet.sheetPx]);
+
   const appStyle = useMemo(
-    () => ({ ...viewport.cssVars, '--sheetH': `${sheet.sheetPx}px` }) as CSSProperties,
-    [viewport.cssVars, sheet.sheetPx],
+    () => ({ ...viewport.cssVars, '--sheetH': `${sheet.sheetPx - menuPush}px` }) as CSSProperties,
+    [viewport.cssVars, sheet.sheetPx, menuPush],
   );
 
   return (
@@ -69,6 +90,7 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
           style={appStyle}
           data-drawer={state.drawerOpen ? 'open' : 'closed'}
           data-view={view}
+          data-menu-push={menuPush > 0 ? 'true' : undefined}
         >
           <div
             id="map"
