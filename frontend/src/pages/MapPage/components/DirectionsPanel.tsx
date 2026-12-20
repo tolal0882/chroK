@@ -84,7 +84,7 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
   const isInitialLoading = Boolean(route.placeholder);
   const isBusy = Boolean(loading || isInitialLoading);
   const kinds = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
-  /* Names are given among the cards on screen, so "Dry route" never goes to a hidden one. */
+  /* Names are given among the cards on screen, so "Plov Chrok" never goes to a hidden one. */
   const cards = view.cardKinds(route, selected);
   const roles = view.roles(route, cards);
   const facts: RouteFacts[] = kinds.map((kind) => ({

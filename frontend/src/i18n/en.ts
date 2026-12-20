@@ -22,9 +22,9 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   parts:{moto:['wheel hub','exhaust','seat'],car:['door sill','air intake','hood'],tuk:['axle','step','bench'],walk:['ankle','knee','waist']},
   lineNone:'No water here',lineUnder:(part: string)=>`Under your ${part}`,lineOver:(part: string)=>`Over your ${part}`,lineBetween:(over: string,under: string,close: boolean)=>`Over your ${over}, ${close?'just ':''}under the ${under}`,
   waterNearNow:'Water near here now',waterNearAt:(time: string)=>`Water near here at ${time}`,clearSearch:'Clear search',vehicle:'Vehicle',
-  leaveNow:'Leave now',leaveAt:(time: string)=>`Leave at ${time}`,routeDry:'Dry route',routeLeastWater:'Least water',routeShortest:'Shortest',routeOther:'Other route',
+  leaveNow:'Leave now',leaveAt:(time: string)=>`Leave at ${time}`,routeDry:'Plov Chrok',routeLeastWater:'Least water',routeShortest:'Shortest',routeOther:'Other route',
   noWaterRoute:'No water on the way',waterAt:(cm: number,place: string)=>`${cm} cm of water at ${place}`,waterOnWay:(cm: number)=>`${cm} cm of water on the way`,
-  routeMeta:(distance: string,time: string)=>`${distance}, arrive ${time}`,startDry:'Start dry route',startLeastWater:'Start least water route',startShortest:'Start shortest route',startOther:'Start other route',from:'From',to:'To',
+  routeMeta:(distance: string,time: string)=>`${distance}, arrive ${time}`,startDry:'Start Plov Chrok',startLeastWater:'Start least water route',startShortest:'Start shortest route',startOther:'Start other route',from:'From',to:'To',
   noWaterNav:'No water on this route',aheadOver:(cm: number,part: string)=>`${cm} cm ahead, over your ${part}`,aheadUnder:(cm: number,part: string)=>`${cm} cm ahead, under your ${part}`,end:'End',
   notLoggedIn:'Not logged in',theme:'Theme'};
 

@@ -100,7 +100,7 @@ export function createRouteService({ home, floodSpots, resolve }: RouteServiceOp
 
   /**
    * Names each route from its facts, so the map, cards and Start button agree:
-   * the route with the least water is "Dry route" (only when it touches no water)
+   * the route with the least water is "Plov Chrok" (only when it touches no water)
    * or "Least water"; "Shortest" only goes to the route with the fewest km.
    */
   function roles(route: RouteModel, kinds: RouteKind[], step: number): Map<RouteKind, RouteRole> {
