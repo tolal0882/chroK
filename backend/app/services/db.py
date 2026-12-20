@@ -64,6 +64,7 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                     PRIMARY KEY(provider, subject),
                     UNIQUE(user_id, provider)
                 );
+                ALTER TABLE auth_identities ADD COLUMN IF NOT EXISTS account_label TEXT NOT NULL DEFAULT '';
                 CREATE TABLE IF NOT EXISTS user_consents (
                     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
                     version TEXT NOT NULL,

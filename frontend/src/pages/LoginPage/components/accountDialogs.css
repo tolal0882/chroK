@@ -208,6 +208,30 @@
 
 .account-telegram-wait { margin-top: 10px; }
 
+.account-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.account-confirm-actions button {
+  flex: 1 1 120px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--quiet, var(--ui-quiet));
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-confirm-actions .account-confirm-danger { background: #b42318; color: #fff; }
+.account-confirm-actions .account-confirm-danger:hover:not(:disabled) { background: #922018; }
+.account-confirm-actions button:disabled { opacity: 0.65; cursor: default; }
+
 .account-dialog small {
   display: block;
   margin-top: 8px;

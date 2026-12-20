@@ -133,6 +133,30 @@ async def verify_bearer_token(request):
                                  session_key(request))
 
 
+async def account_profile(db, uid):
+    row = await db.fetchrow("""
+        SELECT coalesce(nullif(trim(full_name), ''), username) AS display_name,
+               coalesce(jsonb_object_agg(provider, account_label)
+                        FILTER (WHERE provider IS NOT NULL), '{}'::jsonb) AS connections
+        FROM users LEFT JOIN auth_identities ON user_id=id
+        WHERE id=$1 GROUP BY id
+    """, uid)
+    if row is None:
+        return None
+    return {"displayName": row["display_name"], "connections": json.loads(row["connections"])}
+
+
+async def recent_account(conn, request):
+    uid = await conn.fetchval("""
+        SELECT user_id FROM auth_sessions WHERE digest=$1 AND expires_at>now()
+          AND created_at>now()-interval '10 minutes' FOR UPDATE
+    """, session_key(request))
+    if uid is None:
+        return None
+    # Serialize provider changes for the user so two requests cannot remove the last providers together.
+    return await conn.fetchrow("SELECT id,password FROM users WHERE id=$1 FOR NO KEY UPDATE", uid)
+
+
 async def issue(conn, request, response, uid):
     ttl = request.app.state.chrok.cfg.jwt_ttl_seconds
     token = secrets.token_urlsafe(32)
@@ -154,7 +178,32 @@ async def logout(request: Request, response: Response):
 
 @router.get("/session")
 async def session(request: Request):
-    return {"ok": bool(await verify_bearer_token(request))}
+    uid = await verify_bearer_token(request)
+    if uid is None:
+        return fail("not_signed_in")
+    account = await account_profile(request.app.state.chrok.db, uid)
+    return {"ok": True, "account": account} if account else fail("not_signed_in")
+
+
+class DisconnectProvider(BaseModel):
+    provider: Literal["google", "telegram"]
+
+
+@router.post("/disconnect")
+async def disconnect(request: Request, payload: DisconnectProvider):
+    st = request.app.state.chrok
+    async with st.db.acquire() as conn, conn.transaction():
+        user = await recent_account(conn, request)
+        if user is None:
+            return fail("reauth_required")
+        uid = user["id"]
+        providers = await conn.fetch("SELECT provider FROM auth_identities WHERE user_id=$1", uid)
+        connected = {row["provider"] for row in providers}
+        if payload.provider in connected:
+            if not user["password"] and len(connected) == 1:
+                return fail("last_sign_in_method")
+            await conn.execute("DELETE FROM auth_identities WHERE user_id=$1 AND provider=$2", uid, payload.provider)
+        return {"ok": True, "account": await account_profile(conn, uid)}
 
 
 async def find_user(db, method, target):
@@ -346,6 +395,11 @@ class Social(BaseModel):
     link: bool = False
 
 
+def telegram_label(user):
+    username = user.get("username")
+    return ("@" + str(username) if username else str(user.get("first_name") or ""))[:100]
+
+
 def social_identity(payload):
     if payload.provider == "google":
         audience = os.environ["GOOGLE_CLIENT_ID"]
@@ -354,7 +408,8 @@ def social_identity(payload):
         claims = id_token.verify_oauth2_token(payload.credential, GoogleRequest(), audience)
         if not claims.get("email_verified"):
             raise ValueError
-        return claims["sub"], claims.get("name"), claims["email"].lower(), digest(payload.credential)
+        email = claims["email"].lower()
+        return claims["sub"], claims.get("name"), email, digest(payload.credential), email
 
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     if not token or not isinstance(payload.credential, dict):
@@ -367,26 +422,29 @@ def social_identity(payload):
     if not hmac.compare_digest(expected, str(signature)) or not 0 <= time.time() - int(data["auth_date"]) <= 300:
         raise ValueError
     subject = str(int(data["id"]))
-    return subject, data.get("first_name"), f"{subject}@telegram.chrok.local", expected
+    return subject, data.get("first_name"), f"{subject}@telegram.chrok.local", expected, telegram_label(data)
 
 
 @router.post("/social")
 async def social(request: Request, response: Response, payload: Social):
     st = request.app.state.chrok
     try:
-        subject, name, email, proof = await asyncio.to_thread(social_identity, payload)
+        subject, name, email, proof, label = await asyncio.to_thread(social_identity, payload)
     except (ValueError, KeyError, TypeError):
         return fail("invalid_identity")
     if not await st.redis.set("auth:proof:" + proof, "1", ex=3700, nx=True):
         return fail("used_identity")
     try:
         async with st.db.acquire() as conn, conn.transaction():
+            if payload.link:
+                user = await recent_account(conn, request)
+                if user is None:
+                    return fail("reauth_required")
+                uid = user["id"]
             owner = await conn.fetchval("SELECT user_id FROM auth_identities WHERE provider=$1 AND subject=$2",
                                         payload.provider, subject)
             if payload.link:
-                uid = await conn.fetchval("""SELECT user_id FROM auth_sessions WHERE digest=$1
-                    AND expires_at>now() AND created_at>now()-interval '10 minutes' FOR UPDATE""", session_key(request))
-                if not uid or (owner and owner != uid):
+                if owner and owner != uid:
                     return fail("link_denied")
             elif owner:
                 if payload.consent == POLICY:
@@ -400,9 +458,16 @@ async def social(request: Request, response: Response, payload: Social):
                 username = "rider_" + secrets.token_hex(6)
                 uid = await create_user(conn, str(name or username)[:100], username, email, "", "")
             if not owner:
-                await conn.execute("INSERT INTO auth_identities VALUES($1,$2,$3)", payload.provider, subject, uid)
+                await conn.execute("""
+                    INSERT INTO auth_identities(provider,subject,user_id,account_label) VALUES($1,$2,$3,$4)
+                """, payload.provider, subject, uid, label)
+            elif label:
+                await conn.execute("""
+                    UPDATE auth_identities SET account_label=$1
+                    WHERE provider=$2 AND subject=$3 AND account_label<>$1
+                """, label, payload.provider, subject)
             if payload.link:
-                return {"ok": True}
+                return {"ok": True, "account": await account_profile(conn, uid)}
             return await issue(conn, request, response, uid)
     except asyncpg.UniqueViolationError:
         return fail("already_exists")

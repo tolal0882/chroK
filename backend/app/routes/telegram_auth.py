@@ -11,7 +11,7 @@ from urllib.request import Request as TelegramRequest, urlopen
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.routes.auth import POLICY, create_user, digest, fail, guard, issue, limited
+from app.routes.auth import POLICY, create_user, digest, fail, guard, issue, limited, telegram_label
 
 router = APIRouter(prefix="/auth/telegram", tags=["auth"])
 COOKIE = "__Host-chrok-telegram"
@@ -68,13 +68,15 @@ async def finish(request: Request, response: Response, payload: Finish):
     st = request.app.state.chrok
     async with st.db.acquire() as conn, conn.transaction():
         row = await conn.fetchrow("""
-            SELECT id,user_id FROM telegram_signins
+            SELECT id,user_id,telegram_id FROM telegram_signins
             WHERE browser_digest=$1 AND expires_at>now() AND consumed_at IS NULL FOR UPDATE
         """, digest(verifier))
         if row is None:
             return fail("telegram_expired")
         if row["user_id"] is None:
             return fail("telegram_pending")
+        if await telegram_owner(conn, row["telegram_id"]) != row["user_id"]:
+            return fail("telegram_expired")
         await conn.execute("UPDATE telegram_signins SET consumed_at=now() WHERE id=$1", row["id"])
         if cookie == verifier:
             response.delete_cookie(COOKIE, secure=True, httponly=True, samesite="lax")
@@ -135,6 +137,10 @@ async def prompt(st, token, sender, public_id):
 
     registered = await telegram_owner(st.db, telegram_id) is not None
     km = row["lang"] == "km"
+    if not registered and await st.db.fetchval("SELECT id FROM users WHERE email=$1", f"{telegram_id}@telegram.chrok.local"):
+        text = ("គណនី Telegram នេះត្រូវបានផ្ដាច់។ សូមចូល Chrok តាមវិធីមួយទៀត ហើយភ្ជាប់ Telegram ក្នុងការកំណត់។"
+                if km else "This Telegram account was disconnected. Sign in another way, then reconnect Telegram in Settings.")
+        return await send_message(token, telegram_id, text)
     text = (f"លេខកូដ Chrok៖ {row['code']}។ បន្ត ប្រសិនបើលេខកូដត្រូវគ្នានឹងលេខនៅលើគេហទំព័រ Chrok។"
             if km else f"Chrok code: {row['code']}. Continue only if it matches the code on your Chrok page.")
     if registered:
@@ -167,12 +173,22 @@ async def approve(st, sender, public_id, action):
             if uid is not None and action == "register":
                 return row["lang"], True
             if uid is None:
-                if action != "register":
+                email = f"{telegram_id}@telegram.chrok.local"
+                if action != "register" or await conn.fetchval("SELECT id FROM users WHERE email=$1", email):
                     return None
                 username = "rider_" + secrets.token_hex(6)
                 name = str(sender.get("first_name") or username)[:100]
-                uid = await create_user(conn, name, username, f"{telegram_id}@telegram.chrok.local", "", "")
-                await conn.execute("INSERT INTO auth_identities VALUES('telegram',$1,$2)", str(telegram_id), uid)
+                uid = await create_user(conn, name, username, email, "", "")
+                await conn.execute("""
+                    INSERT INTO auth_identities(provider,subject,user_id,account_label) VALUES('telegram',$1,$2,$3)
+                """, str(telegram_id), uid, telegram_label(sender))
+            else:
+                label = telegram_label(sender)
+                if label:
+                    await conn.execute("""
+                        UPDATE auth_identities SET account_label=$1
+                        WHERE provider='telegram' AND subject=$2 AND account_label<>$1
+                    """, label, str(telegram_id))
             await conn.execute("UPDATE telegram_signins SET user_id=$2 WHERE id=$1", public_id, uid)
         return row["lang"], False
 
