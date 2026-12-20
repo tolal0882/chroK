@@ -1,6 +1,6 @@
 """Export every hotspot's water overlays into the frontend.
 
-Reads data/all/sets.json and data/all/{slug}-step{0..4}.png (from fill_all.py) and writes:
+Reads data/AREA/sets.json and data/AREA/{slug}-step{0..4}.png for every area (from fill_all.py) and writes:
   frontend/public/flood/{slug}/{day,night}-{0..4}.webp
   frontend/src/lib/map/floodImageSets.ts   (generated: names, folders, corners)
 
@@ -31,14 +31,18 @@ def night(day: Image.Image) -> Image.Image:
     return Image.fromarray(out, "RGBA")
 
 
-sets = json.loads((SRC / "sets.json").read_text())
+AREAS = ["steung-meanchey", "chaktomuk", "sen-sok"]  # same order as frontend/src/data/floodSpots.ts
+sets = []
+for area in AREAS:
+    for item in json.loads((HERE / "data" / area / "sets.json").read_text()):
+        sets.append(item | {"src": HERE / "data" / area})
 total = 0
 for s in sets:
     folder = PUBLIC / s["slug"]
     folder.mkdir(parents=True, exist_ok=True)
     size = tuple(max(1, round(v * SCALE)) for v in s["px"])
     for i in range(5):
-        day = Image.open(SRC / f"{s['slug']}-step{i}.png").convert("RGBA")
+        day = Image.open(s["src"] / f"{s['slug']}-step{i}.png").convert("RGBA")
         for name, img in (("day", day), ("night", night(day))):
             p = folder / f"{name}-{i}.webp"
             img.resize(size, Image.LANCZOS).save(p, "WEBP", quality=80, alpha_quality=80, method=6)

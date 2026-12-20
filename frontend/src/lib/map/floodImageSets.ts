@@ -2,10 +2,10 @@
 import type { FloodImageSet } from './floodImages';
 
 export const FLOOD_IMAGE_SETS: FloodImageSet[] = [
-  { spotName: "Phsar Depo", folder: 'flood/phsar-depot', coordinates: [[104.9009478, 11.5691604], [104.9108291, 11.5691604], [104.9108291, 11.5582499], [104.9009478, 11.5582499]] },
-  { spotName: "Olympic Stadium St.", folder: 'flood/olympic-stadium', coordinates: [[104.9062693, 11.5640416], [104.9176955, 11.5640416], [104.9176955, 11.5544553], [104.9062693, 11.5544553]] },
-  { spotName: "St. 63 × Sihanouk", folder: 'flood/st63-sihanouk', coordinates: [[104.9161398, 11.5606044], [104.9250019, 11.5606044], [104.9250019, 11.5508183], [104.9161398, 11.5508183]] },
-  { spotName: "St. 182 (Depo market)", folder: 'flood/st182', coordinates: [[104.9067092, 11.5725449], [104.9173844, 11.5725449], [104.9173844, 11.5639575], [104.9067092, 11.5639575]] },
-  { spotName: "Mao Tse Toung × 155", folder: 'flood/mao-tse-toung-155', coordinates: [[104.9064624, 11.5545394], [104.9173737, 11.5545394], [104.9173737, 11.5446165], [104.9064624, 11.5446165]] },
-  { spotName: "Tuol Tompoung", folder: 'flood/tuol-tompoung', coordinates: [[104.9103892, 11.5460145], [104.9202704, 11.5460145], [104.9202704, 11.5373107], [104.9103892, 11.5373107]] },
+  { spotName: "Phsar Steung Meanchey", folder: 'flood/phsar-steung-meanchey', coordinates: [[104.8897791, 11.5492626], [104.9000251, 11.5492626], [104.9000251, 11.5404538], [104.8897791, 11.5404538]] },
+  { spotName: "Steung Meanchey Sky Bridge", folder: 'flood/steung-meanchey-sky-bridge', coordinates: [[104.8945427, 11.5543817], [104.9046063, 11.5543817], [104.9046063, 11.5426087], [104.8945427, 11.5426087]] },
+  { spotName: "Chaktomuk Hall", folder: 'flood/chaktomuk-hall', coordinates: [[104.9270296, 11.5708001], [104.9376726, 11.5708001], [104.9376726, 11.5600053], [104.9270296, 11.5600053]] },
+  { spotName: "Sisowath Quay, Chaktomuk", folder: 'flood/sisowath-quay-chaktomuk', coordinates: [[104.9276948, 11.5612351], [104.9410415, 11.5612351], [104.9410415, 11.5524897], [104.9276948, 11.5524897]] },
+  { spotName: "AEON Mall Sen Sok", folder: 'flood/aeon-mall-sen-sok', coordinates: [[104.8806167, 11.6042119], [104.8895860, 11.6042119], [104.8895860, 11.5965188], [104.8806167, 11.5965188]] },
+  { spotName: "Borey Piphup Thmey", folder: 'flood/borey-piphup-thmey', coordinates: [[104.8841357, 11.6005441], [104.8939955, 11.6005441], [104.8939955, 11.5922623], [104.8841357, 11.5922623]] },
 ];

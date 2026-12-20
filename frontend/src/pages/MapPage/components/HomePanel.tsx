@@ -24,12 +24,10 @@ const SAVED_KINDS: SavedKind[] = ['home', 'work'];
 
 /** Each flood place has its own icon; any other place gets the water drop. */
 const PLACE_ICON: Record<string, IconName> = {
-  'Phsar Depo': 'placeDepo',
-  'Tuol Tompoung': 'placeTuolTompoung',
-  'Mao Tse Toung × 155': 'placeJunction',
-  'Olympic Stadium St.': 'placeStadium',
-  'St. 63 × Sihanouk': 'placeTraffic',
-  'St. 182 (Depo market)': 'placeStreet',
+  'Phsar Steung Meanchey': 'placeDepo',
+  'AEON Mall Sen Sok': 'placeDepo',
+  'Steung Meanchey Sky Bridge': 'placeStreet',
+  'Sisowath Quay, Chaktomuk': 'placeStreet',
 };
 
 /** Water blue by depth: under 10 cm, from 10 cm, from 25 cm. The colors live in dashboard.css. */
