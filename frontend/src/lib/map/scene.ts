@@ -110,6 +110,7 @@ export function createScene(env: SceneEnv) {
     if (showFlood && view !== 'nav' && view !== 'dir') {
       spots.forEach((spot, index) => {
         const depth = spot.d[step];
+        if (!(depth > 0)) return; // no "0 cm" labels on a dry map
         const color = colors[levelOf(depth)];
         const selected = cur && cur.kind === 's' && cur.i === index;
         const ring = selected ? `box-shadow:0 0 0 4px color-mix(in srgb,${color} 30%,transparent)` : '';
@@ -121,9 +122,9 @@ export function createScene(env: SceneEnv) {
       });
     }
 
-    if (state.lay.places && (view === 'explore' || view === 'search')) {
+    if (state.lay.places && view === 'search') {
       places.forEach((place, index) => {
-        if (index === 0 || (view === 'explore' && cat >= 0)) return;
+        if (index === 0) return;
         const selected = cur && cur.kind === 'p' && cur.i === index;
         markers.sync(`place:${index}`, place.p, `<span class="map-pin place${selected ? ' on' : ''}">${iconSvg('pin')}</span>`, {
           click: () => env.callbacks.openPlace({ kind: 'p', i: index }),
@@ -135,7 +136,8 @@ export function createScene(env: SceneEnv) {
 
     if (state.lay.shelters) {
       shelters.forEach((shelter, index) => {
-        const visible = view === 'explore' && (cat < 0 || cat === 0 || (cat === 1 && shelter.ty === 'P') || (cat === 2 && shelter.ty === 'K'));
+        /* Shelters, fuel and markets left the home screen; their pins show only for a chosen category. */
+        const visible = view === 'explore' && (cat === 0 || (cat === 1 && shelter.ty === 'P') || (cat === 2 && shelter.ty === 'K'));
         if (!visible) return;
         const selected = cur && cur.kind === 'h' && cur.i === index;
         markers.sync(

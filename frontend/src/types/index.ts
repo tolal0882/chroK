@@ -117,7 +117,8 @@ export interface AppState {
   drawerOpen: boolean;
   query: string;
   /** Search either opens a place detail or chooses a route destination. */
-  searchPurpose: 'place' | 'destination';
+  /** 'home' and 'work' pick a place to save instead of opening it. */
+  searchPurpose: 'place' | 'destination' | 'home' | 'work';
   /** Destination editing can return to an existing directions view on Back. */
   searchReturn: 'explore' | 'dir';
 }

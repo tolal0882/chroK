@@ -28,4 +28,10 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   noWaterRoute:'គ្មានទឹកតាមផ្លូវ',waterAt:(cm: number,place: string)=>`ទឹក ${cm} cm នៅ${place}`,waterOnWay:(cm: number)=>`ទឹក ${cm} cm តាមផ្លូវ`,
   routeMeta:(distance: string,time: string)=>`${distance}, មកដល់ម៉ោង ${time}`,startDry:'ចាប់ផ្តើមផ្លូវជ្រក',startLeastWater:'ចាប់ផ្តើមផ្លូវទឹកតិចបំផុត',startShortest:'ចាប់ផ្តើមផ្លូវខ្លីបំផុត',startOther:'ចាប់ផ្តើមផ្លូវផ្សេង',from:'ពី',to:'ទៅ',
   noWaterNav:'គ្មានទឹកលើផ្លូវនេះទេ',aheadOver:(cm: number,part: string)=>`ទឹក ${cm} cm ខាងមុខ លើស${part}របស់អ្នក`,aheadUnder:(cm: number,part: string)=>`ទឹក ${cm} cm ខាងមុខ ក្រោម${part}របស់អ្នក`,end:'បញ្ចប់',
-  notLoggedIn:'មិនទាន់ចូលគណនី',theme:'រូបរាង'};
+  notLoggedIn:'មិនទាន់ចូលគណនី',theme:'រូបរាង',
+  homeDry:'ស្ងួតក្នុងរយៈពេលមួយម៉ោងខាងមុខ',homeDrySub:'គ្មានទឹកតាមផ្លូវទៅផ្ទះរបស់អ្នក។',homeComing:(time: string)=>`ទឹកនឹងឡើងនៅម៉ោង ${time}`,homeNow:(cm: number)=>`មានទឹកឥឡូវ ${cm} cm`,
+  placeOnWay:(place: string)=>`${place} តាមផ្លូវទៅផ្ទះរបស់អ្នក។`,placeAway:(place: string,dist: string)=>`${place} ${dist} ពីអ្នក។`,leaveBy:(time: string)=>`ចេញមុនម៉ោង ${time} ដើម្បីកុំឱ្យជួបទឹក។`,dryRouteTakes:(min: number)=>`ផ្លូវជ្រកចំណាយពេល ${min} នាទី។`,
+  goHome:'ទៅផ្ទះ',goHomeNow:'ទៅផ្ទះឥឡូវ',takeDry:'ទៅតាមផ្លូវជ្រក',seeRoutesHome:'មើលផ្លូវទៅផ្ទះ',
+  demoUpdated:(time: string)=>`ព្យាករណ៍សាកល្បង បច្ចុប្បន្នភាពម៉ោង ${time}`,floodingSoon:'កន្លែងនឹងលិចទឹក',floodedNow:'កន្លែងលិចទឹកឥឡូវ',onWayHome:'តាមផ្លូវទៅផ្ទះ',fromYou:(dist: string)=>`${dist} ពីអ្នក`,byTime:(time: string)=>`ម៉ោង ${time}`,nowShort:'ឥឡូវ',
+  noWater:'គ្មានទឹក',waterAtShort:(cm: number,place: string)=>`ទឹក ${cm} cm នៅ${place}`,
+  yourPlaces:'ទីកន្លែងរបស់អ្នក',placeHome:'ផ្ទះ',placeWork:'កន្លែងធ្វើការ',addHome:'បន្ថែមផ្ទះ',addWork:'បន្ថែមកន្លែងធ្វើការ',chooseHome:'ជ្រើសរើសផ្ទះរបស់អ្នក',chooseWork:'ជ្រើសរើសកន្លែងធ្វើការ',homeSaved:'បានរក្សាទុកផ្ទះ',workSaved:'បានរក្សាទុកកន្លែងធ្វើការ',am:'ព្រឹក',pm:'ល្ងាច'};

@@ -194,7 +194,7 @@
 .rain-tl{display:flex;flex-direction:column;gap:2px;width:228px;max-width:228px;padding:0 6px 0 2px;box-sizing:border-box}
 .storm.compact .rain-tl{display:none}
 .rain-tl-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:13px;line-height:16px}
-.rain-tl-now{font:600 13px/16px var(--f-b);color:var(--ui-ink)}
+.rain-tl-now{font:600 13px/16px var(--f-b);color:var(--ui-ink);white-space:nowrap}
 .rain-tl-lvl{font-weight:600;color:var(--sc,var(--brand))}
 .rain-tl-scrub{position:relative;height:24px;margin:2px 14px;display:flex;align-items:center;cursor:pointer;touch-action:none;user-select:none}
 .rain-tl-rail{position:relative;display:block;flex:1;height:6px;border-radius:999px;background:var(--ui-grip)}
@@ -300,3 +300,25 @@
 .route-loading::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 24%,transparent)}
 @keyframes chrokPulse{0%,100%{opacity:.95}50%{opacity:.55}}
 
+/* Home: one answer, one main button, then the streets with water (or saved places when dry) */
+.home-head{display:flex;flex-direction:column;gap:4px}
+.home-title{margin:0;font:700 28px/1.2 var(--f-d);letter-spacing:-.01em;color:var(--ui-ink);text-wrap:balance}
+.home-body{margin:0;font:400 16px/1.4 var(--f-b);color:var(--ui-ink)}
+.home-src{margin:0;font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
+:root[lang="km"] .home-title{font-size:22px;line-height:1.55;letter-spacing:0}
+:root[lang="km"] .home-body,:root[lang="km"] .home-src{line-height:1.55}
+.go.home-go{min-height:48px}
+.home-where{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:12px;background:var(--ui-quiet);color:var(--ui-mute);font:500 16px/1.4 var(--f-b);text-align:left}
+.home-where svg.i{width:22px;height:22px}
+.home-list{display:flex;flex-direction:column}
+.home-sec{margin:0;font:600 16px/1.4 var(--f-d);color:var(--ui-ink)}
+.home-row{min-height:0}
+.home-row-l{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.home-row-r{display:flex;flex-direction:column;gap:1px;align-items:flex-end;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.home-row .t{font:600 16px/1.4 var(--f-b)}
+.home-row .m{font:400 14px/1.4 var(--f-b)}
+:root[lang="km"] .home-row .t,:root[lang="km"] .home-row .m{line-height:1.55}
+@media (min-width:768px) and (min-height:600px){
+  /* Desktop keeps "Where to?" in the side panel, so the top bar shows only the logo and menu. */
+  .srch-box:not(.open) .search-fab{display:none}
+}

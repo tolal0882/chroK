@@ -100,6 +100,8 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
   }, [props.onSearchFocus, props.searchRef]);
 
   const searchActive = searching || Boolean(place);
+  const searchLabel =
+    searchPurpose === 'destination' ? copy.whereTo : searchPurpose === 'home' ? copy.chooseHome : searchPurpose === 'work' ? copy.chooseWork : copy.search;
 
   return (
     <div className="top" id="top" ref={props.topRef}>
@@ -138,8 +140,8 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
             ref={props.searchRef}
             type="search"
             autoComplete="off"
-            aria-label={searchPurpose === 'destination' ? copy.whereTo : copy.search}
-            placeholder={searchPurpose === 'destination' ? copy.whereTo : copy.search}
+            aria-label={searchLabel}
+            placeholder={searchLabel}
             value={place ? locale.nameOf(locale.resolve(cur as Ref)) : query}
             onFocus={props.onSearchFocus}
             onChange={(event) => props.onQueryChange(event.target.value)}

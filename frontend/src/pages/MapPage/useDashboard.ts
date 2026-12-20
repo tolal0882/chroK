@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { stormMessage } from '../../components/stormMessage';
 import { clockText, copyFor, formatDistance, nameOf as nameInLanguage } from '../../i18n';
-import { distanceMeters, distanceToPathMeters, pathOf } from '../../lib/geometry';
+import { distanceMeters, distanceToPathMeters, pathLengthKm, pathOf } from '../../lib/geometry';
 import { createMapController, type MapController } from '../../lib/map/mapController';
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
-import { loadRouteWater, onRouteWaterReady } from '../../lib/routeWater';
+import { loadRouteWater, onRouteWaterReady, routeWaterReady } from '../../lib/routeWater';
+import { homeSummary, type HomeSummary } from '../../lib/homeForecast';
+import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
 import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, startVisibilityPolling, trackUserAction } from '../../services/apiClient';
 import { setLiveWeather } from '../../lib/map/constants';
@@ -35,7 +37,7 @@ export function useDashboard() {
   const searchRef = useRef<HTMLInputElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
 
-  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'en') as Lang, isWideNow()));
+  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(getPreference('lang', 'km') as Lang, isWideNow()));
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -67,6 +69,8 @@ export function useDashboard() {
   const mountedRef = useRef(true);
   const [homeRev, setHomeRev] = useState(0);
   const [floodRev, setFloodRev] = useState(0);
+  /** When the forecast values on screen last changed (first load, or a backend update). */
+  const [floodUpdatedAt, setFloodUpdatedAt] = useState(() => new Date());
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
   const nameOf = useCallback((record: PlaceRecord) => nameInLanguage(stateRef.current.lang, record), []);
@@ -185,7 +189,10 @@ export function useDashboard() {
             }
           }
         });
-        if (changed) setFloodRev((r) => r + 1);
+        if (changed) {
+          setFloodRev((r) => r + 1);
+          setFloodUpdatedAt(new Date());
+        }
         map()?.draw();
       });
     };
@@ -592,6 +599,82 @@ export function useDashboard() {
     [localeContext, state.T, state.mode, routeService],
   );
 
+  /* ---------- home screen: saved places, the route home, and the forecast answer ---------- */
+  const [savedPlaces, setSavedPlaces] = useState<SavedPlaces>(readSavedPlaces);
+  const savedRef = useRef(savedPlaces);
+  savedRef.current = savedPlaces;
+  const [homeRoute, setHomeRoute] = useState<RouteModel | null>(null);
+
+  useEffect(() => {
+    const home = savedPlaces.home;
+    setHomeRoute(null);
+    if (!home || distanceMeters(HOME, home.p) < 60) return;
+    let active = true;
+    const origin: LatLng = [HOME[0], HOME[1]];
+    const modeIndex = state.mode;
+    planLiveRoute({
+      origin_lat: origin[0],
+      origin_lng: origin[1],
+      dest_lat: home.p[0],
+      dest_lng: home.p[1],
+      vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[modeIndex] ?? 'moto',
+      step: 0,
+    }).then((options) => {
+      /* No live route: the home screen falls back to the nearest street, without "on your way home". */
+      if (!active || !options?.length) return;
+      const direct: LatLng[] = [origin, home.p];
+      const km = pathLengthKm(direct);
+      const base: RouteModel = { fast: direct, dry: direct, alt: direct, availableKinds: ['dry'], fk: km, dk: km, ak: km };
+      setHomeRoute(mergeLiveRouteRef.current(base, options, origin, home.p, modeIndex, 0));
+    });
+    return () => {
+      active = false;
+    };
+  }, [savedPlaces.home, homeRev, state.mode]);
+
+  const homeAnswer: HomeSummary = useMemo(
+    () =>
+      homeSummary({
+        spots,
+        origin: [HOME[0], HOME[1]],
+        route: homeRoute,
+        water: (route, kind, step) => routeService.water(route, kind, step),
+        eta: (route, kind, step) => routeService.eta(route, kind, step, state.mode),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [homeRoute, floodRev, homeRev, state.mode, routeService],
+  );
+  const homeAnswerRef = useRef(homeAnswer);
+  homeAnswerRef.current = homeAnswer;
+
+  /* Water coming: show the map at the time the water arrives, once, like the design. */
+  const autoStepDone = useRef(false);
+  useEffect(() => {
+    if (autoStepDone.current) return;
+    const waitingForHome = Boolean(savedPlaces.home) && !homeRoute;
+    if (!routeWaterReady() || waitingForHome) return;
+    autoStepDone.current = true;
+    const live = stateRef.current;
+    if (homeAnswer.kind === 'coming' && live.view === 'explore' && live.T === 0) dispatch({ type: 'setStep', step: homeAnswer.step });
+  }, [homeAnswer, homeRoute, savedPlaces.home]);
+
+  /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
+  useEffect(() => {
+    if (stateRef.current.view !== 'explore' || viewport.isWide()) return;
+    afterCommit(() => requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homeAnswer.kind, homeAnswer.onWay, homeAnswer.leaveBy, homeAnswer.dryRoute, state.lang]);
+
+  const savedPin = (kind: SavedKind): Ref | null => {
+    const place = savedRef.current[kind];
+    if (!place) return null;
+    const en = copyFor('en');
+    const kmCopy = copyFor('km');
+    return setCustomPin(place.p, kind === 'home' ? en.placeHome : en.placeWork, kind === 'home' ? kmCopy.placeHome : kmCopy.placeWork, place.n);
+  };
+  const savedPinRef = useRef(savedPin);
+  savedPinRef.current = savedPin;
+
   /* ---------- commands ---------- */
   const snap = (view: View, index: number) => sheet.snapPoints(view)[index];
   const wideNow = () => viewport.isWide();
@@ -831,7 +914,7 @@ export function useDashboard() {
       },
 
       /** Returns the new route, or null when the destination is where you already are. */
-      openDirections(target?: Ref): RouteModel | null {
+      openDirections(target?: Ref, step: number = stateRef.current.T): RouteModel | null {
         const ref = target ?? stateRef.current.cur ?? DEFAULT_TARGET;
         const destRec = resolveRecord(ref);
         const t = copyFor(stateRef.current.lang);
@@ -841,7 +924,7 @@ export function useDashboard() {
         }
         trackUserAction(
           'plan_route',
-          { dest: destRec.n, vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[stateRef.current.mode] ?? 'moto', step: stateRef.current.T },
+          { dest: destRec.n, vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[stateRef.current.mode] ?? 'moto', step },
           destRec.p,
         );
         setStartingNav(false);
@@ -853,7 +936,7 @@ export function useDashboard() {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('dir')[1]);
           });
         });
-        scheduleLiveRouteFnRef.current(ref, route, stateRef.current.mode, stateRef.current.T, { holdMs: 0, refit: true });
+        scheduleLiveRouteFnRef.current(ref, route, stateRef.current.mode, step, { holdMs: 0, refit: true });
         return route;
       },
 
@@ -1170,6 +1253,45 @@ export function useDashboard() {
           return next;
         });
       },
+      /** The main home button: the route home leaving now, or search when no home is saved. */
+      homeMain() {
+        const ref = savedPinRef.current('home');
+        if (!ref) {
+          commandsRef.current.openDestinationSearch();
+          return;
+        }
+        if (stateRef.current.T !== 0) dispatch({ type: 'setStep', step: 0 });
+        commandsRef.current.openDirections(ref, 0);
+      },
+
+      openSaved(kind: SavedKind) {
+        const ref = savedPinRef.current(kind);
+        if (ref) commandsRef.current.openDirections(ref);
+      },
+
+      addSaved(kind: SavedKind) {
+        dispatch({ type: 'enterSearch', purpose: kind, returnTo: 'explore' });
+        setFocusSearchTick((tick) => tick + 1);
+      },
+
+      /** A search result picked while choosing Home or Work. */
+      saveSearchedPlace(ref: Ref) {
+        const kind = stateRef.current.searchPurpose;
+        if (kind !== 'home' && kind !== 'work') return;
+        const rec = resolveRecord(ref);
+        const next: SavedPlaces = { ...savedRef.current, [kind]: { n: rec.n, k: rec.k, p: [rec.p[0], rec.p[1]] } };
+        writeSavedPlaces(next);
+        setSavedPlaces(next);
+        const t = copyFor(stateRef.current.lang);
+        showToast(kind === 'home' ? t.homeSaved : t.workSaved);
+        dispatch({ type: 'goHome' });
+        afterCommit(() => {
+          requestAnimationFrame(() => {
+            if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
+          });
+        });
+      },
+
       closeAccountMenu(restoreFocus = false) {
         setAccountOpen(false);
         if (restoreFocus) queueMicrotask(() => profileButtonRef.current?.focus());
@@ -1257,6 +1379,7 @@ export function useDashboard() {
 
   return {
     accountOpen,
+    home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
     appRef,
     commands,
     dirTopRef,

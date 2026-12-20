@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Po
 import { Icon } from '../../../components/Icon';
 import { FORECAST_STEPS, levelOf } from '../../../lib/floodRisk';
 import { UI_LEVEL_COLOR } from '../uiLevel';
+import type { RouteWater } from '../../../lib/routeWater';
 import { spots } from '../../../services/floodData';
 import type { View } from '../../../types';
 import { useView } from '../ViewContext';
@@ -10,6 +11,8 @@ interface StormTimelineProps {
   hidden: boolean;
   stow: boolean;
   view: View;
+  /** What the home screen says at each step: water on the way home, or the deepest street. */
+  header: RouteWater[];
   onSelect: (step: number) => void;
 }
 
@@ -17,8 +20,8 @@ interface StormTimelineProps {
  * Floating flood forecast for the map (Now -> +60m): a pill that says what happens next,
  * opening to a straight slider over the deepest predicted street flood in Phnom Penh.
  */
-export const StormTimeline = memo(function StormTimeline({ hidden, stow, view, onSelect }: StormTimelineProps) {
-  const { copy, step, floodRev, clock } = useView();
+export const StormTimeline = memo(function StormTimeline({ hidden, stow, view, header, onSelect }: StormTimelineProps) {
+  const { copy, step, clock, nameOf } = useView();
   const trackRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const [compact, setCompact] = useState(false);
@@ -56,16 +59,19 @@ export const StormTimeline = memo(function StormTimeline({ hidden, stow, view, o
     setDragRatio(null);
   };
 
-  // Peak predicted flood depth across Phnom Penh at each 15-minute step
-  const stepDepths = useMemo(
-    () => FORECAST_STEPS.map((s) => spots.reduce((mx, sp) => Math.max(mx, sp.d[s] ?? 0), 0)),
-    [floodRev],
-  );
+  // The same water the home screen talks about, at each 15-minute step
+  const stepDepths = useMemo(() => FORECAST_STEPS.map((s) => header[s]?.cm ?? 0), [header]);
 
   const currentDepth = stepDepths[step] ?? 0;
   const level = levelOf(currentDepth);
   const timeLabel = step === 0 ? copy.now : clock(step * 15);
-  const floodLabel = `${currentDepth} cm, ${level === 'safe' ? copy.plovChrok : copy[level]}`;
+  const currentSpot = header[step]?.spot ?? null;
+  const floodLabel =
+    currentDepth <= 0
+      ? copy.noWater
+      : currentSpot !== null && spots[currentSpot]
+        ? copy.waterAtShort(currentDepth, nameOf(spots[currentSpot]))
+        : `${currentDepth} cm`;
 
   /* The pill says what happens from now: water already here, the first step that reaches 10 cm, or a dry hour. */
   const nowDepth = stepDepths[0] ?? 0;

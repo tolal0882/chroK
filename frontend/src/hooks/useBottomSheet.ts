@@ -112,6 +112,15 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     return h >= 140 ? h : null;
   }, []);
 
+  /** Home: the sheet opens small, just tall enough for the answer and its main button. */
+  const measureHomeHeaderHeight = useCallback((): number | null => {
+    const sheetEl = document.getElementById('sheet');
+    const goEl = document.querySelector('#pane .home-go') as HTMLElement | null;
+    if (!sheetEl || !goEl) return null;
+    const h = Math.ceil(goEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
+    return h >= 120 ? h : null;
+  }, []);
+
   const computeBelowTop = useCallback((total: number): number => {
     const topEl = document.getElementById('top');
     const topBottom = topEl ? topEl.getBoundingClientRect().bottom : 80;
@@ -137,10 +146,9 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       const short = height < 520 && !wide;
       const cap = maxAllowedHeight(true);
       if (targetView === 'explore') {
-        const low = short ? 84 : 92;
-        const mid = Math.min(cap, short ? 110 : Math.round(height * 0.44));
-        const high = Math.max(mid, cap);
-        return [low, mid, high];
+        /* Small: the answer and its button. Swiped up: the list of streets or saved places. */
+        const low = Math.min(cap, measureHomeHeaderHeight() ?? (short ? 180 : 210));
+        return [low, Math.max(low, cap)];
       }
       if (targetView === 'dir') {
         const low = Math.min(cap, Math.round(height * 0.36));
@@ -151,7 +159,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       const low = Math.min(cap, placeLow);
       return [low, Math.max(low, cap)];
     },
-    [appRef, wide, maxAllowedHeight, measurePlaceHeaderHeight],
+    [appRef, wide, maxAllowedHeight, measurePlaceHeaderHeight, measureHomeHeaderHeight],
   );
 
   const setHeight = useCallback(

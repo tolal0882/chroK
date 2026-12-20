@@ -26,6 +26,12 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   noWaterRoute:'No water on the way',waterAt:(cm: number,place: string)=>`${cm} cm of water at ${place}`,waterOnWay:(cm: number)=>`${cm} cm of water on the way`,
   routeMeta:(distance: string,time: string)=>`${distance}, arrive ${time}`,startDry:'Start Plov Chrok',startLeastWater:'Start least water route',startShortest:'Start shortest route',startOther:'Start other route',from:'From',to:'To',
   noWaterNav:'No water on this route',aheadOver:(cm: number,part: string)=>`${cm} cm ahead, over your ${part}`,aheadUnder:(cm: number,part: string)=>`${cm} cm ahead, under your ${part}`,end:'End',
-  notLoggedIn:'Not logged in',theme:'Theme'};
+  notLoggedIn:'Not logged in',theme:'Theme',
+  homeDry:'Dry for the next hour',homeDrySub:'No water on your way home.',homeComing:(time: string)=>`Water by ${time}`,homeNow:(cm: number)=>`Water now, ${cm} cm`,
+  placeOnWay:(place: string)=>`${place}, on your way home.`,placeAway:(place: string,dist: string)=>`${place}, ${dist} from you.`,leaveBy:(time: string)=>`Leave by ${time} to stay dry.`,dryRouteTakes:(min: number)=>`Plov Chrok takes ${min} min.`,
+  goHome:'Go home',goHomeNow:'Go home now',takeDry:'Take Plov Chrok',seeRoutesHome:'See routes home',
+  demoUpdated:(time: string)=>`Demo forecast, updated ${time}`,floodingSoon:'Flooding soon',floodedNow:'Flooded now',onWayHome:'On your way home',fromYou:(dist: string)=>`${dist} from you`,byTime:(time: string)=>`by ${time}`,nowShort:'now',
+  noWater:'No water',waterAtShort:(cm: number,place: string)=>`${cm} cm at ${place}`,
+  yourPlaces:'Your places',placeHome:'Home',placeWork:'Work',addHome:'Add home',addWork:'Add work',chooseHome:'Choose your home',chooseWork:'Choose your work',homeSaved:'Home saved',workSaved:'Work saved',am:'am',pm:'pm'};
 
 export type Copy = typeof en;
