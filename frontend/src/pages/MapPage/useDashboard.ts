@@ -1153,7 +1153,7 @@ export function useDashboard() {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
           });
-          map()?.home();
+          /* The camera stays where it is: closing a pin's card must not fly to the city centre. */
         });
       },
 
