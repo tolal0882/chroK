@@ -389,8 +389,12 @@ async def social(request: Request, response: Response, payload: Social):
                 if not uid or (owner and owner != uid):
                     return fail("link_denied")
             elif owner:
+                if payload.consent == POLICY:
+                    return fail("already_exists")
                 uid = owner
             else:
+                if payload.provider == "google" and await find_user(conn, "email", email):
+                    return fail("already_exists" if payload.consent == POLICY else "link_required")
                 if payload.consent != POLICY:
                     return fail("consent_required")
                 username = "rider_" + secrets.token_hex(6)

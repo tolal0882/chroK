@@ -1,6 +1,8 @@
 import { providers } from '../../services/adapters/apiAuth';
 import { Legal, ProviderDialog, TelegramBotDialog, type Provider } from './components/Accounts';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { authService } from '../../services/authService';
+import type { Session } from '../../services/session';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
 import { authCopyFor } from './authCopy';
@@ -48,10 +50,51 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const t = authCopyFor(lang);
   const theme = useTheme();
   const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(null);
+  const [authenticated, setAuthenticated] = useState<Session | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const openRegister = () => {
     setSocial(null);
     window.location.hash = '#register';
   };
+  const openSignIn = () => {
+    setSocial(null);
+    window.location.hash = '#login';
+  };
+  const showSuccess = useCallback((session: Session) => {
+    setSocial(null);
+    setAuthenticated(session);
+    window.location.hash = '#login';
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    let hold: number | undefined;
+    let transition: number | undefined;
+    const clearTimers = () => {
+      window.clearTimeout(hold);
+      window.clearTimeout(transition);
+    };
+    const update = () => {
+      clearTimers();
+      setLeaving(false);
+      if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      hold = window.setTimeout(() => {
+        setLeaving(true);
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        transition = window.setTimeout(() => authService.startSession(authenticated), reducedMotion ? 0 : 240);
+      }, 900);
+    };
+    update();
+    window.addEventListener('focus', update);
+    window.addEventListener('blur', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearTimers();
+      window.removeEventListener('focus', update);
+      window.removeEventListener('blur', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [authenticated]);
   const [sms, setSms] = useState(false);
   useEffect(() => {
     void providers().then(config => setSms(Boolean(config.sms))).catch(() => setSms(false));
@@ -168,7 +211,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   }, [screen, theme.isDark, lang]);
 
   useEffect(() => {
-    if (!onClose || legal || social) return;
+    if (!onClose || legal || social || authenticated) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -177,7 +220,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, legal, social]);
+  }, [onClose, legal, social, authenticated]);
 
   const begin = ({ email, phone }: { email: string; phone: string }, id: string, recovery: boolean) => {
     setRecoveryFlow(recovery);
@@ -231,12 +274,12 @@ export function LoginPage({ onClose }: LoginPageProps) {
   );
 
   return (
-    <div className="login-page" data-theme={theme.theme} lang={lang}>
+    <div className="login-page" data-theme={theme.theme} data-leaving={leaving || undefined} lang={lang}>
       <style>{mobileCss}</style>
       <LoginArt theme={theme.theme} />
 
       <div className="m-top-controls">
-        {onClose && (
+        {onClose && !authenticated && (
           <button
             type="button"
             className="m-back-btn"
@@ -267,6 +310,8 @@ export function LoginPage({ onClose }: LoginPageProps) {
           <MobileLogin
             active={screen === 'login'}
             t={t}
+            authenticated={Boolean(authenticated)}
+            onAuthenticated={showSuccess}
             onGoogle={() => setSocial({ provider: 'google', mode: 'login' })}
             onTelegram={() => setSocial({ provider: 'telegram', mode: 'login' })}
           />
@@ -302,7 +347,8 @@ export function LoginPage({ onClose }: LoginPageProps) {
 
       {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
       {social?.provider === 'telegram' ? (
-        <TelegramBotDialog lang={lang} mode={social.mode} close={() => setSocial(null)} onRegister={openRegister} />
+        <TelegramBotDialog lang={lang} mode={social.mode} close={() => setSocial(null)}
+          onRegister={openRegister} onSignIn={openSignIn} onAuthenticated={showSuccess} />
       ) : social && (
         <ProviderDialog
           provider={social.provider}
@@ -310,6 +356,8 @@ export function LoginPage({ onClose }: LoginPageProps) {
           lang={lang}
           close={() => setSocial(null)}
           onRegister={openRegister}
+          onSignIn={openSignIn}
+          onAuthenticated={showSuccess}
         />
       )}
     </div>

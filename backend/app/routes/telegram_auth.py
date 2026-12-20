@@ -53,6 +53,7 @@ async def start(request: Request, response: Response, payload: Start):
         response.set_cookie(COOKIE, verifier, max_age=TTL, secure=True, httponly=True, samesite="lax")
     return {"ok": True, "telegram": {
         "url": f"https://t.me/{bot}?start=chrok_{public_id}",
+        "app_url": f"tg://resolve?domain={bot}&start=chrok_{public_id}",
         "verifier": verifier, "code": code, "expires_in": TTL,
     }}
 
@@ -99,6 +100,16 @@ def button(text, **action):
     return {"text": text, **action}
 
 
+def signin_buttons(lang, public_id):
+    label = "ចូលគណនី" if lang == "km" else "Sign in"
+    return [[button(label, callback_data=f"chrok:login:{public_id}")]]
+
+
+def already_registered(lang):
+    return ("គណនី Telegram នេះបានចុះឈ្មោះរួចហើយ។ សូមចូលគណនី។" if lang == "km"
+            else "This Telegram account is already registered with Chrok. Choose Sign in.")
+
+
 async def send_message(token, chat_id, text, rows=()):
     markup = {"reply_markup": {"inline_keyboard": rows}} if rows else {}
     if not await bot_call(token, "sendMessage", chat_id=chat_id, text=text, **markup):
@@ -127,7 +138,8 @@ async def prompt(st, token, sender, public_id):
     text = (f"លេខកូដ Chrok៖ {row['code']}។ បន្ត ប្រសិនបើលេខកូដត្រូវគ្នានឹងលេខនៅលើគេហទំព័រ Chrok។"
             if km else f"Chrok code: {row['code']}. Continue only if it matches the code on your Chrok page.")
     if registered:
-        rows = [[button("ចូលគណនី" if km else "Sign in", callback_data=f"chrok:login:{public_id}")]]
+        text += "\n\n" + already_registered(row["lang"])
+        rows = signin_buttons(row["lang"], public_id)
     else:
         text += ("\n\nសូមអានលក្ខខណ្ឌ និងគោលការណ៍ឯកជនភាពមុនបង្កើតគណនី។" if km
                  else "\n\nRead the Terms and Privacy Policy before creating a Chrok account.")
@@ -152,6 +164,8 @@ async def approve(st, sender, public_id, action):
             # Serialize concurrent registrations for this Telegram account.
             await conn.execute("SELECT pg_advisory_xact_lock($1::bigint)", telegram_id)
             uid = await telegram_owner(conn, telegram_id)
+            if uid is not None and action == "register":
+                return row["lang"], True
             if uid is None:
                 if action != "register":
                     return None
@@ -160,7 +174,7 @@ async def approve(st, sender, public_id, action):
                 uid = await create_user(conn, name, username, f"{telegram_id}@telegram.chrok.local", "", "")
                 await conn.execute("INSERT INTO auth_identities VALUES('telegram',$1,$2)", str(telegram_id), uid)
             await conn.execute("UPDATE telegram_signins SET user_id=$2 WHERE id=$1", public_id, uid)
-        return row["lang"]
+        return row["lang"], False
 
 
 def private_sender(message, sender):
@@ -190,16 +204,18 @@ async def webhook(request: Request):
     sender = callback.get("from", {})
     match = re.fullmatch(rf"chrok:(login|register):({ID_PATTERN})", callback.get("data", ""))
     if match and private_sender(callback.get("message", {}), sender):
-        lang = await approve(st, sender, match[2], match[1])
+        result = await approve(st, sender, match[2], match[1])
         await bot_call(token, "answerCallbackQuery", callback_query_id=callback["id"])
-        if lang is None:
+        if result is None:
             await send_message(token, sender["id"], "Open Chrok again to start a new Telegram sign-in.")
         else:
-            km = lang == "km"
+            lang, duplicate = result
+            if duplicate:
+                await send_message(token, sender["id"], already_registered(lang), signin_buttons(lang, match[2]))
+                return {"ok": True}
             await send_message(
                 token, sender["id"],
-                "រួចរាល់។ ត្រឡប់ទៅ Chrok ក្នុងកម្មវិធីរុករកដែលអ្នកបានចាប់ផ្ដើម។" if km
-                else "Confirmed. Return to Chrok in the browser where you started.",
-                [[button("ត្រឡប់ទៅ Chrok" if km else "Back to Chrok", url=f"{SITE}/?telegram=return")]],
+                "បានជោគជ័យ។ សូមត្រឡប់ទៅផ្ទាំង Chrok ដើម ដើម្បីបើកផែនទី។" if lang == "km"
+                else "Success! Switch back to the original Chrok tab. It will open the map.",
             )
     return {"ok": True}

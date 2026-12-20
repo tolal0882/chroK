@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { authService } from '../../../services/authService';
+import type { Session } from '../../../services/session';
 import type { AuthCopy } from '../authCopy';
 import { SocialAuthRow } from '../components/SocialAuthRow';
 import { useDelayedSubmit } from '../useForm';
@@ -71,11 +72,13 @@ interface MobileLoginProps {
   active?: boolean;
   onGoogle?: () => void;
   onTelegram?: () => void;
+  authenticated: boolean;
+  onAuthenticated: (session: Session) => void;
   t: AuthCopy;
 }
 
 /** Sign-in screen section mounted inside the persistent auth card shell. */
-export function MobileLogin({ active = true, onGoogle, onTelegram, t }: MobileLoginProps) {
+export function MobileLogin({ active = true, onGoogle, onTelegram, t, authenticated, onAuthenticated }: MobileLoginProps) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -85,6 +88,7 @@ export function MobileLogin({ active = true, onGoogle, onTelegram, t }: MobileLo
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (authenticated) return;
     const value = identifier.trim();
     const method = emailOK(value) ? 'email' : phoneOK(value) ? 'phone' : null;
     const next = {
@@ -98,9 +102,7 @@ export function MobileLogin({ active = true, onGoogle, onTelegram, t }: MobileLo
     run(async () => {
       const result = await authService.signIn(credentials);
       if (result.ok && result.session) {
-        setStatus(t.loginSuccess);
-        const { session } = result;
-        setTimeout(() => authService.startSession(session), 450);
+        onAuthenticated(result.session);
       } else {
         setStatus(t.loginFailed);
       }
@@ -168,17 +170,17 @@ export function MobileLogin({ active = true, onGoogle, onTelegram, t }: MobileLo
               </span>
               {errors.password && <span className="m-err">{errors.password}</span>}
             </div>
-            <button className="m-primary" type="submit" disabled={loading}>
-              {loading ? t.loggingIn : t.loginTitle}
+            <button className="m-primary" type="submit" disabled={loading || authenticated} data-success={authenticated || undefined}>
+              {authenticated ? t.signedInButton : loading ? t.loggingIn : t.loginTitle}
             </button>
-            {status && (
+            {(authenticated || status) && (
               <p className="m-status" role="status">
-                {status}
+                {authenticated ? t.loginSuccess : status}
               </p>
             )}
             <SocialAuthRow
-              onGoogle={onGoogle}
-              onTelegram={onTelegram}
+              onGoogle={authenticated ? undefined : onGoogle}
+              onTelegram={authenticated ? undefined : onTelegram}
               label={t.orContinueWith}
               googleLabel={t.google}
               telegramLabel={t.telegram}

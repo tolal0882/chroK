@@ -581,6 +581,23 @@ body:has(.login-page[data-theme="dark"]) {
   cursor: default;
 }
 
+.m-login .m-primary[data-success="true"] {
+  border: 1px solid var(--status-ok-line);
+  background: var(--status-ok-bg);
+  color: var(--status-ok-ink);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-page[data-leaving="true"] :is(.m-login, .m-top-controls) {
+    animation: login-exit 240ms ease-in both;
+  }
+}
+
+@keyframes login-exit {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
 .m-guest {
   margin-top: -6px;
   background: var(--quiet);

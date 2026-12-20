@@ -43,6 +43,7 @@ export function App() {
     return () => clearInterval(timer);
   }, [session]);
   const [authOpen, setAuthOpen] = useState(false);
+  const [enteringMap, setEnteringMap] = useState(false);
 
   useEffect(() => {
     if (entry.get('telegram') !== 'return') return;
@@ -66,7 +67,10 @@ export function App() {
   }, [entry]);
 
   useEffect(() => {
-    if (session && authOpen) setAuthOpen(false);
+    if (session && authOpen) {
+      setEnteringMap(true);
+      setAuthOpen(false);
+    }
   }, [session, authOpen]);
 
   useEffect(() => {
@@ -83,7 +87,7 @@ export function App() {
   }
   return (
     <Suspense fallback={<AppFallback label="Loading Chrok" />}>
-      <MapPage session={session} onOpenLogin={() => setAuthOpen(true)} />
+      <MapPage session={session} enteringFromLogin={enteringMap} onOpenLogin={() => setAuthOpen(true)} />
       {(legalDocument === 'terms' || legalDocument === 'privacy') && (
         <PublishedLegal
           kind={legalDocument}
