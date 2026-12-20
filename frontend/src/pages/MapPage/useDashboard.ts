@@ -67,6 +67,8 @@ export function useDashboard() {
   gpsStatusRef.current = gpsStatus;
   const hasLiveGpsRef = useRef(false);
   const hasAutoCenteredRef = useRef(false);
+  /* Set once you pan the map or open a place: a late first GPS fix must not pull the camera away from it. */
+  const userMovedMapRef = useRef(false);
   const compassActiveRef = useRef(false);
   const detachCompassRef = useRef<(() => void) | null>(null);
   const lastRerouteTsRef = useRef(0);
@@ -137,6 +139,7 @@ export function useDashboard() {
         openPlace: (ref) => commandsRef.current.openPlace(ref),
         selectRoute: (kind) => commandsRef.current.selectRoute(kind),
         userPanned: () => {
+          userMovedMapRef.current = true;
           setLocateMode('idle');
           if (stateRef.current.view === 'nav' && stateRef.current.follow) {
             dispatch({ type: 'setFollow', follow: false });
@@ -353,7 +356,7 @@ export function useDashboard() {
           lastCoursePt = [lat, lng];
         }
         map()?.draw();
-        if (firstFix && (forceCenter || (flyOnFix && !hasAutoCenteredRef.current))) {
+        if (firstFix && (forceCenter || (flyOnFix && !hasAutoCenteredRef.current && !userMovedMapRef.current))) {
           hasAutoCenteredRef.current = true;
           map()?.flyTo([lat, lng], 0.85);
         }
@@ -964,6 +967,7 @@ export function useDashboard() {
         setRouteLoading(false);
         setStartingNav(false);
         const rec = resolveRecord(ref);
+        userMovedMapRef.current = true;
         trackUserAction('open_place', { kind: ref.kind, name: rec.n }, rec.p);
         dispatch({ type: 'openPlace', ref, wide: viewport.isWide() });
         afterCommit(() => {
@@ -976,6 +980,7 @@ export function useDashboard() {
 
       focusLocation(latLng: LatLng) {
         trackUserAction('focus_flood_zone', {}, latLng);
+        userMovedMapRef.current = true;
         if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
         map()?.flyTo(latLng, 0.8);
       },
@@ -1148,7 +1153,7 @@ export function useDashboard() {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
           });
-          map()?.home();
+          /* The camera stays where it is: closing a pin's card must not fly to the city centre. */
         });
       },
 
