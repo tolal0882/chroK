@@ -8,14 +8,14 @@ import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { STORM_TINT } from '../../lib/floodRisk';
 import type { Session } from '../../services/session';
 import { DirectionsPanel } from './components/DirectionsPanel';
-import { HomePanel } from './components/HomePanel';
+import { ForecastPanel } from './components/ForecastPanel';
+import { LeavePanel } from './components/LeavePanel';
 import { TooDeepDialog } from './components/TooDeepDialog';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
 import { SearchResults } from './components/SearchResults';
 import { Sheet } from './components/Sheet';
-import { StormTimeline } from './components/StormTimeline';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { useDashboard } from './useDashboard';
@@ -139,11 +139,16 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             purpose={state.searchPurpose}
             onOpen={
               state.searchPurpose === 'destination'
-                ? commands.openDirections
+                ? state.searchReturn === 'dir'
+                  ? commands.openDirections
+                  : commands.openLeave
                 : state.searchPurpose === 'home' || state.searchPurpose === 'work'
                   ? commands.saveSearchedPlace
                   : commands.openPlace
             }
+            saved={dash.home.saved}
+            onOpenSaved={commands.openSaved}
+            onAddSaved={commands.addSaved}
           />
 
           <MapControls
@@ -159,14 +164,6 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             onLocate={commands.locate}
           />
 
-          <StormTimeline
-            hidden={searching || navigating || view === 'dir'}
-            stow={sheet.stowStorm}
-            view={view}
-            header={dash.home.answer.header}
-            onSelect={commands.selectStormStep}
-          />
-
           <Sheet
             hidden={searching || navigating}
             dragging={sheet.dragging}
@@ -176,16 +173,25 @@ export function MapPage({ session, onOpenLogin }: MapPageProps) {
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <HomePanel
-                summary={dash.home.answer}
-                saved={dash.home.saved}
+              <ForecastPanel
+                header={dash.home.answer.header}
+                homeRouteDry={dash.forecast.homeRouteDry}
                 updatedAt={dash.home.updatedAt}
+                big={dash.forecast.big}
                 wide={viewport.wide}
-                onMain={commands.homeMain}
+                busy={state.showLay || dash.accountOpen}
+                onToggleBig={commands.toggleForecastBig}
+                onSelectStep={commands.selectPanelStep}
+                onPreload={commands.preloadStep}
                 onWhereTo={commands.openDestinationSearch}
-                onOpenSpot={(i) => commands.openPlace({ kind: 's', i })}
-                onOpenSaved={commands.openSaved}
-                onAddSaved={commands.addSaved}
+              />
+            )}
+            {view === 'leave' && state.cur && (
+              <LeavePanel
+                options={dash.leave.options}
+                updatedAt={dash.home.updatedAt}
+                onPick={commands.selectPanelStep}
+                onView={commands.viewLeaveRoute}
               />
             )}
             {view === 'place' && state.cur && (

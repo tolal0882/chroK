@@ -141,3 +141,24 @@
 }
 @media (prefers-reduced-motion:reduce){.sheet,.fab-r,.attr,.storm,#stormTint,.toast{transition:none}}
 @media (min-width:768px) and (min-height:600px){.profile-menu{left:calc(100% + 12px);right:auto;top:0;width:min(290px,calc(100vw - var(--drawerW) - 96px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+/* Forecast panel: on short phones and in landscape the main button stays in reach at the bottom of the panel. */
+/* Phones: the forecast panel keeps the design's look but drops spare space, so more map shows.
+   Tap targets stay 44px; only the gaps between rows shrink. */
+@media (max-width:767px) and (orientation:portrait){
+  .app[data-view="explore"] .handle,.app[data-view="leave"] .handle{min-height:22px;padding:8px 0 4px}
+  .ff-head{min-height:36px}
+  .ff .ff-more{margin:-4px 0}
+  .ff-chart{margin-top:4px}
+  .ff-play{margin-top:4px}
+  .ff .ff-playbtn,.ff .ff-back{min-height:44px}
+  .ff-advice{margin-top:4px}
+  .ff-src{margin-bottom:10px}
+}
+@media (max-width:767px) and (max-height:700px) and (orientation:portrait){
+  .ff-chart{--max:22px}
+  .ff .go.ff-go{min-height:48px}
+}
+@media (max-height:599px) and (orientation:landscape){
+  .ff .go.ff-go{position:sticky;bottom:0;z-index:2;box-shadow:0 -16px 12px -4px var(--ui-panel)}
+  .ff.big .ff-chart{--max:56px}
+}

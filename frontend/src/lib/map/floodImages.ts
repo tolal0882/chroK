@@ -66,6 +66,32 @@ export function ensureFloodImageLayers(map: MapLibreMap, theme: ThemeName, befor
   }
 }
 
+const preloaded = new Map<string, Promise<void>>();
+
+/**
+ * Loads the water images for a step before it is shown, so Play does not blink.
+ * Resolves when every image for that step is decoded (or failed). Only the loading order changes.
+ */
+export function preloadFloodImages(map: MapLibreMap, spots: FloodSpot[], step: number): Promise<void> {
+  const state = stateByMap.get(map);
+  if (!state) return Promise.resolve();
+  const jobs = IMAGE_SETS.filter((set) => {
+    const spot = spots.find((s) => s.n === set.spotName);
+    return Boolean(spot && (spot.d[step] ?? 0) > 0);
+  }).map((set) => {
+    const url = imageUrl(set, state.theme, step);
+    let job = preloaded.get(url);
+    if (!job) {
+      const img = new Image();
+      img.src = url;
+      job = img.decode().catch(() => undefined);
+      preloaded.set(url, job);
+    }
+    return job;
+  });
+  return Promise.all(jobs).then(() => undefined);
+}
+
 /** Shows each hotspot's image for the current step, or hides it when the spot is dry or flood is off. */
 export function updateFloodImages(map: MapLibreMap, show: boolean, spots: FloodSpot[], step: number): void {
   const state = stateByMap.get(map);

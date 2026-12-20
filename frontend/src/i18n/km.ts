@@ -41,4 +41,11 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   tgTagline:'មើលផ្លូវលិចទឹក មុនពេលចេញដំណើរ។',tgTitle:'ទទួលដំណឹងទឹកលិច',tgBody:'យើងផ្ញើសារតាម Telegram មុនពេលផ្លូវរបស់អ្នកលិចទឹក។',tgContinue:'បន្តជាមួយ Telegram',tgGuest:'បន្តជាភ្ញៀវ',tgNotReady:'ការជូនដំណឹងតាម Telegram មិនទាន់រួចរាល់នៅឡើយទេ។',
   backToMap:'ត្រឡប់ទៅផែនទី',placesTitle:'តើឱ្យយើងតាមដានកន្លែងណា?',placeChange:'ប្តូរ',placeAdd:'បន្ថែម',msgLike:'អ្នកនឹងទទួលសារបែបនេះ',
   msgExample:(time: string,place: string,leave: string)=>`ទឹកនឹងឡើងនៅម៉ោង ${time} នៅ${place} តាមផ្លូវទៅផ្ទះ។ ចេញមុនម៉ោង ${leave}។`,turnOnAlerts:'បើកដំណឹង',
-  tgFinishTitle:'បញ្ចប់នៅក្នុង Telegram',tgFinishBody:'ចុច Start នៅក្នុងការជជែកជាមួយ Chrok។ ការជូនដំណឹងចាប់ផ្តើមតែបន្ទាប់ពីនោះ។',tgOpenAgain:'បើក Telegram ម្តងទៀត',searchPlace:'ស្វែងរកទីកន្លែង'};
+  tgFinishTitle:'បញ្ចប់នៅក្នុង Telegram',tgFinishBody:'ចុច Start នៅក្នុងការជជែកជាមួយ Chrok។ ការជូនដំណឹងចាប់ផ្តើមតែបន្ទាប់ពីនោះ។',tgOpenAgain:'បើក Telegram ម្តងទៀត',searchPlace:'ស្វែងរកទីកន្លែង',
+  fcMore:'មួយម៉ោងខាងមុខ',fcLess:'បង្ហាញតិច',fcUp:'កំពុងឡើង',fcDown:'កំពុងស្រក',fcSame:'នៅដដែល',fcPlay:'ចាក់ការព្យាករណ៍',fcPause:'ផ្អាក',
+  fcNowAt:(time: string)=>`ឥឡូវ ${time}`,fcAt:(time: string)=>`ព្យាករណ៍ម៉ោង ${time}`,fcBackNow:'ត្រឡប់មកឥឡូវ',fcNearNow:'ផ្លូវជិតៗឥឡូវ',fcNear:(time: string)=>`ផ្លូវជិតៗ នៅម៉ោង ${time}`,
+  fcDeep:(part: string)=>`ជ្រៅល្មមដល់${part}របស់អ្នក។`,fcDeeper:'ចេញឥឡូវ មុនពេលទឹកឡើងជ្រៅជាងនេះ។',fcDry:'ទៅតាមផ្លូវជ្រក ដើម្បីកុំឱ្យជួបទឹក។',fcAvoid:'ទឹកនៅតែឡើង។ សូមចៀសវាងកន្លែងនេះ។',fcSoon:'ចេញមុនពេលទឹកឡើង។',fcNone:'គ្មានទឹកក្នុងមួយម៉ោងខាងមុខ។',
+  savedPlaces:'កន្លែងដែលបានរក្សាទុក',
+  lvTitle:'ពេលណាត្រូវចេញ',lvSub:'ប្រៀបធៀបម៉ោងចេញ។',lvNone:(time: string)=>`គ្មានទឹកតាមផ្លូវ មកដល់ម៉ោង ${time}`,lvPlov:(time: string)=>`ផ្លូវជ្រក មកដល់ម៉ោង ${time}`,
+  lvWet:(cm: number,time: string)=>`ទឹកតិចបំផុត ${cm} cm មកដល់ម៉ោង ${time}`,lvWetAt:(cm: number,place: string,time: string)=>`ទឹកតិចបំផុត ${cm} cm នៅ${place} មកដល់ម៉ោង ${time}`,
+  lvFail:'មិនអាចផ្ទុកផ្លូវនេះបានទេ។ មិនដឹងថាមានទឹកឬអត់។',lvView:(time: string)=>`មើលផ្លូវម៉ោង ${time}`};

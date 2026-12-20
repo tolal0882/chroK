@@ -60,7 +60,8 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
   const locale = useLocale();
   const { copy } = locale;
   const searching = view === 'search';
-  const place = view === 'place' && cur;
+  /* Place and "When to leave" show the place's name with a back button. */
+  const place = (view === 'place' || view === 'leave') && cur;
   const [provider, setProvider] = useState<'google' | 'telegram' | null>(null);
   const logoutRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);

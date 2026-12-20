@@ -94,7 +94,8 @@ export function createScene(env: SceneEnv) {
     const colors = { safe, watch, avoid };
 
     const showFlood = state.lay.flood && !(view === 'explore' && cat >= 0 && cat !== 3);
-    const routesOn = Boolean(route && (view === 'dir' || view === 'nav'));
+    /* "When to leave" draws its picked route once the real one has loaded. */
+    const routesOn = Boolean(route && (view === 'dir' || view === 'nav' || (view === 'leave' && !route.placeholder)));
 
     if (env.isReady()) {
       radar.setVisible(map, state.lay.radar && view !== 'nav' && view !== 'place', step);
@@ -109,7 +110,7 @@ export function createScene(env: SceneEnv) {
 
     if (showFlood && view !== 'nav' && view !== 'dir') {
       spots.forEach((spot, index) => {
-        const depth = spot.d[step];
+        const depth = spot.d[step] ?? 0;
         if (!(depth > 0)) return; // no "0 cm" labels on a dry map
         const color = colors[levelOf(depth)];
         const selected = cur && cur.kind === 's' && cur.i === index;
