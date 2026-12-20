@@ -318,6 +318,11 @@
 .home-row .t{font:600 16px/1.4 var(--f-b)}
 .home-row .m{font:400 14px/1.4 var(--f-b)}
 :root[lang="km"] .home-row .t,:root[lang="km"] .home-row .m{line-height:1.55}
+/* Flooding list: the icon, the depth and the line under the name share a water blue by depth. The time stays grey. */
+.home-flood[data-depth="low"]{--water:#2878BA}.home-flood[data-depth="mid"]{--water:#1B5FA8}.home-flood[data-depth="deep"]{--water:#0D3B78}
+:root[data-theme="dark"] .home-flood[data-depth="low"]{--water:#4F9FE8}:root[data-theme="dark"] .home-flood[data-depth="mid"]{--water:#7CC0F2}:root[data-theme="dark"] .home-flood[data-depth="deep"]{--water:#A9DCFA}
+.home-flood .ic{color:var(--water)}.home-flood .ic svg.i{width:24px;height:24px}
+.home-flood .home-depth,.home-flood .home-row-l .m{color:var(--water)}
 @media (min-width:768px) and (min-height:600px){
   /* Desktop keeps "Where to?" in the side panel, so the top bar shows only the logo and menu. */
   .srch-box:not(.open) .search-fab{display:none}

@@ -1,11 +1,10 @@
 import { memo } from 'react';
 import { Icon } from '../../../components/Icon';
+import type { IconName } from '../../../components/icons';
 import { timeText } from '../../../i18n';
-import { levelOf } from '../../../lib/floodRisk';
 import type { HomeSummary } from '../../../lib/homeForecast';
 import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
 import { spots } from '../../../services/floodData';
-import { UI_LEVEL_COLOR } from '../uiLevel';
 import { useView } from '../ViewContext';
 
 interface HomePanelProps {
@@ -22,6 +21,19 @@ interface HomePanelProps {
 }
 
 const SAVED_KINDS: SavedKind[] = ['home', 'work'];
+
+/** Each flood place has its own icon; any other place gets the water drop. */
+const PLACE_ICON: Record<string, IconName> = {
+  'Phsar Depo': 'placeDepo',
+  'Tuol Tompoung': 'placeTuolTompoung',
+  'Mao Tse Toung × 155': 'placeJunction',
+  'Olympic Stadium St.': 'placeStadium',
+  'St. 63 × Sihanouk': 'placeTraffic',
+  'St. 182 (Depo market)': 'placeStreet',
+};
+
+/** Water blue by depth: under 10 cm, from 10 cm, from 25 cm. The colors live in dashboard.css. */
+const depthBand = (cm: number) => (cm >= 25 ? 'deep' : cm >= 10 ? 'mid' : 'low');
 
 /**
  * The home screen answers "Can I go now, and which way?" in one of three versions:
@@ -79,13 +91,16 @@ export const HomePanel = memo(function HomePanel({ summary, saved, updatedAt, wi
           <h2 className="home-sec">{listTitle}</h2>
           <div className="list">
             {summary.rows.map((row) => (
-              <button key={row.spot} type="button" className="row home-row" onClick={() => onOpenSpot(row.spot)}>
+              <button key={row.spot} type="button" className="row home-row home-flood" data-depth={depthBand(row.cm)} onClick={() => onOpenSpot(row.spot)}>
+                <span className="ic" aria-hidden="true">
+                  <Icon name={PLACE_ICON[spots[row.spot].n] ?? 'drop'} />
+                </span>
                 <span className="home-row-l">
                   <span className="t">{view.nameOf(spots[row.spot])}</span>
                   <span className="m">{row.onWay ? copy.onWayHome : copy.fromYou(view.formatMeters(row.distM))}</span>
                 </span>
                 <span className="home-row-r">
-                  <span className="t" style={{ color: UI_LEVEL_COLOR[levelOf(row.cm)] }}>{row.cm} cm</span>
+                  <span className="t home-depth">{row.cm} cm</span>
                   <span className="m">{when}</span>
                 </span>
               </button>
