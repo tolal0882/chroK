@@ -34,6 +34,8 @@ const en = {
   hintMatch: 'Passwords match.',
   errTerms: 'Accept the Terms and Privacy Policy to continue.',
   socialAccountMissing: 'No Chrok account is linked to this sign-in. Choose Create Account to continue with this provider.',
+  socialAccountExists: 'This account is already registered with Chrok. Sign in using your existing account.',
+  socialLinkRequired: 'This Gmail address already has a Chrok account. Sign in the way you originally registered, then link Google in Settings.',
   errOtpDigits: 'Please enter all six digits.',
 
   /* Password strength */
@@ -60,6 +62,7 @@ const en = {
   passwordPlaceholder: 'Your password',
   loggingIn: 'Logging in…',
   loginSuccess: 'Signed in. Opening Chrok…',
+  signedInButton: 'Sign-in successful',
   loginFailed: 'Sign-in failed. Check your details and try again.',
   newToChrok: 'New to CHROK?',
   createAccountLink: 'Create account',
@@ -213,6 +216,8 @@ const km: AuthCopy = {
   hintMatch: 'ពាក្យសម្ងាត់ត្រូវគ្នា។',
   errTerms: 'សូមយល់ព្រមលើលក្ខខណ្ឌ និងគោលការណ៍ឯកជនភាព។',
   socialAccountMissing: 'មិនមានគណនី Chrok ភ្ជាប់ជាមួយការចូលនេះទេ។ សូមជ្រើស បង្កើតគណនី ដើម្បីបន្តជាមួយសេវានេះ។',
+  socialAccountExists: 'គណនីនេះបានចុះឈ្មោះជាមួយ Chrok រួចហើយ។ សូមចូលដោយប្រើគណនីដែលមានស្រាប់។',
+  socialLinkRequired: 'អាសយដ្ឋាន Gmail នេះមានគណនី Chrok រួចហើយ។ សូមចូលតាមវិធីដែលអ្នកបានចុះឈ្មោះ រួចភ្ជាប់ Google ក្នុងការកំណត់។',
   errOtpDigits: 'សូមបញ្ចូលលេខកូដទាំង ៦ ខ្ទង់។',
 
   /* Password strength */
@@ -239,6 +244,7 @@ const km: AuthCopy = {
   passwordPlaceholder: 'ពាក្យសម្ងាត់របស់អ្នក',
   loggingIn: 'កំពុងចូល…',
   loginSuccess: 'បានចូលគណនី។ កំពុងបើក Chrok…',
+  signedInButton: 'ចូលគណនីដោយជោគជ័យ',
   loginFailed: 'ការចូលគណនីបរាជ័យ។ សូមពិនិត្យព័ត៌មានម្តងទៀត។',
   newToChrok: 'ថ្មីសម្រាប់ CHROK?',
   createAccountLink: 'បង្កើតគណនី',

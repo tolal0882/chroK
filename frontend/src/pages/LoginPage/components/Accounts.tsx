@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon';
 import { effectiveTheme, useTheme } from '../../../hooks/useTheme';
 import { authRequest, providers, version } from '../../../services/adapters/apiAuth';
-import { authService } from '../../../services/authService';
 import type { AuthResult } from '../../../services/authTypes';
+import type { Session } from '../../../services/session';
 import { authCopyFor, type AuthCopy } from '../authCopy';
 import type { Lang } from '../../../types';
 import { AccountAgreement } from './AccountAgreement';
@@ -108,11 +108,13 @@ export function PublishedLegal({ kind, lang, close }: { kind: 'terms' | 'privacy
   return <Legal title={kind === 'terms' ? t.termsName : t.privacyName} t={t} lang={lang} close={close} />;
 }
 
-export function TelegramBotDialog({ lang, mode, close, onRegister }: {
+export function TelegramBotDialog({ lang, mode, close, onRegister, onSignIn, onAuthenticated }: {
   lang: Lang;
   mode: 'login' | 'register';
   close: () => void;
   onRegister: () => void;
+  onSignIn: () => void;
+  onAuthenticated: (session: Session) => void;
 }) {
   const t = authCopyFor(lang);
   const [attempt, setAttempt] = useState<AuthResult['telegram']>();
@@ -122,7 +124,9 @@ export function TelegramBotDialog({ lang, mode, close, onRegister }: {
 
   useEffect(() => {
     let active = true;
+    let checking = false;
     let timer: number | undefined;
+    let checkOnReturn: (() => void) | undefined;
     async function start() {
       const result = await authRequest('telegram/start', { lang });
       if (!active) return;
@@ -134,34 +138,55 @@ export function TelegramBotDialog({ lang, mode, close, onRegister }: {
       const deadline = Date.now() + telegram.expires_in * 1000;
       setAttempt(telegram);
       async function check() {
-        if (!active) return;
+        if (!active || checking) return;
+        window.clearTimeout(timer);
         if (Date.now() >= deadline) {
           setExpired(true);
           return;
         }
+        checking = true;
         const finished = await authRequest('telegram/finish', { verifier: telegram.verifier });
         if (!active) return;
         if (finished.session) {
-          authService.startSession(finished.session);
+          onAuthenticated(finished.session);
         } else if (finished.code === 'telegram_expired') {
           const existing = await authRequest('session');
           if (!active) return;
-          if (existing.ok) authService.startSession({ mode: 'user', startedAt: new Date().toISOString() });
+          if (existing.ok) onAuthenticated({ mode: 'user', startedAt: new Date().toISOString() });
           else setExpired(true);
         } else {
+          checking = false;
           timer = window.setTimeout(check, 3500);
         }
       }
+      checkOnReturn = () => {
+        if (document.visibilityState === 'visible') void check();
+      };
+      window.addEventListener('focus', checkOnReturn);
+      document.addEventListener('visibilitychange', checkOnReturn);
       timer = window.setTimeout(check, 3500);
     }
     void start();
     return () => {
       active = false;
       window.clearTimeout(timer);
+      if (checkOnReturn) {
+        window.removeEventListener('focus', checkOnReturn);
+        document.removeEventListener('visibilitychange', checkOnReturn);
+      }
     };
-  }, [lang, retry]);
+  }, [lang, retry, onAuthenticated]);
 
-  if (fallback) return <ProviderDialog provider="telegram" mode={mode} lang={lang} close={close} onRegister={onRegister} />;
+  if (fallback) return (
+    <ProviderDialog provider="telegram" mode={mode} lang={lang} close={close}
+      onRegister={onRegister} onSignIn={onSignIn} onAuthenticated={onAuthenticated} />
+  );
+
+  // Older servers still return the equivalent t.me link during a rolling deploy.
+  const webLink = attempt ? new URL(attempt.url) : null;
+  const appLink = attempt?.app_url ?? (webLink
+    ? `tg://resolve?domain=${encodeURIComponent(webLink.pathname.slice(1))}&start=${encodeURIComponent(webLink.searchParams.get('start') ?? '')}`
+    : undefined);
 
   return <Modal
     title={t.telegramReadyTitle}
@@ -185,7 +210,7 @@ export function TelegramBotDialog({ lang, mode, close, onRegister }: {
           <span>{t.telegramBotCode}</span>
           <strong>{attempt.code}</strong>
         </div>
-        <a className="account-dialog-action" href={attempt.url} target="_blank" rel="noopener noreferrer">
+        <a className="account-dialog-action" href={appLink}>
           {t.openTelegram}
         </a>
         <p className="account-provider-status account-telegram-wait" role="status">{t.telegramBotWaiting}</p>
@@ -194,12 +219,14 @@ export function TelegramBotDialog({ lang, mode, close, onRegister }: {
   </Modal>;
 }
 
-export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
+export function ProviderDialog({ provider, mode, lang, close, onRegister, onSignIn, onAuthenticated }: {
   provider: Provider;
   mode: 'login' | 'register' | 'link';
   lang: Lang;
   close: () => void;
   onRegister?: () => void;
+  onSignIn?: () => void;
+  onAuthenticated?: (session: Session) => void;
 }) {
   const t = authCopyFor(lang);
   const km = lang === 'km';
@@ -207,7 +234,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
   const agreementId = useId();
   const [accepted, setAccepted] = useState(false);
   const [legal, setLegal] = useState('');
-  const [error, setError] = useState<'unavailable' | 'register' | 'failed' | null>(null);
+  const [error, setError] = useState<'unavailable' | 'register' | 'existing' | 'link' | 'failed' | null>(null);
   const [linked, setLinked] = useState(false);
   const ready = mode !== 'register' || accepted;
   const [loading, setLoading] = useState(ready);
@@ -216,6 +243,8 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
   const errors = {
     unavailable: km ? 'សេវានេះមិនទាន់អាចប្រើបានទេ។' : 'This provider is currently unavailable.',
     register: t.socialAccountMissing,
+    existing: t.socialAccountExists,
+    link: t.socialLinkRequired,
     failed: km ? 'សូមចូលគណនីដើម រួចភ្ជាប់ម្ដងទៀត។' : 'Could not connect. Sign in to your original account and link from the menu.',
   };
   useEffect(() => {
@@ -245,9 +274,12 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
       sending = false;
       setSubmitting(false);
       if (!result.ok) {
-        setError(mode === 'login' && result.code === 'consent_required' ? 'register' : 'failed');
+        if (mode === 'register' && result.code === 'already_exists') setError('existing');
+        else if (mode === 'login' && result.code === 'link_required') setError('link');
+        else if (mode === 'login' && result.code === 'consent_required') setError('register');
+        else setError('failed');
       } else if (mode === 'link') setLinked(true);
-      else if (result.session) authService.startSession(result.session);
+      else if (result.session) onAuthenticated?.(result.session);
     };
     const script = document.createElement('script');
     script.onerror = unavailable;
@@ -285,7 +317,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
       node.replaceChildren();
       delete window.chrokTelegram;
     };
-  }, [provider, mode, ready, linked, lang]);
+  }, [provider, mode, ready, linked, lang, onAuthenticated]);
 
   return <Modal
     title={t.providerTitle(mode, t[provider])}
@@ -294,7 +326,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
     closeLabel={t.closeDialog}
     close={close}
   >
-    {mode === 'register' && (
+    {mode === 'register' && error !== 'existing' && (
       <AccountAgreement
         id={agreementId}
         checked={accepted}
@@ -310,7 +342,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
     )}
     <div
       className="account-provider-slot"
-      hidden={!ready || linked || error === 'unavailable' || error === 'register'}
+      hidden={!ready || linked || error === 'unavailable' || error === 'register' || error === 'existing' || error === 'link'}
       data-busy={busy}
     >
       <div className="account-provider-widget" ref={mount} aria-busy={busy} />
@@ -323,6 +355,9 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister }: {
     {error && <p className="account-provider-feedback" role="alert">{errors[error]}</p>}
     {error === 'register' && onRegister && (
       <button className="account-dialog-action" type="button" onClick={onRegister}>{t.createAccountLink}</button>
+    )}
+    {error === 'existing' && onSignIn && (
+      <button className="account-dialog-action" type="button" onClick={onSignIn}>{t.signInLink}</button>
     )}
     {linked && <p className="account-provider-feedback" role="status">{km ? 'បានភ្ជាប់គណនី។' : 'Account connected.'}</p>}
     {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
