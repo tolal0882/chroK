@@ -1,5 +1,5 @@
 import { providers } from '../../services/adapters/apiAuth';
-import { Legal, ProviderDialog, type Provider } from './components/Accounts';
+import { Legal, ProviderDialog, TelegramBotDialog, type Provider } from './components/Accounts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
@@ -48,6 +48,10 @@ export function LoginPage({ onClose }: LoginPageProps) {
   const t = authCopyFor(lang);
   const theme = useTheme();
   const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(null);
+  const openRegister = () => {
+    setSocial(null);
+    window.location.hash = '#register';
+  };
   const [sms, setSms] = useState(false);
   useEffect(() => {
     void providers().then(config => setSms(Boolean(config.sms))).catch(() => setSms(false));
@@ -297,16 +301,15 @@ export function LoginPage({ onClose }: LoginPageProps) {
       </main>
 
       {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
-      {social && (
+      {social?.provider === 'telegram' ? (
+        <TelegramBotDialog lang={lang} mode={social.mode} close={() => setSocial(null)} onRegister={openRegister} />
+      ) : social && (
         <ProviderDialog
           provider={social.provider}
           mode={social.mode}
           lang={lang}
           close={() => setSocial(null)}
-          onRegister={() => {
-            setSocial(null);
-            window.location.hash = '#register';
-          }}
+          onRegister={openRegister}
         />
       )}
     </div>

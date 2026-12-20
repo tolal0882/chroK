@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.config import Config
-from app.routes import auth, events, flood, health, places, routes, traffic
+from app.routes import auth, events, flood, health, places, routes, telegram_auth, traffic
 from app.services.cache import CachedPayload, TTLCache, make_cached_payload
 from app.services.db import init_postgres, init_redis
 from app.services.poi_search import PoiSearch
@@ -150,6 +150,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(telegram_auth.router)
 app.include_router(events.router)
 app.include_router(flood.router)
 app.include_router(places.router)

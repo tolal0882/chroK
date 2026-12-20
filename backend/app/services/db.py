@@ -70,6 +70,18 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                     accepted_at TIMESTAMPTZ DEFAULT now(),
                     PRIMARY KEY(user_id, version)
                 );
+                CREATE TABLE IF NOT EXISTS telegram_signins (
+                    id TEXT PRIMARY KEY,
+                    browser_digest TEXT UNIQUE NOT NULL,
+                    code TEXT NOT NULL,
+                    lang TEXT NOT NULL,
+                    policy TEXT NOT NULL,
+                    telegram_id BIGINT,
+                    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                    consumed_at TIMESTAMPTZ,
+                    expires_at TIMESTAMPTZ NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS telegram_signins_expiry ON telegram_signins(expires_at);
                 CREATE UNIQUE INDEX IF NOT EXISTS users_phone_unique ON users(phone) WHERE phone <> '';
                 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(lower(username));
                 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(lower(email));

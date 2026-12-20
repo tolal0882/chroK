@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon';
 import { effectiveTheme, useTheme } from '../../../hooks/useTheme';
 import { authRequest, providers, version } from '../../../services/adapters/apiAuth';
 import { authService } from '../../../services/authService';
+import type { AuthResult } from '../../../services/authTypes';
 import { authCopyFor, type AuthCopy } from '../authCopy';
 import type { Lang } from '../../../types';
 import { AccountAgreement } from './AccountAgreement';
@@ -91,14 +92,105 @@ const privacy = [
    'អ្នកអាចស្នើមើល កែតម្រូវ លុបទិន្នន័យ និងដកការយល់ព្រម។ យើងអាចផ្ទៀងផ្ទាត់អត្តសញ្ញាណ និងរក្សាកំណត់ត្រាដែលច្បាប់តម្រូវ។'],
 ];
 
-export function Legal({ title, t, close }: { title: string; t: AuthCopy; close: () => void }) {
+export function Legal({ title, t, close, lang }: { title: string; t: AuthCopy; close: () => void; lang?: Lang }) {
   const [contact, setContact] = useState('');
   useEffect(() => { void providers().then(p => setContact(p.contact)).catch(() => {}); }, []);
   const paragraphs = title === t.termsName ? terms : privacy;
   return <Modal title={title} closeLabel={t.closeDialog} close={close}>
     <small>CHROK · {version}</small>
-    {paragraphs.map(pair => <p key={pair[0]}>{pair[document.documentElement.lang === 'km' ? 1 : 0]}</p>)}
+    {paragraphs.map(pair => <p key={pair[0]}>{pair[(lang ?? document.documentElement.lang) === 'km' ? 1 : 0]}</p>)}
     {contact && <a href={'mailto:' + contact}>{contact}</a>}
+  </Modal>;
+}
+
+export function PublishedLegal({ kind, lang, close }: { kind: 'terms' | 'privacy'; lang: Lang; close: () => void }) {
+  const t = authCopyFor(lang);
+  return <Legal title={kind === 'terms' ? t.termsName : t.privacyName} t={t} lang={lang} close={close} />;
+}
+
+export function TelegramBotDialog({ lang, mode, close, onRegister }: {
+  lang: Lang;
+  mode: 'login' | 'register';
+  close: () => void;
+  onRegister: () => void;
+}) {
+  const t = authCopyFor(lang);
+  const [attempt, setAttempt] = useState<AuthResult['telegram']>();
+  const [fallback, setFallback] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    async function start() {
+      const result = await authRequest('telegram/start', { lang });
+      if (!active) return;
+      if (!result.ok || !result.telegram) {
+        setFallback(true);
+        return;
+      }
+      const telegram = result.telegram;
+      const deadline = Date.now() + telegram.expires_in * 1000;
+      setAttempt(telegram);
+      async function check() {
+        if (!active) return;
+        if (Date.now() >= deadline) {
+          setExpired(true);
+          return;
+        }
+        const finished = await authRequest('telegram/finish', { verifier: telegram.verifier });
+        if (!active) return;
+        if (finished.session) {
+          authService.startSession(finished.session);
+        } else if (finished.code === 'telegram_expired') {
+          const existing = await authRequest('session');
+          if (!active) return;
+          if (existing.ok) authService.startSession({ mode: 'user', startedAt: new Date().toISOString() });
+          else setExpired(true);
+        } else {
+          timer = window.setTimeout(check, 3500);
+        }
+      }
+      timer = window.setTimeout(check, 3500);
+    }
+    void start();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [lang, retry]);
+
+  if (fallback) return <ProviderDialog provider="telegram" mode={mode} lang={lang} close={close} onRegister={onRegister} />;
+
+  return <Modal
+    title={t.telegramReadyTitle}
+    description={t.telegramBotDescription}
+    mark={<TelegramIcon />}
+    closeLabel={t.closeDialog}
+    close={close}
+  >
+    {expired ? (
+      <>
+        <p className="account-provider-feedback" role="status">{t.telegramBotExpired}</p>
+        <button type="button" className="account-dialog-action" onClick={() => {
+          setAttempt(undefined);
+          setExpired(false);
+          setRetry((current) => current + 1);
+        }}>{t.telegramBotRetry}</button>
+      </>
+    ) : attempt ? (
+      <>
+        <div className="account-telegram-code">
+          <span>{t.telegramBotCode}</span>
+          <strong>{attempt.code}</strong>
+        </div>
+        <a className="account-dialog-action" href={attempt.url} target="_blank" rel="noopener noreferrer">
+          {t.openTelegram}
+        </a>
+        <p className="account-provider-status account-telegram-wait" role="status">{t.telegramBotWaiting}</p>
+      </>
+    ) : <p className="account-provider-status" role="status">{t.telegramConnectingTitle}…</p>}
   </Modal>;
 }
 

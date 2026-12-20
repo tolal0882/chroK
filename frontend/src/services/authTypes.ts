@@ -7,6 +7,7 @@ export interface AuthResult {
   code?: string;
   session?: Session;
   resetToken?: string;
+  telegram?: { url: string; verifier: string; code: string; expires_in: number };
 }
 
 export interface SignInCredentials {
