@@ -1118,7 +1118,7 @@ export function useDashboard() {
         }
         setRouteLoading(false);
         setStartingNav(false);
-        const { view, cur, searchPurpose, searchReturn, R } = stateRef.current;
+        const { view, cur, searchPurpose, searchReturn, R, dirFromPlace } = stateRef.current;
         if (view === 'nav') {
           commandsRef.current.exitNavigation();
           return;
@@ -1133,11 +1133,14 @@ export function useDashboard() {
           });
           return;
         }
-        if (view === 'dir' && cur && cur.kind !== 'p') {
+        if (view === 'dir' && cur && (cur.kind !== 'p' || dirFromPlace)) {
+          /* Leave directions only: back to the place card, on the pin you picked. */
+          const pin = resolveRecord(cur).p;
           afterCommit(() => {
             requestAnimationFrame(() => {
               if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('place')[1]);
             });
+            map()?.flyTo(pin, cur.kind === 's' ? 0.8 : 1);
           });
           return;
         }
