@@ -15,17 +15,24 @@ function subscribe(listener: () => void): () => void {
 const isMobile = () => mobileMedia?.matches ?? false;
 
 /**
- * Login background: a still scene with a transparent, self-animating layer stacked exactly on top.
- * Only the pair for the current layout and theme is rendered, so only that pair loads.
+ * Login background: keeps both day and night animated pairs mounted so switching
+ * themes cross-fades smoothly without flashing or restarting the scene.
  */
 export function LoginArt({ theme }: { theme: ThemeName }) {
   const mobile = useSyncExternalStore(subscribe, isMobile);
-  const name = `${mobile ? 'mobile' : 'desktop'}-${theme === 'dark' ? 'night' : 'day'}`;
+  const device = mobile ? 'mobile' : 'desktop';
+  const dark = theme === 'dark';
 
   return (
     <div className="login-art" aria-hidden="true">
-      <img className="login-art-scene" src={`${BASE}login/${name}-scene.svg`} alt="" aria-hidden="true" draggable={false} />
-      <img className="login-art-motion" src={`${BASE}login/${name}-motion.svg`} alt="" aria-hidden="true" draggable={false} />
+      <div className={`login-art-layer${dark ? '' : ' is-active'}`}>
+        <img className="login-art-scene" src={`${BASE}login/${device}-day-scene.svg`} alt="" aria-hidden="true" draggable={false} />
+        <img className="login-art-motion" src={`${BASE}login/${device}-day-motion.svg`} alt="" aria-hidden="true" draggable={false} />
+      </div>
+      <div className={`login-art-layer${dark ? ' is-active' : ''}`}>
+        <img className="login-art-scene" src={`${BASE}login/${device}-night-scene.svg`} alt="" aria-hidden="true" draggable={false} />
+        <img className="login-art-motion" src={`${BASE}login/${device}-night-motion.svg`} alt="" aria-hidden="true" draggable={false} />
+      </div>
     </div>
   );
 }

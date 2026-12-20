@@ -44,6 +44,7 @@
   color: var(--ink);
   font-family: "Plus Jakarta Sans", "Kantumruy Pro", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .login-page[data-theme="dark"] {
@@ -87,6 +88,7 @@ body:has(.login-page) {
   margin: 0;
   padding: 0;
   background: #0063fc;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 html:has(.login-page[data-theme="dark"]),
@@ -103,6 +105,18 @@ body:has(.login-page[data-theme="dark"]) {
   overflow: hidden;
   pointer-events: none;
   user-select: none;
+}
+
+.login-art-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity;
+}
+
+.login-art-layer.is-active {
+  opacity: 1;
 }
 
 .login-art img {
@@ -150,6 +164,7 @@ body:has(.login-page[data-theme="dark"]) {
   color: var(--ink);
   font: 600 14px/20px "Plus Jakarta Sans", "Kantumruy Pro", system-ui, sans-serif;
   cursor: pointer;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .m-back-btn:hover,
@@ -190,6 +205,7 @@ body:has(.login-page[data-theme="dark"]) {
 
 .m-info {
   display: none;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .m-card {
@@ -204,6 +220,7 @@ body:has(.login-page[data-theme="dark"]) {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .m-brand {
@@ -217,7 +234,9 @@ body:has(.login-page[data-theme="dark"]) {
   display: block;
   width: 97px;
   height: 48px;
-  color: var(--logo);
+  color: #0063fc;
+  filter: none;
+  transition: none;
 }
 
 .m-brand p {
@@ -294,6 +313,7 @@ body:has(.login-page[data-theme="dark"]) {
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--ink-soft);
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .m-input:focus-within {
@@ -416,6 +436,7 @@ body:has(.login-page[data-theme="dark"]) {
   margin-top: -6px;
   background: var(--quiet);
   color: var(--ink);
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .m-guest:hover {
@@ -469,6 +490,7 @@ body:has(.login-page[data-theme="dark"]) {
   width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px;
   background: var(--field); border: 1px solid var(--line); border-radius: 12px;
   font: inherit; font-size: 16px; font-weight: 500; color: var(--ink); outline: 0;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .m-card-auth .field input::placeholder { color: var(--ink-soft); opacity: 1; }
 .m-card-auth .field.password-field input { padding-right: 44px; }
@@ -488,6 +510,7 @@ body:has(.login-page[data-theme="dark"]) {
   padding: 3px;
   background: var(--quiet);
   border-radius: 12px;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .m-card-auth .segment-glider {
   position: absolute;
@@ -552,27 +575,23 @@ body:has(.login-page[data-theme="dark"]) {
 /* ── Mobile portrait ────────────────────────────────────────── */
 
 @media (max-width: 767px) and (orientation: portrait) {
-  /* The art keeps its full height; the page clips it so it adds no empty scroll below the card. */
-  .login-page {
-    overflow: clip;
-  }
-
+  /* Keep the animated scene locked in place; only the login card scrolls over it. */
   .login-art {
-    position: absolute;
-    inset: 0 0 auto 0;
-  }
-
-  .login-art .login-art-scene {
-    position: relative;
-    height: auto;
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100lvh;
   }
 
   .login-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     object-position: 50% 0;
   }
 
   .m-top-controls {
-    position: absolute;
+    position: fixed;
     top: max(16px, env(safe-area-inset-top));
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
@@ -769,6 +788,17 @@ body:has(.login-page[data-theme="dark"]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .login-art-layer,
+  .login-page,
+  html:has(.login-page),
+  body:has(.login-page),
+  .m-card,
+  .m-info,
+  .m-input,
+  .m-back-btn,
+  .m-theme-toggle,
+  .m-guest,
+  .m-social-btn,
   .m-card-auth .segment-glider {
     transition: none;
   }
@@ -869,7 +899,7 @@ body:has(.login-page[data-theme="dark"]) {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.12s ease;
 }
 
 .m-social-btn:hover {
