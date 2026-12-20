@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { authRequest } from './services/adapters/apiAuth';
-import { clearSession, readSession } from './services/session';
+import { clearSession, readSession, type Session } from './services/session';
+import type { AccountProfile } from './services/authTypes';
 import { useSession } from './hooks/useSession';
 import { authService } from './services/authService';
 
@@ -32,16 +33,28 @@ export function App() {
   const session = useSession();
   const [entry] = useState(() => new URLSearchParams(location.search));
   const [legalDocument, setLegalDocument] = useState(() => entry.get('document'));
+  const [account, setAccount] = useState<{ session: Session; profile: AccountProfile } | null>(null);
+  const accountRevision = useRef(0);
+  const refreshAccount = useCallback(async () => {
+    if (session?.mode !== 'user' || readSession() !== session) return;
+    const revision = ++accountRevision.current;
+    const result = await authRequest('session');
+    if (readSession() !== session || revision !== accountRevision.current) return;
+    if (result.account) setAccount({ session, profile: result.account });
+    else if (result.code === 'not_signed_in' || (!result.ok && !result.code)) clearSession();
+  }, [session]);
+  const updateAccount = useCallback((profile: AccountProfile) => {
+    if (!session || readSession() !== session) return;
+    ++accountRevision.current;
+    setAccount({ session, profile });
+  }, [session]);
+
   useEffect(() => {
     if (session?.mode !== 'user') return;
-    const check = async () => {
-      const result = await authRequest('session');
-      if (!result.ok && result.code !== 'network_error' && readSession() === session) clearSession();
-    };
-    void check();
-    const timer = window.setInterval(check, 60000);
+    void refreshAccount();
+    const timer = window.setInterval(refreshAccount, 60000);
     return () => clearInterval(timer);
-  }, [session]);
+  }, [session, refreshAccount]);
   const [authOpen, setAuthOpen] = useState(false);
   const [enteringMap, setEnteringMap] = useState(false);
 
@@ -87,7 +100,9 @@ export function App() {
   }
   return (
     <Suspense fallback={<AppFallback label="Loading Chrok" />}>
-      <MapPage session={session} enteringFromLogin={enteringMap} onOpenLogin={() => setAuthOpen(true)} />
+      <MapPage session={session} account={account?.session === session ? account.profile : null}
+        onRefreshAccount={refreshAccount} onUpdateAccount={updateAccount}
+        enteringFromLogin={enteringMap} onOpenLogin={() => setAuthOpen(true)} />
       {(legalDocument === 'terms' || legalDocument === 'privacy') && (
         <PublishedLegal
           kind={legalDocument}

@@ -1,11 +1,19 @@
 import type { Session } from './session';
 
+export type Provider = 'google' | 'telegram';
+
+export interface AccountProfile {
+  displayName: string;
+  connections: Partial<Record<Provider, string>>;
+}
+
 export interface AuthResult {
   ok: boolean;
   challenge?: string;
   /** 'backend_required' while only the demo adapter exists. */
   code?: string;
   session?: Session;
+  account?: AccountProfile;
   resetToken?: string;
   telegram?: { url: string; app_url?: string; verifier: string; code: string; expires_in: number };
 }

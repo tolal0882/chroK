@@ -22,8 +22,10 @@ export const authService = {
   startSession: (session: Session) => writeSession(session),
   getSession: readSession,
   /** Ends the session. Theme and language preferences are not touched. */
-  signOut: () => {
-    if (readSession()?.mode === 'user') void authRequest('logout', {});
-    clearSession();
+  signOut: async () => {
+    const current = readSession();
+    if (current?.mode === 'user' && !(await authRequest('logout', {})).ok) return false;
+    if (readSession() === current) clearSession();
+    return true;
   },
 };

@@ -8,6 +8,8 @@ import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { STORM_TINT } from '../../lib/floodRisk';
 import type { Session } from '../../services/session';
+import type { AccountProfile } from '../../services/authTypes';
+import { AccountConfirmation } from './components/AccountConfirmation';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { ForecastPanel } from './components/ForecastPanel';
 import { LeavePanel } from './components/LeavePanel';
@@ -27,16 +29,20 @@ const MAP_PAGE_STYLES = [maplibreCss, tokensCss, baseCss, dashboardCss, responsi
 
 interface MapPageProps {
   session: Session | null;
+  account: AccountProfile | null;
+  onRefreshAccount: () => Promise<void>;
+  onUpdateAccount: (profile: AccountProfile) => void;
   enteringFromLogin: boolean;
   onOpenLogin: () => void;
 }
 
 /** The main app: a full-bleed 3D flood map with a search bar, panels and navigation. */
-export function MapPage({ session, enteringFromLogin, onOpenLogin }: MapPageProps) {
+export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, enteringFromLogin, onOpenLogin }: MapPageProps) {
   const dash = useDashboard();
 
   const { state, commands, sheet, viewport } = dash;
   const { view } = state;
+  const { copy } = dash.localeContext;
 
   useEffect(() => {
     document.title = 'Chrok · Waterline';
@@ -54,6 +60,7 @@ export function MapPage({ session, enteringFromLogin, onOpenLogin }: MapPageProp
   }, [view, state.cur]);
   const searching = view === 'search';
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const settingsInSidebar = settingsOpen && viewport.wide;
   const navigating = view === 'nav';
   const closeSettings = () => {
@@ -133,6 +140,7 @@ export function MapPage({ session, enteringFromLogin, onOpenLogin }: MapPageProp
             wide={viewport.wide}
             settingsInSidebar={settingsInSidebar}
             session={session}
+            account={account}
             themePref={dash.theme.pref}
             onBack={commands.back}
             onGoHome={() => {
@@ -145,13 +153,17 @@ export function MapPage({ session, enteringFromLogin, onOpenLogin }: MapPageProp
             onSelectThemeMode={commands.setThemeMode}
             onOpenSettings={() => {
               commands.closeAccount();
+              if (session?.mode === 'user') void onRefreshAccount();
               setSettingsOpen(true);
             }}
             onCloseSettings={closeSettings}
             onToggleAccount={commands.toggleAccountMenu}
             onCloseAccount={commands.closeAccount}
             onOpenLogin={onOpenLogin}
-            onLogout={commands.logout}
+            onLogout={() => {
+              commands.closeAccount();
+              setConfirmLogout(true);
+            }}
             onSelectMode={commands.selectMode}
             onEditDestination={commands.openDestinationSearch}
           />
@@ -258,6 +270,9 @@ export function MapPage({ session, enteringFromLogin, onOpenLogin }: MapPageProp
             <SettingsPage
               inSidebar={settingsInSidebar}
               session={session}
+              account={account}
+              onRefreshAccount={onRefreshAccount}
+              onUpdateAccount={onUpdateAccount}
               themePref={dash.theme.pref}
               mapStyle={dash.mapStyle.style}
               glassLevel={dash.liquidGlass.level}
@@ -272,6 +287,19 @@ export function MapPage({ session, enteringFromLogin, onOpenLogin }: MapPageProp
               onChangePlace={commands.addSaved}
               onRemovePlace={commands.removeSaved}
               onClose={closeSettings}
+            />
+          )}
+
+          {confirmLogout && (
+            <AccountConfirmation
+              title={copy.logoutTitle}
+              description={copy.logoutDescription}
+              confirmLabel={copy.logout}
+              onClose={() => {
+                setConfirmLogout(false);
+                commands.closeAccountMenu(true);
+              }}
+              onConfirm={async () => (await commands.logout()) ? null : copy.logoutFailed}
             />
           )}
 

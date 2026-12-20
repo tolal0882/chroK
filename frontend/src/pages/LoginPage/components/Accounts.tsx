@@ -1,15 +1,15 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import { effectiveTheme, useTheme } from '../../../hooks/useTheme';
 import { authRequest, providers, version } from '../../../services/adapters/apiAuth';
-import type { AuthResult } from '../../../services/authTypes';
+import type { AccountProfile, AuthResult, Provider } from '../../../services/authTypes';
 import type { Session } from '../../../services/session';
 import { authCopyFor, type AuthCopy } from '../authCopy';
 import type { Lang } from '../../../types';
 import { AccountAgreement } from './AccountAgreement';
 import { GoogleIcon, TelegramIcon } from './SocialAuthRow';
 
-export type Provider = 'google' | 'telegram';
+export type { Provider } from '../../../services/authTypes';
 type Google = {
   initialize: (options: { client_id: string; callback: (r: {credential: string}) => void }) => void;
   renderButton: (element: HTMLElement, options: {
@@ -34,9 +34,11 @@ interface ModalProps {
   children: ReactNode;
   mark?: ReactNode;
   description?: string;
+  dismissible?: boolean;
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
-function Modal({ title, closeLabel, close, children, mark, description }: ModalProps) {
+function Modal({ title, closeLabel, close, children, mark, description, dismissible = true, initialFocus }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -44,8 +46,9 @@ function Modal({ title, closeLabel, close, children, mark, description }: ModalP
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
+    initialFocus?.current?.focus();
     return () => element.close();
-  }, []);
+  }, [initialFocus]);
   return (
     <dialog
       ref={dialog}
@@ -53,12 +56,14 @@ function Modal({ title, closeLabel, close, children, mark, description }: ModalP
       data-theme={theme}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => {
+        event.preventDefault();
         event.stopPropagation();
-        close();
+        if (dismissible) close();
       }}
     >
-      <button type="button" className="account-dialog-close" aria-label={closeLabel} onClick={close}>
+      <button type="button" className="account-dialog-close" aria-label={closeLabel} disabled={!dismissible} onClick={close}>
         <Icon name="close" />
       </button>
       <header className="account-dialog-header">
@@ -70,6 +75,8 @@ function Modal({ title, closeLabel, close, children, mark, description }: ModalP
     </dialog>
   );
 }
+
+export { Modal as AccountModal };
 
 const terms = [
   ['Use CHROK only if you can agree to these terms or have permission from a parent or guardian. Provide accurate information, protect your credentials and report unauthorized use.',
@@ -219,7 +226,7 @@ export function TelegramBotDialog({ lang, mode, close, onRegister, onSignIn, onA
   </Modal>;
 }
 
-export function ProviderDialog({ provider, mode, lang, close, onRegister, onSignIn, onAuthenticated }: {
+export function ProviderDialog({ provider, mode, lang, close, onRegister, onSignIn, onAuthenticated, onLinked }: {
   provider: Provider;
   mode: 'login' | 'register' | 'link';
   lang: Lang;
@@ -227,6 +234,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
   onRegister?: () => void;
   onSignIn?: () => void;
   onAuthenticated?: (session: Session) => void;
+  onLinked?: (account?: AccountProfile) => void;
 }) {
   const t = authCopyFor(lang);
   const km = lang === 'km';
@@ -234,7 +242,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
   const agreementId = useId();
   const [accepted, setAccepted] = useState(false);
   const [legal, setLegal] = useState('');
-  const [error, setError] = useState<'unavailable' | 'register' | 'existing' | 'link' | 'failed' | null>(null);
+  const [error, setError] = useState<'unavailable' | 'register' | 'existing' | 'link' | 'reauth' | 'failed' | null>(null);
   const [linked, setLinked] = useState(false);
   const ready = mode !== 'register' || accepted;
   const [loading, setLoading] = useState(ready);
@@ -245,6 +253,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
     register: t.socialAccountMissing,
     existing: t.socialAccountExists,
     link: t.socialLinkRequired,
+    reauth: t.linkRecentSignIn,
     failed: km ? 'សូមចូលគណនីដើម រួចភ្ជាប់ម្ដងទៀត។' : 'Could not connect. Sign in to your original account and link from the menu.',
   };
   useEffect(() => {
@@ -274,11 +283,15 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
       sending = false;
       setSubmitting(false);
       if (!result.ok) {
-        if (mode === 'register' && result.code === 'already_exists') setError('existing');
+        if (mode === 'link' && result.code === 'reauth_required') setError('reauth');
+        else if (mode === 'register' && result.code === 'already_exists') setError('existing');
         else if (mode === 'login' && result.code === 'link_required') setError('link');
         else if (mode === 'login' && result.code === 'consent_required') setError('register');
         else setError('failed');
-      } else if (mode === 'link') setLinked(true);
+      } else if (mode === 'link') {
+        setLinked(true);
+        onLinked?.(result.account);
+      }
       else if (result.session) onAuthenticated?.(result.session);
     };
     const script = document.createElement('script');
@@ -317,7 +330,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
       node.replaceChildren();
       delete window.chrokTelegram;
     };
-  }, [provider, mode, ready, linked, lang, onAuthenticated]);
+  }, [provider, mode, ready, linked, lang, onAuthenticated, onLinked]);
 
   return <Modal
     title={t.providerTitle(mode, t[provider])}
@@ -342,7 +355,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
     )}
     <div
       className="account-provider-slot"
-      hidden={!ready || linked || error === 'unavailable' || error === 'register' || error === 'existing' || error === 'link'}
+      hidden={!ready || linked || (error !== null && error !== 'failed')}
       data-busy={busy}
     >
       <div className="account-provider-widget" ref={mount} aria-busy={busy} />

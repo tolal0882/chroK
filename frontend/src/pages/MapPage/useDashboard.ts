@@ -1440,9 +1440,10 @@ export function useDashboard() {
       closeAccount() {
         setAccountMode(null);
       },
-      logout() {
-        authService.signOut();
-        setAccountMode(null);
+      async logout() {
+        const ok = await authService.signOut();
+        if (ok) setAccountMode(null);
+        return ok;
       },
     }),
     [

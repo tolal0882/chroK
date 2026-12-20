@@ -4,6 +4,7 @@ import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import { MAP_ATTRIBUTION } from '../../../lib/map/constants';
 import type { Session } from '../../../services/session';
+import type { AccountProfile } from '../../../services/authTypes';
 import type { AppState, Lang, Ref, RouteModel, View } from '../../../types';
 import { useLocale, useView } from '../ViewContext';
 
@@ -31,6 +32,7 @@ interface TopBarProps {
   wide: boolean;
   settingsInSidebar: boolean;
   session: Session | null;
+  account: AccountProfile | null;
   themePref: ThemePref;
   onBack: () => void;
   onGoHome: () => void;
@@ -50,14 +52,15 @@ interface TopBarProps {
 
 /** Floating search bar, profile menu, category chips, and the directions header. */
 export const TopBar = memo(function TopBar(props: TopBarProps) {
-  const { view, lang, query, searchPurpose, cur, route, dirMode, accountMode, profileButtonRef, session, wide, settingsInSidebar } = props;
+  const { view, lang, query, searchPurpose, cur, route, dirMode, accountMode, profileButtonRef, session, account, wide, settingsInSidebar } = props;
   const accountOpen = accountMode !== null && !settingsInSidebar;
   const locale = useLocale();
   const { copy } = locale;
   const searching = view === 'search';
   /* Place and "When to leave" show the place's name with a back button. */
   const place = (view === 'place' || view === 'leave') && cur;
-  const logoutRef = useRef<HTMLButtonElement>(null);
+  const initials = account?.displayName.trim().split(/\s+/u).slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '').join('').toLocaleUpperCase();
   const menuRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
 
@@ -207,9 +210,14 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
 
       <div className="profile-menu glass" id="profileMenu" role="menu" ref={menuRef} hidden={!accountOpen}>
         <div className="menu-account">
-          <span id="profileLabel">
-            {!session ? copy.notLoggedIn : session.mode === 'user' ? copy.signedIn : copy.demoAccess}
-          </span>
+          {session?.mode === 'user' ? (
+            <div className="menu-profile">
+              <span className="menu-profile-avatar" aria-hidden="true">{initials || <Icon name="person" />}</span>
+              <strong id="profileLabel">{account?.displayName || copy.profile}</strong>
+            </div>
+          ) : (
+            <span id="profileLabel">{session ? copy.demoAccess : copy.notLoggedIn}</span>
+          )}
           {!session && (
             <button
               type="button"
@@ -286,7 +294,7 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
         </div>
 
         {session && (
-          <button type="button" id="profileLogout" role="menuitem" ref={logoutRef} onClick={props.onLogout}>
+          <button type="button" id="profileLogout" role="menuitem" onClick={props.onLogout}>
             {copy.logout}
           </button>
         )}

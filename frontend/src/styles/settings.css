@@ -16,6 +16,10 @@
 .set-sec>:not(h2):not(:last-child){border-bottom:1px solid var(--ui-line)}
 .set-ic{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ui-accent);background:color-mix(in srgb,var(--ui-accent) 10%,transparent)}
 .set-ic svg.i{width:22px;height:22px;stroke-width:1.9}
+.set-provider-icon{background:var(--ui-quiet)}
+.set-provider-icon svg{width:23px;height:23px}
+.set-connected{flex:none;color:var(--ui-safe);font:600 12px/1.5 var(--f-b)}
+.set-account-notice{margin:6px 0;color:var(--ui-safe);font:600 13px/1.5 var(--f-b)}
 .set-txt{flex:1;min-width:0}
 .set-txt b{display:block;font:600 16px/1.5 var(--f-b)}
 .set-txt small{display:block;font:400 14px/1.5 var(--f-b);color:var(--ui-mute);overflow-wrap:anywhere}

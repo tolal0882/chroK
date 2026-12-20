@@ -1,19 +1,26 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import type { MapStyleId } from '../../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../../lib/platform/preferences';
 import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
+import { authRequest } from '../../../services/adapters/apiAuth';
+import type { AccountProfile, Provider } from '../../../services/authTypes';
 import type { Session } from '../../../services/session';
 import type { Lang, Ref } from '../../../types';
 import { ProviderDialog } from '../../LoginPage/components/Accounts';
+import { GoogleIcon, TelegramIcon } from '../../LoginPage/components/SocialAuthRow';
 import { useLocale } from '../ViewContext';
+import { AccountConfirmation } from './AccountConfirmation';
 import { Tutorial } from './Tutorial';
 
 interface SettingsPageProps {
   inSidebar: boolean;
   session: Session | null;
+  account: AccountProfile | null;
+  onRefreshAccount: () => Promise<void>;
+  onUpdateAccount: (profile: AccountProfile) => void;
   themePref: ThemePref;
   mapStyle: MapStyleId;
   glassLevel: number;
@@ -32,6 +39,9 @@ interface SettingsPageProps {
 }
 
 const KINDS: SavedKind[] = ['home', 'work'];
+const PROVIDER_ICONS = { telegram: TelegramIcon, google: GoogleIcon };
+const PROVIDER_LABELS = { telegram: 'Telegram', google: 'Google' };
+const PROVIDERS: Provider[] = ['telegram', 'google'];
 
 /** A yes/no choice kept on this device. */
 function useSwitch(name: string) {
@@ -121,11 +131,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** Settings opened from the menu: a full page on phones, the side panel on tablets and desktop. */
 export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps) {
-  const { inSidebar, session, places, starred } = props;
+  const { inSidebar, session, account, places, starred, onRefreshAccount, onUpdateAccount } = props;
   const locale = useLocale();
   const { copy, lang } = locale;
   const [page, setPage] = useState<'main' | 'saved' | 'tutorial'>('main');
-  const [provider, setProvider] = useState<'google' | 'telegram' | null>(null);
+  const [providerAction, setProviderAction] = useState<{ provider: Provider; kind: 'link' | 'disconnect' } | null>(null);
+  const [accountNotice, setAccountNotice] = useState('');
   const [telegram, setTelegram] = useSwitch('telegram-alerts');
   const [reminder, setReminder] = useSwitch('departure-reminders');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -137,6 +148,21 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const count = KINDS.filter((kind) => places[kind]).length + starredRefs.length;
   const title = page === 'saved' ? copy.setSaved : copy.setTitle;
 
+  const onLinked = useCallback((profile?: AccountProfile) => {
+    if (profile) onUpdateAccount(profile);
+    else void onRefreshAccount();
+  }, [onRefreshAccount, onUpdateAccount]);
+
+  const disconnect = async (provider: Provider) => {
+    const result = await authRequest('disconnect', { provider });
+    if (result.code === 'last_sign_in_method') return copy.accountKeepMethod;
+    if (result.code === 'reauth_required') return copy.accountRecentSignIn;
+    if (!result.ok || !result.account) return copy.accountUpdateFailed;
+    onUpdateAccount(result.account);
+    setAccountNotice(copy.accountDisconnected(PROVIDER_LABELS[provider]));
+    return null;
+  };
+
   useEffect(() => {
     rootRef.current?.querySelector('.set-body')?.scrollTo(0, 0);
     (backRef.current ?? rootRef.current)?.focus();
@@ -147,7 +173,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     /* The map has its own shortcuts (T, L, /, Escape). They stay off while this page is open. */
     event.stopPropagation();
-    if (provider) return;
+    if (providerAction) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       back();
@@ -262,8 +288,25 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
 
           {member && (
             <Section title={copy.setAccount}>
-              <Row icon="plane" title={copy.setLink('Telegram')} onClick={() => setProvider('telegram')} />
-              <Row icon="globe" title={copy.setLink('Google')} onClick={() => setProvider('google')} />
+              {account ? PROVIDERS.map((provider) => {
+                const label = PROVIDER_LABELS[provider];
+                const ProviderIcon = PROVIDER_ICONS[provider];
+                const connected = Object.hasOwn(account.connections, provider);
+                return (
+                  <button key={provider} type="button" className="set-row" onClick={() => {
+                    setAccountNotice('');
+                    setProviderAction({ provider, kind: connected ? 'disconnect' : 'link' });
+                  }}>
+                    <span className="set-ic set-provider-icon"><ProviderIcon /></span>
+                    <span className="set-txt"><b>{connected ? label : copy.setLink(label)}</b></span>
+                    {connected && <span className="set-connected">{copy.accountConnected}</span>}
+                    <span className="set-next"><Icon name="next" /></span>
+                  </button>
+                );
+              }) : (
+                <button type="button" className="set-act" onClick={() => void onRefreshAccount()}>{copy.accountLoad}</button>
+              )}
+              {accountNotice && <p className="set-account-notice" role="status">{accountNotice}</p>}
             </Section>
           )}
 
@@ -330,7 +373,20 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
           )}
         </div>
       )}
-      {provider && <ProviderDialog mode="link" provider={provider} lang={lang} close={() => setProvider(null)} />}
+      {providerAction?.kind === 'link' && (
+        <ProviderDialog mode="link" provider={providerAction.provider} lang={lang}
+          close={() => setProviderAction(null)} onLinked={onLinked} />
+      )}
+      {providerAction?.kind === 'disconnect' && (
+        <AccountConfirmation
+          title={copy.accountManage(PROVIDER_LABELS[providerAction.provider])}
+          description={account?.connections[providerAction.provider] || copy.accountConnected}
+          confirmLabel={copy.accountDisconnect(PROVIDER_LABELS[providerAction.provider])}
+          mark={providerAction.provider === 'telegram' ? <TelegramIcon /> : <GoogleIcon />}
+          onClose={() => setProviderAction(null)}
+          onConfirm={() => disconnect(providerAction.provider)}
+        />
+      )}
     </div>
   );
 });

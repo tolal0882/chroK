@@ -36,6 +36,7 @@ const en = {
   socialAccountMissing: 'No Chrok account is linked to this sign-in. Choose Create Account to continue with this provider.',
   socialAccountExists: 'This account is already registered with Chrok. Sign in using your existing account.',
   socialLinkRequired: 'This Gmail address already has a Chrok account. Sign in the way you originally registered, then link Google in Settings.',
+  linkRecentSignIn: 'Sign in again, then return to Settings to link this account.',
   errOtpDigits: 'Please enter all six digits.',
 
   /* Password strength */
@@ -218,6 +219,7 @@ const km: AuthCopy = {
   socialAccountMissing: 'មិនមានគណនី Chrok ភ្ជាប់ជាមួយការចូលនេះទេ។ សូមជ្រើស បង្កើតគណនី ដើម្បីបន្តជាមួយសេវានេះ។',
   socialAccountExists: 'គណនីនេះបានចុះឈ្មោះជាមួយ Chrok រួចហើយ។ សូមចូលដោយប្រើគណនីដែលមានស្រាប់។',
   socialLinkRequired: 'អាសយដ្ឋាន Gmail នេះមានគណនី Chrok រួចហើយ។ សូមចូលតាមវិធីដែលអ្នកបានចុះឈ្មោះ រួចភ្ជាប់ Google ក្នុងការកំណត់។',
+  linkRecentSignIn: 'សូមចូលគណនីម្ដងទៀត រួចត្រឡប់មកការកំណត់ដើម្បីភ្ជាប់គណនីនេះ។',
   errOtpDigits: 'សូមបញ្ចូលលេខកូដទាំង ៦ ខ្ទង់។',
 
   /* Password strength */
