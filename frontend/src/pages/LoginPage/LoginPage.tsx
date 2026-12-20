@@ -186,6 +186,46 @@ export function LoginPage({ onClose }: LoginPageProps) {
     });
   };
 
+  const renderActionButtons = () => (
+    <>
+      <button
+        type="button"
+        className="m-theme-toggle m-icon-btn"
+        onMouseDown={preventPointerFocus}
+        onClick={(event) => handlePointerButtonClick(event, theme.toggle)}
+        aria-label={theme.isDark ? t.themeToLight : t.themeToDark}
+        title={theme.isDark ? t.themeToLight : t.themeToDark}
+      >
+        <span className="m-icon-stack" aria-hidden="true">
+          <svg className={`m-toggle-icon${theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg className={`m-toggle-icon${!theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </span>
+      </button>
+      <button
+        type="button"
+        className="m-lang-toggle m-icon-btn"
+        onMouseDown={preventPointerFocus}
+        onClick={(event) => handlePointerButtonClick(event, toggleLang)}
+        aria-label={lang === 'en' ? t.switchToKm : t.switchToEn}
+        title={lang === 'en' ? t.switchToKm : t.switchToEn}
+      >
+        <span className="m-icon-stack" aria-hidden="true">
+          <span className={`m-toggle-icon${lang === 'km' ? ' is-active' : ''}`}>
+            <CambodiaFlag />
+          </span>
+          <span className={`m-toggle-icon${lang === 'en' ? ' is-active' : ''}`}>
+            <UkFlag />
+          </span>
+        </span>
+      </button>
+    </>
+  );
+
   return (
     <div className="login-page" data-theme={theme.theme} lang={lang}>
       <style>{mobileCss}</style>
@@ -207,50 +247,17 @@ export function LoginPage({ onClose }: LoginPageProps) {
             <span>{t.map}</span>
           </button>
         )}
-        <div className="m-top-actions">
-          <button
-            type="button"
-            className="m-theme-toggle m-icon-btn"
-            onMouseDown={preventPointerFocus}
-            onClick={(event) => handlePointerButtonClick(event, theme.toggle)}
-            aria-label={theme.isDark ? t.themeToLight : t.themeToDark}
-            title={theme.isDark ? t.themeToLight : t.themeToDark}
-          >
-            <span className="m-icon-stack" aria-hidden="true">
-              <svg className={`m-toggle-icon${theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-              </svg>
-              <svg className={`m-toggle-icon${!theme.isDark ? ' is-active' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="m-lang-toggle m-icon-btn"
-            onMouseDown={preventPointerFocus}
-            onClick={(event) => handlePointerButtonClick(event, toggleLang)}
-            aria-label={lang === 'en' ? t.switchToKm : t.switchToEn}
-            title={lang === 'en' ? t.switchToKm : t.switchToEn}
-          >
-            <span className="m-icon-stack" aria-hidden="true">
-              <span className={`m-toggle-icon${lang === 'km' ? ' is-active' : ''}`}>
-                <CambodiaFlag />
-              </span>
-              <span className={`m-toggle-icon${lang === 'en' ? ' is-active' : ''}`}>
-                <UkFlag />
-              </span>
-            </span>
-          </button>
-        </div>
+        <div className="m-top-actions">{renderActionButtons()}</div>
       </div>
 
       <main className="m-login" id="authMain">
         {screen === 'login' && <MobileLoginInfo t={t} />}
         <section ref={cardRef} className={`m-card m-auth-card${screen === 'login' ? '' : ' m-card-auth'}`}>
           <div className="m-brand">
-            <ChrokLogo />
+            <div className="m-brand-row">
+              <ChrokLogo />
+              <div className="m-card-actions">{renderActionButtons()}</div>
+            </div>
             {screen === 'login' && <p className="m-tagline">{t.tagline}</p>}
           </div>
           <MobileLogin

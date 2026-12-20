@@ -1,12 +1,15 @@
+import { useId } from 'react';
+
 /** Crisp inline SVG flags so they render identically on macOS, iOS, Android, and Windows. */
 
 export function CambodiaFlag() {
+  const clipId = useId();
   return (
     <svg width="22" height="16" viewBox="0 0 24 18" aria-hidden="true">
-      <clipPath id="kh-flag-clip">
+      <clipPath id={clipId}>
         <rect width="24" height="18" rx="3" />
       </clipPath>
-      <g clipPath="url(#kh-flag-clip)">
+      <g clipPath={`url(#${clipId})`}>
         <rect width="24" height="18" fill="#032EA1" />
         <rect y="4.5" width="24" height="9" fill="#E00025" />
         {/* Angkor Wat silhouette */}
@@ -21,12 +24,13 @@ export function CambodiaFlag() {
 }
 
 export function UkFlag() {
+  const clipId = useId();
   return (
     <svg width="22" height="16" viewBox="0 0 24 18" aria-hidden="true">
-      <clipPath id="uk-flag-clip">
+      <clipPath id={clipId}>
         <rect width="24" height="18" rx="3" />
       </clipPath>
-      <g clipPath="url(#uk-flag-clip)">
+      <g clipPath={`url(#${clipId})`}>
         <rect width="24" height="18" fill="#012169" />
         <path d="M0 0L24 18M24 0L0 18" stroke="#FFFFFF" strokeWidth="3.6" />
         <path d="M0 0L24 18M24 0L0 18" stroke="#C8102E" strokeWidth="1.8" />

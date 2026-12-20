@@ -143,17 +143,15 @@ body:has(.login-page[data-theme="dark"]) {
   position: fixed;
   top: max(24px, env(safe-area-inset-top));
   left: max(24px, env(safe-area-inset-left));
-  right: max(24px, env(safe-area-inset-right));
   z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   pointer-events: none;
 }
 
 .m-top-actions {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 8px;
   pointer-events: auto;
@@ -197,6 +195,9 @@ body:has(.login-page[data-theme="dark"]) {
   .m-back-btn:hover,
   .m-icon-btn:hover {
     background: var(--quiet);
+  }
+  .m-card-actions .m-icon-btn:hover {
+    background: var(--quiet-hover);
   }
 }
 
@@ -270,7 +271,7 @@ body:has(.login-page[data-theme="dark"]) {
   box-sizing: border-box;
   width: 100%;
   min-height: 100dvh;
-  padding: max(84px, calc(env(safe-area-inset-top) + 60px)) 24px 24px;
+  padding: 24px;
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
@@ -350,6 +351,27 @@ body:has(.login-page[data-theme="dark"]) {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+}
+
+.m-brand-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.m-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.m-card-actions .m-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--quiet);
 }
 
 .m-logo {
@@ -596,7 +618,7 @@ body:has(.login-page[data-theme="dark"]) {
 
 .m-card-auth {
   gap: 16px;
-  max-height: calc(100dvh - max(108px, env(safe-area-inset-top) + 84px));
+  max-height: calc(100dvh - 48px);
   overflow-y: auto;
 }
 .m-card-auth .m-brand { gap: 0; }
@@ -729,6 +751,18 @@ body:has(.login-page[data-theme="dark"]) {
     margin-left: auto;
   }
 
+  .m-top-actions {
+    display: inline-flex;
+  }
+
+  .m-card-actions {
+    display: none;
+  }
+
+  .m-brand-row {
+    width: auto;
+  }
+
   /* The card starts where the art's street ends (y 366 of 390 in the Figma frame). */
   .m-login {
     display: block;
@@ -788,6 +822,14 @@ body:has(.login-page[data-theme="dark"]) {
     left: max(16px, env(safe-area-inset-left));
     right: auto;
     justify-content: flex-start;
+  }
+
+  .m-top-actions {
+    display: inline-flex;
+  }
+
+  .m-card-actions {
+    display: none;
   }
 
   .m-back-btn,
