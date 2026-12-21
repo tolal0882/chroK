@@ -4,14 +4,16 @@ import json
 import os
 import re
 import secrets
+import time
 from typing import Literal
 from urllib.error import URLError
+from urllib.parse import parse_qsl
 from urllib.request import Request as TelegramRequest, urlopen
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.routes.auth import POLICY, create_user, digest, fail, guard, issue, limited, telegram_label
+from app.routes.auth import POLICY, create_user, digest, fail, guard, issue, limited, telegram_label, verify_bearer_token
 
 router = APIRouter(prefix="/auth/telegram", tags=["auth"])
 COOKIE = "__Host-chrok-telegram"
@@ -19,6 +21,7 @@ SITE = "https://chrok.vercel.app"
 TTL = 300
 ID_PATTERN = r"[A-Za-z0-9_-]{24}"
 VERIFIER_PATTERN = r"[A-Za-z0-9_-]{43}"
+MINI_APP_CLOCK_SKEW = 30
 
 
 class Start(BaseModel):
@@ -27,6 +30,73 @@ class Start(BaseModel):
 
 class Finish(BaseModel):
     verifier: str | None = Field(default=None, pattern=f"^{VERIFIER_PATTERN}$")
+
+
+class MiniAppSignIn(BaseModel):
+    init_data: str = Field(min_length=1, max_length=8192)
+    intent: Literal["login", "register"] = "login"
+    consent: str = Field(default="", max_length=32)
+
+
+def mini_app_identity(init_data, token):
+    pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True, errors="strict", max_num_fields=32)
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    proof = fields.pop("hash", "")
+    if not re.fullmatch(r"[a-f0-9]{64}", proof):
+        raise ValueError
+    # Telegram's Mini Apps validation format differs from the legacy login widget.
+    secret = hmac.digest(b"WebAppData", token.encode(), "sha256")
+    signed = "\n".join(f"{name}={fields[name]}" for name in sorted(fields))
+    expected = hmac.digest(secret, signed.encode(), "sha256").hex()
+    if not hmac.compare_digest(expected, proof):
+        raise ValueError
+    auth_date = int(fields["auth_date"])
+    if not -MINI_APP_CLOCK_SKEW <= time.time() - auth_date <= TTL:
+        raise TimeoutError
+    sender = json.loads(fields["user"])
+    if not isinstance(sender, dict) or type(sender.get("id")) is not int or not 0 < sender["id"] < 2**52:
+        raise ValueError
+    return sender, proof
+
+
+@router.post("/mini-app", dependencies=[Depends(guard)])
+async def mini_app_sign_in(request: Request, response: Response, payload: MiniAppSignIn):
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    if not token:
+        return fail("telegram_unavailable")
+    try:
+        sender, proof = mini_app_identity(payload.init_data, token)
+    except TimeoutError:
+        return fail("telegram_init_expired")
+    except (ValueError, KeyError):
+        return fail("invalid_identity")
+
+    st = request.app.state.chrok
+    telegram_id = sender["id"]
+    async with st.db.acquire() as conn, conn.transaction():
+        await conn.execute("SELECT pg_advisory_xact_lock($1::bigint)", telegram_id)
+        uid = await telegram_owner(conn, telegram_id)
+        if uid is not None and payload.intent == "register":
+            return fail("already_exists")
+        if uid is None:
+            email = telegram_email(telegram_id)
+            if await conn.fetchval("SELECT id FROM users WHERE email=$1", email):
+                return fail("link_required")
+            if payload.intent != "register" or payload.consent != POLICY:
+                return fail("consent_required")
+
+        unused = await st.redis.set("auth:tg-mini:" + proof, "1", ex=TTL + MINI_APP_CLOCK_SKEW, nx=True)
+        if uid is not None and await verify_bearer_token(request, conn) == uid:
+            return {"ok": True}
+        if not unused:
+            return fail("used_identity")
+        if uid is None:
+            uid = await create_telegram_user(conn, sender)
+        else:
+            await refresh_telegram_label(conn, sender)
+        return await issue(conn, request, response, uid)
 
 
 @router.post("/start", dependencies=[Depends(guard)])
@@ -124,6 +194,30 @@ async def telegram_owner(conn, telegram_id):
     """, str(telegram_id))
 
 
+def telegram_email(telegram_id):
+    return f"{telegram_id}@telegram.chrok.local"
+
+
+async def create_telegram_user(conn, sender):
+    telegram_id = sender["id"]
+    username = "rider_" + secrets.token_hex(6)
+    names = (part for key in ("first_name", "last_name") if isinstance(part := sender.get(key), str))
+    name = " ".join(names).strip()[:100] or username
+    uid = await create_user(conn, name, username, telegram_email(telegram_id), "", "")
+    await conn.execute("""
+        INSERT INTO auth_identities(provider,subject,user_id,account_label) VALUES('telegram',$1,$2,$3)
+    """, str(telegram_id), uid, telegram_label(sender))
+    return uid
+
+
+async def refresh_telegram_label(conn, sender):
+    label = telegram_label(sender)
+    if label:
+        await conn.execute("""
+            UPDATE auth_identities SET account_label=$1
+            WHERE provider='telegram' AND subject=$2 AND account_label<>$1
+        """, label, str(sender["id"]))
+
 async def prompt(st, token, sender, public_id):
     telegram_id = sender["id"]
     row = await st.db.fetchrow("""
@@ -137,7 +231,7 @@ async def prompt(st, token, sender, public_id):
 
     registered = await telegram_owner(st.db, telegram_id) is not None
     km = row["lang"] == "km"
-    if not registered and await st.db.fetchval("SELECT id FROM users WHERE email=$1", f"{telegram_id}@telegram.chrok.local"):
+    if not registered and await st.db.fetchval("SELECT id FROM users WHERE email=$1", telegram_email(telegram_id)):
         text = ("គណនី Telegram នេះត្រូវបានផ្ដាច់។ សូមចូល Chrok តាមវិធីមួយទៀត ហើយភ្ជាប់ Telegram ក្នុងការកំណត់។"
                 if km else "This Telegram account was disconnected. Sign in another way, then reconnect Telegram in Settings.")
         return await send_message(token, telegram_id, text)
@@ -173,22 +267,11 @@ async def approve(st, sender, public_id, action):
             if uid is not None and action == "register":
                 return row["lang"], True
             if uid is None:
-                email = f"{telegram_id}@telegram.chrok.local"
-                if action != "register" or await conn.fetchval("SELECT id FROM users WHERE email=$1", email):
+                if action != "register" or await conn.fetchval("SELECT id FROM users WHERE email=$1", telegram_email(telegram_id)):
                     return None
-                username = "rider_" + secrets.token_hex(6)
-                name = str(sender.get("first_name") or username)[:100]
-                uid = await create_user(conn, name, username, email, "", "")
-                await conn.execute("""
-                    INSERT INTO auth_identities(provider,subject,user_id,account_label) VALUES('telegram',$1,$2,$3)
-                """, str(telegram_id), uid, telegram_label(sender))
+                uid = await create_telegram_user(conn, sender)
             else:
-                label = telegram_label(sender)
-                if label:
-                    await conn.execute("""
-                        UPDATE auth_identities SET account_label=$1
-                        WHERE provider='telegram' AND subject=$2 AND account_label<>$1
-                    """, label, str(telegram_id))
+                await refresh_telegram_label(conn, sender)
             await conn.execute("UPDATE telegram_signins SET user_id=$2 WHERE id=$1", public_id, uid)
         return row["lang"], False
 
