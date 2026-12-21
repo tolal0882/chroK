@@ -32,6 +32,8 @@ interface SettingsPageProps {
   onSelectMapStyle: (style: MapStyleId) => void;
   onChangeGlass: (level: number) => void;
   onOpenLogin: () => void;
+  loginPendingLabel: string | null;
+  loginError: string | null;
   onOpenPlace: (ref: Ref) => void;
   onChangePlace: (kind: SavedKind) => void;
   onRemovePlace: (kind: SavedKind) => void;
@@ -105,15 +107,17 @@ function ChoiceRow<T extends string>({ icon, title, value, options, onSelect }: 
   );
 }
 
-function SwitchRow({ icon, title, sub, on, onToggle }: { icon: IconName; title: string; sub: string; on: boolean; onToggle: () => void }) {
+function SwitchRow({ icon, title, sub, on, onToggle, busy }: {
+  icon: IconName; title: string; sub: string; on: boolean; onToggle: () => void; busy?: boolean;
+}) {
   return (
-    <button type="button" className="set-row" role="switch" aria-checked={on} onClick={onToggle}>
+    <button type="button" className="set-row" role="switch" aria-checked={on} disabled={busy} onClick={onToggle}>
       <span className="set-ic">
         <Icon name={icon} />
       </span>
       <span className="set-txt">
         <b>{title}</b>
-        <small>{sub}</small>
+        <small aria-live={busy === undefined ? undefined : 'polite'}>{sub}</small>
       </span>
       <span className="set-switch" aria-hidden="true" />
     </button>
@@ -272,7 +276,8 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
             <SwitchRow
               icon="plane"
               title={copy.setTelegram}
-              sub={!member ? copy.setLoginFirst : telegram ? copy.setNotReady : copy.setTelegramSub}
+              sub={!member ? props.loginPendingLabel || props.loginError || copy.setLoginFirst : telegram ? copy.setNotReady : copy.setTelegramSub}
+              busy={!member && Boolean(props.loginPendingLabel)}
               on={member && telegram}
               onToggle={() => (member ? setTelegram(!telegram) : props.onOpenLogin())}
             />

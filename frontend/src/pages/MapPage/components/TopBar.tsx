@@ -45,6 +45,9 @@ interface TopBarProps {
   onToggleAccount: (trigger: 'hover' | 'press') => void;
   onCloseAccount: () => void;
   onOpenLogin: () => void;
+  inlineLogin: boolean;
+  loginPendingLabel: string | null;
+  loginError: string | null;
   onLogout: () => void;
   onSelectMode: (mode: number) => void;
   onEditDestination: () => void;
@@ -224,15 +227,17 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
               className="menu-link"
               id="profileRowBtn"
               role="menuitem"
+              disabled={Boolean(props.loginPendingLabel)}
               onClick={() => {
-                props.onCloseAccount();
+                if (!props.inlineLogin) props.onCloseAccount();
                 props.onOpenLogin();
               }}
             >
-              {copy.login}
+              <span aria-live="polite">{props.loginPendingLabel || copy.login}</span>
             </button>
           )}
         </div>
+        {!session && props.loginError && <p className="menu-login-error" role="alert">{props.loginError}</p>}
 
         <button type="button" className="menu-row" id="menuSettings" role="menuitem" onClick={props.onOpenSettings}>
           <Icon name="gear" />

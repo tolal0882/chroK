@@ -1,5 +1,5 @@
 import { providers } from '../../services/adapters/apiAuth';
-import { Legal, ProviderDialog, TelegramBotDialog, TelegramMiniAppDialog, type Provider } from './components/Accounts';
+import { Legal, ProviderDialog, TelegramBotDialog, type Provider } from './components/Accounts';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authService } from '../../services/authService';
 import type { Session } from '../../services/session';
@@ -41,18 +41,15 @@ function maskEmail(email: string): string {
 
 interface LoginPageProps {
   onClose?: () => void;
-  telegramInitData?: string;
 }
 
 /** The sign-in, register, recovery and verification screens. */
-export function LoginPage({ onClose, telegramInitData }: LoginPageProps) {
+export function LoginPage({ onClose }: LoginPageProps) {
   const screen = useAuthScreen();
   const [lang, setLang] = useState<Lang>(() => (getPreference('lang', 'en') === 'km' ? 'km' : 'en'));
   const t = authCopyFor(lang);
   const theme = useTheme();
-  const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(
-    () => telegramInitData ? { provider: 'telegram', mode: 'login' } : null,
-  );
+  const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(null);
   const [authenticated, setAuthenticated] = useState<Session | null>(null);
   const [leaving, setLeaving] = useState(false);
   const openRegister = () => {
@@ -350,13 +347,8 @@ export function LoginPage({ onClose, telegramInitData }: LoginPageProps) {
 
       {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
       {social?.provider === 'telegram' ? (
-        telegramInitData ? (
-          <TelegramMiniAppDialog data={telegramInitData} lang={lang} mode={social.mode}
-            close={() => setSocial(null)} onAuthenticated={showSuccess} />
-        ) : (
-          <TelegramBotDialog lang={lang} mode={social.mode} close={() => setSocial(null)}
-            onRegister={openRegister} onSignIn={openSignIn} onAuthenticated={showSuccess} />
-        )
+        <TelegramBotDialog lang={lang} mode={social.mode} close={() => setSocial(null)}
+          onRegister={openRegister} onSignIn={openSignIn} onAuthenticated={showSuccess} />
       ) : social && (
         <ProviderDialog
           provider={social.provider}
