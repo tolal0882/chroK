@@ -36,9 +36,10 @@ interface ModalProps {
   description?: string;
   dismissible?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;
+  glass?: boolean;
 }
 
-function Modal({ title, closeLabel, close, children, mark, description, dismissible = true, initialFocus }: ModalProps) {
+function Modal({ title, closeLabel, close, children, mark, description, dismissible = true, initialFocus, glass = false }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -52,7 +53,7 @@ function Modal({ title, closeLabel, close, children, mark, description, dismissi
   return (
     <dialog
       ref={dialog}
-      className="account-dialog"
+      className={glass ? 'account-dialog glass' : 'account-dialog'}
       data-theme={theme}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
@@ -358,7 +359,7 @@ export function ProviderDialog({ provider, mode, lang, close, onRegister, onSign
       hidden={!ready || linked || (error !== null && error !== 'failed')}
       data-busy={busy}
     >
-      <div className="account-provider-widget" ref={mount} aria-busy={busy} />
+      <div className="account-provider-widget" data-provider={provider} ref={mount} aria-busy={busy} />
       {busy && (
         <p className="account-provider-status" role="status">
           {submitting ? t.providerFinishing : provider === 'google' ? t.googleConnectingTitle : t.telegramConnectingTitle}…

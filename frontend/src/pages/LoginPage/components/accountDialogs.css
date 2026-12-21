@@ -6,13 +6,18 @@
   padding: clamp(18px, 5vw, 28px);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--line, var(--ui-line));
   border-radius: 24px;
-  background: var(--panel, var(--ui-panel));
   color: var(--ink, var(--ui-ink));
-  box-shadow: 0 24px 72px rgba(5, 11, 20, 0.3);
   font: 500 14px/1.6 "Plus Jakarta Sans", "Kantumruy Pro", system-ui, sans-serif;
 }
+
+.account-dialog:not(.glass) {
+  border: 1px solid var(--line, var(--ui-line));
+  background: var(--panel, var(--ui-panel));
+  box-shadow: 0 24px 72px rgba(5, 11, 20, 0.3);
+}
+
+.account-dialog.glass { position: fixed; inset: 0; }
 
 .account-dialog:lang(km) {
   font-family: "Kantumruy Pro", "Plus Jakarta Sans", system-ui, sans-serif;
@@ -137,6 +142,9 @@
   justify-content: center;
   width: min(100%, 320px);
 }
+
+/* Match Google's iframe canvas so it stays transparent. The SDK sets the button theme. */
+.account-provider-widget[data-provider="google"] iframe { color-scheme: light; }
 
 .account-provider-slot > * { grid-area: 1 / 1; }
 .account-provider-slot[data-busy="true"] .account-provider-widget { visibility: hidden; }
