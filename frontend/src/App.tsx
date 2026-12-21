@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { authRequest } from './services/adapters/apiAuth';
+import { authRequest, usesSessionCookie } from './services/adapters/apiAuth';
 import { clearSession, readSession, type Session } from './services/session';
-import type { AccountProfile } from './services/authTypes';
+import type { AccountProfile, AuthResult } from './services/authTypes';
 import { useSession } from './hooks/useSession';
 import { authService } from './services/authService';
-import { isTelegramMiniApp } from './lib/platform/telegramMiniApp';
+import { isTelegramMiniApp, telegramMiniAppData } from './lib/platform/telegramMiniApp';
 
 const loadLoginPage = () => import('./pages/LoginPage/LoginPage').then((module) => ({ default: module.LoginPage }));
 const loadMapPage = () => import('./pages/MapPage/MapPage').then((module) => ({ default: module.MapPage }));
@@ -36,6 +36,30 @@ export function App() {
   const [legalDocument, setLegalDocument] = useState(() => entry.get('document'));
   const [account, setAccount] = useState<{ session: Session; profile: AccountProfile } | null>(null);
   const accountRevision = useRef(0);
+  const restoredSession = useRef<Session | null>(null);
+  const [restoreData] = useState(() => !session && entry.get('telegram') !== 'return' && usesSessionCookie()
+    ? telegramMiniAppData() : '');
+  const [restoring, setRestoring] = useState(Boolean(restoreData));
+  const restoreRequest = useRef<Promise<AuthResult> | null>(null);
+
+  useEffect(() => {
+    if (!restoreData) return;
+    let active = true;
+    restoreRequest.current ??= authRequest('telegram/mini-app',
+      { init_data: restoreData, intent: 'resume' }, AbortSignal.timeout?.(4000));
+    void restoreRequest.current.then(({ account: profile }) => {
+      if (!active) return;
+      if (profile && !readSession()) {
+        const recovered: Session = { mode: 'user', startedAt: new Date().toISOString() };
+        restoredSession.current = recovered;
+        setAccount({ session: recovered, profile });
+        authService.startSession(recovered);
+      }
+      setRestoring(false);
+    });
+    return () => { active = false; };
+  }, [restoreData]);
+
   const refreshAccount = useCallback(async () => {
     if (session?.mode !== 'user' || readSession() !== session) return;
     const revision = ++accountRevision.current;
@@ -52,7 +76,7 @@ export function App() {
 
   useEffect(() => {
     if (session?.mode !== 'user') return;
-    void refreshAccount();
+    if (session !== restoredSession.current) void refreshAccount();
     const timer = window.setInterval(refreshAccount, 60000);
     return () => clearInterval(timer);
   }, [session, refreshAccount]);
@@ -103,7 +127,7 @@ export function App() {
     <Suspense fallback={<AppFallback label="Loading Chrok" />}>
       <MapPage session={session} account={account?.session === session ? account.profile : null}
         onRefreshAccount={refreshAccount} onUpdateAccount={updateAccount}
-        enteringFromLogin={enteringMap} onOpenLogin={() => setAuthOpen(true)} />
+        enteringFromLogin={enteringMap} restoringSession={restoring} onOpenLogin={() => setAuthOpen(true)} />
       {(legalDocument === 'terms' || legalDocument === 'privacy') && (
         <PublishedLegal
           kind={legalDocument}

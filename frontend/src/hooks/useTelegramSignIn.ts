@@ -5,7 +5,7 @@ import { authRequest, version } from '../services/adapters/apiAuth';
 import { authService } from '../services/authService';
 import type { Lang } from '../types';
 
-export function useTelegramSignIn(lang: Lang, openWebsiteLogin: () => void, announce: (text: string) => void) {
+export function useTelegramSignIn(lang: Lang, restoringSession: boolean, openWebsiteLogin: () => void, announce: (text: string) => void) {
   const t = authCopyFor(lang);
   const data = telegramMiniAppData();
   const direct = isTelegramMiniApp();
@@ -42,6 +42,7 @@ export function useTelegramSignIn(lang: Lang, openWebsiteLogin: () => void, anno
   }
 
   async function signIn() {
+    if (restoringSession) return;
     if (!direct) {
       openWebsiteLogin();
       return;
@@ -57,7 +58,7 @@ export function useTelegramSignIn(lang: Lang, openWebsiteLogin: () => void, anno
   return {
     direct,
     signIn,
-    pendingLabel: pending ? t.miniAppVerifying : null,
+    pendingLabel: pending || restoringSession ? t.miniAppVerifying : null,
     error,
     needsConsent,
     dismissConsent: () => setNeedsConsent(false),

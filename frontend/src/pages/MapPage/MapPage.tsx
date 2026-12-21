@@ -36,17 +36,18 @@ interface MapPageProps {
   onRefreshAccount: () => Promise<void>;
   onUpdateAccount: (profile: AccountProfile) => void;
   enteringFromLogin: boolean;
+  restoringSession: boolean;
   onOpenLogin: () => void;
 }
 
 /** The main app: a full-bleed 3D flood map with a search bar, panels and navigation. */
-export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, enteringFromLogin, onOpenLogin }: MapPageProps) {
+export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, enteringFromLogin, restoringSession, onOpenLogin }: MapPageProps) {
   const dash = useDashboard();
 
   const { state, commands, sheet, viewport } = dash;
   const { view } = state;
   const { copy } = dash.localeContext;
-  const telegramSignIn = useTelegramSignIn(state.lang, onOpenLogin, dash.toast.show);
+  const telegramSignIn = useTelegramSignIn(state.lang, restoringSession, onOpenLogin, dash.toast.show);
 
   useEffect(() => {
     document.title = 'Chrok · Waterline';

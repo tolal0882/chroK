@@ -13,7 +13,10 @@ from urllib.request import Request as TelegramRequest, urlopen
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.routes.auth import POLICY, create_user, digest, fail, guard, issue, limited, telegram_label, verify_bearer_token
+from app.routes.auth import (
+    POLICY, account_profile, create_user, digest, fail, guard, issue, limited,
+    session_key, telegram_label, verify_bearer_token,
+)
 
 router = APIRouter(prefix="/auth/telegram", tags=["auth"])
 COOKIE = "__Host-chrok-telegram"
@@ -34,7 +37,7 @@ class Finish(BaseModel):
 
 class MiniAppSignIn(BaseModel):
     init_data: str = Field(min_length=1, max_length=8192)
-    intent: Literal["login", "register"] = "login"
+    intent: Literal["login", "register", "resume"] = "login"
     consent: str = Field(default="", max_length=32)
 
 
@@ -75,6 +78,18 @@ async def mini_app_sign_in(request: Request, response: Response, payload: MiniAp
 
     st = request.app.state.chrok
     telegram_id = sender["id"]
+    if payload.intent == "resume":
+        # Restore only an existing session for the Telegram account that opened the app.
+        uid = await st.db.fetchval("""
+            SELECT s.user_id
+            FROM auth_sessions s
+            JOIN auth_identities i ON i.user_id=s.user_id
+            WHERE s.digest=$1 AND s.expires_at>now()
+              AND i.provider='telegram' AND i.subject=$2
+        """, session_key(request), str(telegram_id))
+        account = await account_profile(st.db, uid) if uid is not None else None
+        return {"ok": True, "account": account} if account else fail("not_signed_in")
+
     async with st.db.acquire() as conn, conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock($1::bigint)", telegram_id)
         uid = await telegram_owner(conn, telegram_id)
