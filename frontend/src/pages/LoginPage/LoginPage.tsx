@@ -3,6 +3,7 @@ import { Legal, ProviderDialog, TelegramBotDialog, type Provider } from './compo
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authService } from '../../services/authService';
 import type { Session } from '../../services/session';
+import { saveTelegramWebHandoff, type TelegramWebHandoff } from '../../services/telegramWebHandoff';
 import { useTheme } from '../../hooks/useTheme';
 import mobileCss from './mobile/mobileLogin.css?inline';
 import { authCopyFor } from './authCopy';
@@ -41,17 +42,20 @@ function maskEmail(email: string): string {
 
 interface LoginPageProps {
   onClose?: () => void;
+  initialHandoff?: TelegramWebHandoff | null;
 }
 
 /** The sign-in, register, recovery and verification screens. */
-export function LoginPage({ onClose }: LoginPageProps) {
+export function LoginPage({ onClose, initialHandoff }: LoginPageProps) {
   const screen = useAuthScreen();
   const [lang, setLang] = useState<Lang>(() => (getPreference('lang', 'en') === 'km' ? 'km' : 'en'));
   const t = authCopyFor(lang);
   const theme = useTheme();
-  const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(null);
+  const [social, setSocial] = useState<{ provider: Provider; mode: 'login' | 'register' } | null>(
+    initialHandoff ? { provider: 'telegram', mode: initialHandoff.mode } : null,
+  );
+  const [handoff, setHandoff] = useState(initialHandoff);
   const [authenticated, setAuthenticated] = useState<Session | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const openRegister = () => {
     setSocial(null);
     window.location.hash = '#register';
@@ -64,37 +68,10 @@ export function LoginPage({ onClose }: LoginPageProps) {
     setSocial(null);
     setAuthenticated(session);
     window.location.hash = '#login';
+    authService.startSession(session);
+    saveTelegramWebHandoff(null);
   }, []);
 
-  useEffect(() => {
-    if (!authenticated) return;
-    let hold: number | undefined;
-    let transition: number | undefined;
-    const clearTimers = () => {
-      window.clearTimeout(hold);
-      window.clearTimeout(transition);
-    };
-    const update = () => {
-      clearTimers();
-      setLeaving(false);
-      if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
-      hold = window.setTimeout(() => {
-        setLeaving(true);
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        transition = window.setTimeout(() => authService.startSession(authenticated), reducedMotion ? 0 : 240);
-      }, 900);
-    };
-    update();
-    window.addEventListener('focus', update);
-    window.addEventListener('blur', update);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      clearTimers();
-      window.removeEventListener('focus', update);
-      window.removeEventListener('blur', update);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, [authenticated]);
   const [sms, setSms] = useState(false);
   useEffect(() => {
     void providers().then(config => setSms(Boolean(config.sms))).catch(() => setSms(false));
@@ -274,7 +251,7 @@ export function LoginPage({ onClose }: LoginPageProps) {
   );
 
   return (
-    <div className="login-page" data-theme={theme.theme} data-leaving={leaving || undefined} lang={lang}>
+    <div className="login-page" data-theme={theme.theme} lang={lang}>
       <style>{mobileCss}</style>
       <LoginArt theme={theme.theme} />
 
@@ -347,7 +324,10 @@ export function LoginPage({ onClose }: LoginPageProps) {
 
       {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
       {social?.provider === 'telegram' ? (
-        <TelegramBotDialog lang={lang} mode={social.mode} close={() => setSocial(null)}
+        <TelegramBotDialog lang={lang} mode={social.mode} initialHandoff={handoff} close={() => {
+          setHandoff(null);
+          setSocial(null);
+        }}
           onRegister={openRegister} onSignIn={openSignIn} onAuthenticated={showSuccess} />
       ) : social && (
         <ProviderDialog

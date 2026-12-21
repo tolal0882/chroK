@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { Icon } from '../../../components/Icon';
 import { effectiveTheme, useTheme } from '../../../hooks/useTheme';
 import { authRequest, providers, version } from '../../../services/adapters/apiAuth';
-import type { AccountProfile, AuthResult, Provider } from '../../../services/authTypes';
+import type { AccountProfile, Provider } from '../../../services/authTypes';
 import type { Session } from '../../../services/session';
+import { saveTelegramWebHandoff, type TelegramWebHandoff } from '../../../services/telegramWebHandoff';
 import { authCopyFor, type AuthCopy } from '../authCopy';
 import type { Lang } from '../../../types';
 import { AccountAgreement } from './AccountAgreement';
@@ -152,74 +153,92 @@ export function TelegramMiniAppConsent({ lang, close, onConfirm }: {
   );
 }
 
-export function TelegramBotDialog({ lang, mode, close, onRegister, onSignIn, onAuthenticated }: {
+export function TelegramBotDialog({ lang, mode, close, onRegister, onSignIn, onAuthenticated, initialHandoff }: {
   lang: Lang;
   mode: 'login' | 'register';
   close: () => void;
   onRegister: () => void;
   onSignIn: () => void;
   onAuthenticated: (session: Session) => void;
+  initialHandoff?: TelegramWebHandoff | null;
 }) {
   const t = authCopyFor(lang);
-  const [attempt, setAttempt] = useState<AuthResult['telegram']>();
+  const [request, setRequest] = useState(initialHandoff ?? null);
+  const [waiting, setWaiting] = useState(initialHandoff ?? null);
   const [fallback, setFallback] = useState(false);
   const [expired, setExpired] = useState(false);
   const [retry, setRetry] = useState(0);
+  const attempt = request?.attempt;
 
   useEffect(() => {
+    if (initialHandoff && retry === 0) return;
     let active = true;
-    let checking = false;
-    let timer: number | undefined;
-    let checkOnReturn: (() => void) | undefined;
-    async function start() {
-      const result = await authRequest('telegram/start', { lang });
-      if (!active) return;
-      if (!result.ok || !result.telegram) {
-        setFallback(true);
-        return;
-      }
-      const telegram = result.telegram;
-      const deadline = Date.now() + telegram.expires_in * 1000;
-      setAttempt(telegram);
-      async function check() {
-        if (!active || checking) return;
-        window.clearTimeout(timer);
-        if (Date.now() >= deadline) {
-          setExpired(true);
+    const timer = window.setTimeout(() => {
+      void authRequest('telegram/start', { lang }).then((result) => {
+        if (!active) return;
+        if (!result.telegram) {
+          setFallback(true);
           return;
         }
-        checking = true;
-        const finished = await authRequest('telegram/finish', { verifier: telegram.verifier });
-        if (!active) return;
-        if (finished.session) {
-          onAuthenticated(finished.session);
-        } else if (finished.code === 'telegram_expired') {
-          const existing = await authRequest('session');
-          if (!active) return;
-          if (existing.ok) onAuthenticated({ mode: 'user', startedAt: new Date().toISOString() });
-          else setExpired(true);
-        } else {
-          checking = false;
-          timer = window.setTimeout(check, 3500);
-        }
-      }
-      checkOnReturn = () => {
-        if (document.visibilityState === 'visible') void check();
-      };
-      window.addEventListener('focus', checkOnReturn);
-      document.addEventListener('visibilitychange', checkOnReturn);
-      timer = window.setTimeout(check, 3500);
-    }
-    void start();
+        setRequest({ attempt: result.telegram, mode, expiresAt: Date.now() + result.telegram.expires_in * 1000 });
+      });
+    }, 0);
     return () => {
       active = false;
       window.clearTimeout(timer);
-      if (checkOnReturn) {
-        window.removeEventListener('focus', checkOnReturn);
-        document.removeEventListener('visibilitychange', checkOnReturn);
-      }
     };
-  }, [lang, retry, onAuthenticated]);
+  }, [lang, mode, retry, initialHandoff]);
+
+  useEffect(() => {
+    if (!waiting) return;
+    let active = true;
+    let checking = false;
+    let timer: number | undefined;
+    const complete = (session: Session) => {
+      onAuthenticated(session);
+      if (!document.hasFocus()) window.focus();
+    };
+    async function check() {
+      if (!active || checking || !waiting) return;
+      checking = true;
+      window.clearTimeout(timer);
+      const finished = await authRequest('telegram/finish', { verifier: waiting.attempt.verifier }, AbortSignal.timeout?.(4500));
+      if (!active) return;
+      if (finished.session) {
+        complete(finished.session);
+        return;
+      }
+      if (finished.code === 'telegram_expired' || Date.now() >= waiting.expiresAt) {
+        const existing = await authRequest('session', undefined, AbortSignal.timeout?.(4500));
+        if (!active) return;
+        if (existing.account) complete({ mode: 'user', startedAt: new Date().toISOString() });
+        else {
+          saveTelegramWebHandoff(null);
+          setExpired(true);
+          setWaiting(null);
+        }
+        return;
+      }
+      checking = false;
+      timer = window.setTimeout(check, document.hidden ? 3500 : 2000);
+    }
+    const checkWhenVisible = () => {
+      if (!document.hidden) void check();
+    };
+    document.addEventListener('visibilitychange', checkWhenVisible);
+    window.addEventListener('focus', checkWhenVisible);
+    window.addEventListener('pageshow', checkWhenVisible);
+    window.addEventListener('online', checkWhenVisible);
+    timer = window.setTimeout(check, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', checkWhenVisible);
+      window.removeEventListener('focus', checkWhenVisible);
+      window.removeEventListener('pageshow', checkWhenVisible);
+      window.removeEventListener('online', checkWhenVisible);
+    };
+  }, [waiting, onAuthenticated]);
 
   if (fallback) return (
     <ProviderDialog provider="telegram" mode={mode} lang={lang} close={close}
@@ -237,24 +256,30 @@ export function TelegramBotDialog({ lang, mode, close, onRegister, onSignIn, onA
     description={t.telegramBotDescription}
     mark={<TelegramIcon />}
     closeLabel={t.closeDialog}
-    close={close}
+    close={() => {
+      saveTelegramWebHandoff(null);
+      close();
+    }}
   >
     {expired ? (
       <>
         <p className="account-provider-feedback" role="status">{t.telegramBotExpired}</p>
         <button type="button" className="account-dialog-action" onClick={() => {
-          setAttempt(undefined);
+          setRequest(null);
           setExpired(false);
           setRetry((current) => current + 1);
         }}>{t.telegramBotRetry}</button>
       </>
-    ) : attempt ? (
+    ) : request && attempt ? (
       <>
         <div className="account-telegram-code">
           <span>{t.telegramBotCode}</span>
           <strong>{attempt.code}</strong>
         </div>
-        <a className="account-dialog-action" href={appLink}>
+        <a className="account-dialog-action" href={appLink} onClick={() => {
+          saveTelegramWebHandoff(request);
+          setWaiting(request);
+        }}>
           {t.openTelegram}
         </a>
         <p className="account-provider-status account-telegram-wait" role="status">{t.telegramBotWaiting}</p>

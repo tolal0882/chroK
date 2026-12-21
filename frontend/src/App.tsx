@@ -5,6 +5,8 @@ import type { AccountProfile, AuthResult } from './services/authTypes';
 import { useSession } from './hooks/useSession';
 import { authService } from './services/authService';
 import { isTelegramMiniApp, telegramMiniAppData } from './lib/platform/telegramMiniApp';
+import { readTelegramWebHandoff, saveTelegramWebHandoff } from './services/telegramWebHandoff';
+import './styles/loginTransition.css';
 
 const loadLoginPage = () => import('./pages/LoginPage/LoginPage').then((module) => ({ default: module.LoginPage }));
 const loadMapPage = () => import('./pages/MapPage/MapPage').then((module) => ({ default: module.MapPage }));
@@ -80,8 +82,23 @@ export function App() {
     const timer = window.setInterval(refreshAccount, 60000);
     return () => clearInterval(timer);
   }, [session, refreshAccount]);
-  const [authOpen, setAuthOpen] = useState(false);
-  const [enteringMap, setEnteringMap] = useState(false);
+  const [initialHandoff, setInitialHandoff] = useState(() =>
+    !session && !isTelegramMiniApp() ? readTelegramWebHandoff() : null);
+  const [authView, setAuthView] = useState<'closed' | 'open' | 'closing'>(initialHandoff ? 'open' : 'closed');
+  const authOpen = authView !== 'closed';
+
+  const closeLogin = useCallback(() => {
+    saveTelegramWebHandoff(null);
+    setInitialHandoff(null);
+    const animate = !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setAuthView(animate ? 'closing' : 'closed');
+  }, []);
+
+  useEffect(() => {
+    if (authView !== 'closing') return;
+    const timer = window.setTimeout(() => setAuthView('closed'), 280);
+    return () => window.clearTimeout(timer);
+  }, [authView]);
 
   useEffect(() => {
     if (entry.get('telegram') !== 'return') return;
@@ -94,7 +111,7 @@ export function App() {
         const existing = await authRequest('session');
         if (!active) return;
         if (existing.ok) authService.startSession({ mode: 'user', startedAt: new Date().toISOString() });
-        else if (!isTelegramMiniApp()) setAuthOpen(true);
+        else if (!isTelegramMiniApp()) setAuthView('open');
       }
       const url = new URL(location.href);
       url.searchParams.delete('telegram');
@@ -105,42 +122,46 @@ export function App() {
   }, [entry]);
 
   useEffect(() => {
-    if (session && authOpen) {
-      setEnteringMap(true);
-      setAuthOpen(false);
-    }
-  }, [session, authOpen]);
+    if (session && authView === 'open') closeLogin();
+  }, [session, authView, closeLogin]);
 
   useEffect(() => {
     /* Drop the login screen's #hash whenever the map is active. */
     if (!authOpen && location.hash) history.replaceState(null, '', location.pathname + location.search);
   }, [authOpen]);
 
-  if (authOpen) {
-    return (
-      <Suspense fallback={<AppFallback label="Loading sign in" />}>
-        <LoginPage onClose={() => setAuthOpen(false)} />
-      </Suspense>
-    );
-  }
   return (
-    <Suspense fallback={<AppFallback label="Loading Chrok" />}>
-      <MapPage session={session} account={account?.session === session ? account.profile : null}
-        onRefreshAccount={refreshAccount} onUpdateAccount={updateAccount}
-        enteringFromLogin={enteringMap} restoringSession={restoring} onOpenLogin={() => setAuthOpen(true)} />
-      {(legalDocument === 'terms' || legalDocument === 'privacy') && (
-        <PublishedLegal
-          kind={legalDocument}
-          lang={entry.get('lang') === 'km' ? 'km' : 'en'}
-          close={() => {
-            setLegalDocument(null);
-            const url = new URL(location.href);
-            url.searchParams.delete('document');
-            url.searchParams.delete('lang');
-            history.replaceState(null, '', url);
-          }}
-        />
+    <>
+      <div inert={authOpen}>
+        <Suspense fallback={<AppFallback label="Loading Chrok" />}>
+          <MapPage session={session} account={account?.session === session ? account.profile : null}
+            onRefreshAccount={refreshAccount} onUpdateAccount={updateAccount}
+            restoringSession={restoring} onOpenLogin={() => setAuthView('open')} />
+        </Suspense>
+      </div>
+      {authOpen && (
+        <Suspense fallback={null}>
+          <div className="login-transition" data-closing={authView === 'closing' || undefined}
+            inert={authView === 'closing'}>
+            <LoginPage onClose={closeLogin} initialHandoff={initialHandoff} />
+          </div>
+        </Suspense>
       )}
-    </Suspense>
+      <Suspense fallback={null}>
+        {(legalDocument === 'terms' || legalDocument === 'privacy') && (
+          <PublishedLegal
+            kind={legalDocument}
+            lang={entry.get('lang') === 'km' ? 'km' : 'en'}
+            close={() => {
+              setLegalDocument(null);
+              const url = new URL(location.href);
+              url.searchParams.delete('document');
+              url.searchParams.delete('lang');
+              history.replaceState(null, '', url);
+            }}
+          />
+        )}
+      </Suspense>
+    </>
   );
 }

@@ -1,0 +1,25 @@
+.login-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-transition {
+    animation: login-fade-in 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .login-transition[data-closing="true"] {
+    animation: login-fade-out 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+}
+
+@keyframes login-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes login-fade-out {
+  to { opacity: 0; }
+}

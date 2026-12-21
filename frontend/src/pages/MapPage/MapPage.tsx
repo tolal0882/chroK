@@ -35,13 +35,12 @@ interface MapPageProps {
   account: AccountProfile | null;
   onRefreshAccount: () => Promise<void>;
   onUpdateAccount: (profile: AccountProfile) => void;
-  enteringFromLogin: boolean;
   restoringSession: boolean;
   onOpenLogin: () => void;
 }
 
 /** The main app: a full-bleed 3D flood map with a search bar, panels and navigation. */
-export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, enteringFromLogin, restoringSession, onOpenLogin }: MapPageProps) {
+export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, restoringSession, onOpenLogin }: MapPageProps) {
   const dash = useDashboard();
 
   const { state, commands, sheet, viewport } = dash;
@@ -116,7 +115,6 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, e
           style={appStyle}
           data-drawer={state.drawerOpen ? 'open' : 'closed'}
           data-view={view}
-          data-entering-from-login={enteringFromLogin || undefined}
           data-menu-push={menuPush > 0 ? 'true' : undefined}
           data-settings={settingsOpen ? (settingsInSidebar ? 'sidebar' : 'page') : undefined}
           onKeyDown={(event) => {
