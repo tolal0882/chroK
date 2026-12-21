@@ -1,5 +1,5 @@
 type ReceiveEvent = (name: string, data: unknown) => void;
-type SendEvent = (name: string) => void;
+type SendEvent = (name: string, data?: Record<string, unknown>) => void;
 
 declare global {
   interface Window {
@@ -15,10 +15,11 @@ const launchParams = new URLSearchParams(typeof location === 'undefined' ? '' : 
 const launchData = launchParams.get('tgWebAppData') ?? '';
 const webTelegramOrigin = 'https://web.telegram.org';
 const edges = ['top', 'right', 'bottom', 'left'] as const;
+const fullscreenResponseMs = 500;
 
 export const telegramInsetsChanged = 'chrok:telegram-insets-changed';
 let send: SendEvent | undefined;
-let readySent = false;
+let onMapReady: (() => void) | undefined;
 
 /** This only detects a Mini App launch. The server authenticates the signed data. */
 export function telegramMiniAppData(): string {
@@ -42,21 +43,91 @@ export function setupTelegramMiniApp(): void {
   const bridge = window.TelegramWebviewProxy;
   const external = window.external as (External & { notify?: (message: string) => void }) | undefined;
   const parent = window.parent;
+  let post: SendEvent;
   if (bridge) {
-    send = (name) => bridge.postEvent(name, '""');
+    post = (name, data) => bridge.postEvent(name, JSON.stringify(data ?? ''));
   } else if (external?.notify) {
-    send = (eventType) => external.notify!(JSON.stringify({ eventType }));
+    post = (eventType, eventData) => external.notify!(JSON.stringify({ eventType, eventData }));
   } else if (isTelegramWebFrame()) {
-    send = (eventType) => parent.postMessage(JSON.stringify({ eventType }), webTelegramOrigin);
+    post = (eventType, eventData) => parent.postMessage(JSON.stringify({ eventType, eventData }), webTelegramOrigin);
   } else {
     return;
   }
+  send = post;
 
   const root = document.documentElement;
   root.dataset.telegramMiniApp = '';
+  const fullscreenFlag = launchParams.get('tgWebAppFullscreen');
+  let fullscreen = fullscreenFlag === '1' || fullscreenFlag === 'true';
+  const version = Number.parseInt(launchParams.get('tgWebAppVersion') ?? '', 10);
+  let supportsFullscreen = Number.isNaN(version) || version >= 8;
+  let active = true;
+  let ready = false;
+  let expanded = false;
+  let fullscreenTimer: number | undefined;
+
+  const stopFullscreenTimer = () => {
+    window.clearTimeout(fullscreenTimer);
+    fullscreenTimer = undefined;
+  };
+  const expand = () => {
+    if (expanded) return;
+    expanded = true;
+    post('web_app_expand');
+  };
+  const enterFullscreen = (reopened = false) => {
+    if (!ready || !active || fullscreenTimer !== undefined) return;
+    if (fullscreen) {
+      if (reopened) post('web_app_request_fullscreen');
+      return;
+    }
+    if (!supportsFullscreen) {
+      expand();
+      return;
+    }
+    // Some hosts ignore the first request while their window is opening.
+    fullscreenTimer = window.setTimeout(() => {
+      fullscreenTimer = undefined;
+      expand();
+      if (active && !fullscreen && supportsFullscreen) {
+        fullscreenTimer = window.setTimeout(() => {
+          fullscreenTimer = undefined;
+          post('web_app_request_fullscreen');
+        }, fullscreenResponseMs);
+      }
+    }, fullscreenResponseMs);
+    post('web_app_request_fullscreen');
+  };
+
   const receive: ReceiveEvent = (name, data) => {
+    if (name === 'fullscreen_changed') {
+      const state = (data as { is_fullscreen?: boolean } | null)?.is_fullscreen;
+      if (typeof state === 'boolean') {
+        fullscreen = state;
+        if (state) stopFullscreenTimer();
+      }
+      return;
+    }
     if (name === 'fullscreen_failed') {
-      if ((data as { error?: string } | null)?.error !== 'ALREADY_FULLSCREEN') send?.('web_app_expand');
+      stopFullscreenTimer();
+      if ((data as { error?: string } | null)?.error === 'ALREADY_FULLSCREEN') {
+        fullscreen = true;
+      } else {
+        supportsFullscreen = false;
+        if (ready && active) expand();
+      }
+      return;
+    }
+    if (name === 'visibility_changed') {
+      const visible = (data as { is_visible?: boolean } | null)?.is_visible;
+      if (typeof visible !== 'boolean' || visible === active) return;
+      active = visible;
+      if (active) {
+        expanded = false;
+        enterFullscreen(true);
+      } else {
+        stopFullscreenTimer();
+      }
       return;
     }
 
@@ -107,26 +178,27 @@ export function setupTelegramMiniApp(): void {
       }
       if (typeof message?.eventType === 'string') receive(message.eventType, message.eventData);
     });
-    send('iframe_ready');
+    post('iframe_ready', { reload_supported: false });
   }
 
-  const fullscreen = launchParams.has('tgWebAppFullscreen');
   if (platform === 'ios' && fullscreen) {
     // Reserve the native row until Telegram sends its first inset measurement.
     root.style.setProperty('--telegram-content-top', '56px');
   }
 
-  if (Number.parseInt(launchParams.get('tgWebAppVersion') ?? '', 10) >= 8) {
-    if (!fullscreen) send('web_app_request_fullscreen');
-    send('web_app_request_safe_area');
-    send('web_app_request_content_safe_area');
-  } else {
-    send('web_app_expand');
+  if (supportsFullscreen) {
+    post('web_app_request_safe_area');
+    post('web_app_request_content_safe_area');
   }
+  onMapReady = () => {
+    ready = true;
+    post('web_app_ready');
+    enterFullscreen();
+  };
 }
 
 export function notifyTelegramMapReady(): void {
-  if (!send || readySent) return;
-  readySent = true;
-  send('web_app_ready');
+  const notify = onMapReady;
+  onMapReady = undefined;
+  notify?.();
 }
