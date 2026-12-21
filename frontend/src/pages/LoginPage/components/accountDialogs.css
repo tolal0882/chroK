@@ -19,6 +19,12 @@
 
 .account-dialog.glass { position: fixed; inset: 0; }
 
+:root[data-telegram-mini-app] .account-dialog.glass {
+  inset: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
+  max-height: calc(100dvh - 32px - var(--app-safe-top) - var(--app-safe-bottom));
+  max-width: calc(100vw - 32px - var(--app-safe-left) - var(--app-safe-right));
+}
+
 .account-dialog:lang(km) {
   font-family: "Kantumruy Pro", "Plus Jakarta Sans", system-ui, sans-serif;
 }

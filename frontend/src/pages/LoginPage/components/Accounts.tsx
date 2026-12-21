@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import { effectiveTheme, useTheme } from '../../../hooks/useTheme';
 import { authRequest, providers, version } from '../../../services/adapters/apiAuth';
@@ -116,73 +116,37 @@ export function PublishedLegal({ kind, lang, close }: { kind: 'terms' | 'privacy
   return <Legal title={kind === 'terms' ? t.termsName : t.privacyName} t={t} lang={lang} close={close} />;
 }
 
-export function TelegramMiniAppDialog({ data, lang, mode, close, onAuthenticated }: {
-  data: string;
+export function TelegramMiniAppConsent({ lang, close, onConfirm }: {
   lang: Lang;
-  mode: 'login' | 'register';
   close: () => void;
-  onAuthenticated: (session: Session) => void;
+  onConfirm: () => Promise<string | null>;
 }) {
   const t = authCopyFor(lang);
   const approvalId = useId();
-  const initialRequest = useRef<Promise<AuthResult> | null>(null);
-  const [code, setCode] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [legal, setLegal] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const needsTerms = code === 'consent_required';
-  const finish = useCallback((result: AuthResult) => {
-    if (result.session) onAuthenticated(result.session);
-    else setCode(result.code ?? 'network_error');
-  }, [onAuthenticated]);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    initialRequest.current ??= authRequest('telegram/mini-app', { init_data: data, intent: mode });
-    void initialRequest.current.then((result) => { if (active) finish(result); });
-    return () => { active = false; };
-  }, [data, mode, finish]);
-
-  const submit = async (intent: 'login' | 'register') => {
+  const submit = async () => {
+    if (!accepted || submitting) return;
     setSubmitting(true);
-    const result = await authRequest('telegram/mini-app', {
-      init_data: data, intent, ...(intent === 'register' ? { consent: version } : {}),
-    });
-    setSubmitting(false);
-    finish(result);
+    setError(null);
+    const failure = await onConfirm();
+    if (failure) {
+      setError(failure);
+      setSubmitting(false);
+    }
   };
 
-  let error: string | null = null;
-  if (code === 'already_exists') error = t.socialAccountExists;
-  else if (code === 'link_required') error = t.miniAppLinkRequired;
-  else if (code === 'invalid_identity' || code === 'used_identity' || code === 'telegram_init_expired') error = t.miniAppReopen;
-  else if (code && !needsTerms) error = t.miniAppUnavailable;
-
   return (
-    <Modal
-      title={t.providerTitle(needsTerms ? 'register' : mode, t.telegram)}
-      description={needsTerms ? t.providerDescription.register : undefined}
-      mark={<TelegramIcon />}
-      closeLabel={t.closeDialog}
-      close={close}
-      dismissible={!submitting}
-    >
-      {!code && <p className="account-provider-status" role="status">{t.telegramConnectingTitle}…</p>}
-      {needsTerms && (
-        <>
-          <AccountAgreement id={approvalId} checked={accepted} disabled={submitting} onChange={setAccepted} onLegal={setLegal} t={t} />
-          <button type="button" className="account-dialog-action" disabled={!accepted || submitting} onClick={() => void submit('register')}>
-            {submitting ? t.providerFinishing : t.createAccountBtn}
-          </button>
-        </>
-      )}
+    <Modal title={t.providerTitle('register', t.telegram)} description={t.providerDescription.register}
+      mark={<TelegramIcon />} closeLabel={t.closeDialog} close={close} dismissible={!submitting} glass>
+      <AccountAgreement id={approvalId} checked={accepted} disabled={submitting} onChange={setAccepted} onLegal={setLegal} t={t} />
       {error && <p className="account-provider-feedback" role="alert">{error}</p>}
-      {error && (
-        <button type="button" className="account-dialog-action" disabled={submitting}
-          onClick={code === 'already_exists' ? () => void submit('login') : close}>
-          {submitting ? t.providerFinishing : code === 'already_exists' ? t.signInLink : t.miniAppOtherSignIn}
-        </button>
-      )}
+      <button type="button" className="account-dialog-action" disabled={!accepted || submitting} onClick={() => void submit()}>
+        {submitting ? t.providerFinishing : t.createAccountBtn}
+      </button>
       {legal && <Legal title={legal} t={t} close={() => setLegal('')} />}
     </Modal>
   );

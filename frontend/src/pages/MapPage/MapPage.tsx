@@ -6,9 +6,12 @@ import dashboardCss from '../../styles/dashboard.css?inline';
 import responsiveCss from '../../styles/responsive.css?inline';
 import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
+import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
 import { STORM_TINT } from '../../lib/floodRisk';
+import { notifyTelegramMapReady, telegramInsetsChanged } from '../../lib/platform/telegramMiniApp';
 import type { Session } from '../../services/session';
 import type { AccountProfile } from '../../services/authTypes';
+import { TelegramMiniAppConsent } from '../LoginPage/components/Accounts';
 import { AccountConfirmation } from './components/AccountConfirmation';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { ForecastPanel } from './components/ForecastPanel';
@@ -43,9 +46,11 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, e
   const { state, commands, sheet, viewport } = dash;
   const { view } = state;
   const { copy } = dash.localeContext;
+  const telegramSignIn = useTelegramSignIn(state.lang, onOpenLogin, dash.toast.show);
 
   useEffect(() => {
     document.title = 'Chrok · Waterline';
+    notifyTelegramMapReady();
   }, []);
 
   useEffect(() => {
@@ -86,7 +91,11 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, e
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(menu);
-    return () => observer.disconnect();
+    window.addEventListener(telegramInsetsChanged, measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener(telegramInsetsChanged, measure);
+    };
   }, [dash.accountOpen, dash.appRef, viewport.wide, sheet.sheetPx]);
 
   const appStyle = useMemo(
@@ -159,7 +168,10 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, e
             onCloseSettings={closeSettings}
             onToggleAccount={commands.toggleAccountMenu}
             onCloseAccount={commands.closeAccount}
-            onOpenLogin={onOpenLogin}
+            onOpenLogin={telegramSignIn.signIn}
+            inlineLogin={telegramSignIn.direct}
+            loginPendingLabel={telegramSignIn.pendingLabel}
+            loginError={telegramSignIn.error}
             onLogout={() => {
               commands.closeAccount();
               setConfirmLogout(true);
@@ -282,12 +294,18 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, e
               onSelectTheme={commands.setThemeMode}
               onSelectMapStyle={commands.setMapStyle}
               onChangeGlass={commands.setLiquidGlassLevel}
-              onOpenLogin={onOpenLogin}
+              onOpenLogin={telegramSignIn.signIn}
+              loginPendingLabel={telegramSignIn.pendingLabel}
+              loginError={telegramSignIn.error}
               onOpenPlace={commands.openPlace}
               onChangePlace={commands.addSaved}
               onRemovePlace={commands.removeSaved}
               onClose={closeSettings}
             />
+          )}
+
+          {!session && telegramSignIn.needsConsent && (
+            <TelegramMiniAppConsent lang={state.lang} close={telegramSignIn.dismissConsent} onConfirm={telegramSignIn.register} />
           )}
 
           {confirmLogout && (

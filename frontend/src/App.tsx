@@ -4,7 +4,7 @@ import { clearSession, readSession, type Session } from './services/session';
 import type { AccountProfile } from './services/authTypes';
 import { useSession } from './hooks/useSession';
 import { authService } from './services/authService';
-import { telegramMiniAppData } from './lib/platform/telegramMiniApp';
+import { isTelegramMiniApp } from './lib/platform/telegramMiniApp';
 
 const loadLoginPage = () => import('./pages/LoginPage/LoginPage').then((module) => ({ default: module.LoginPage }));
 const loadMapPage = () => import('./pages/MapPage/MapPage').then((module) => ({ default: module.MapPage }));
@@ -70,7 +70,7 @@ export function App() {
         const existing = await authRequest('session');
         if (!active) return;
         if (existing.ok) authService.startSession({ mode: 'user', startedAt: new Date().toISOString() });
-        else setAuthOpen(true);
+        else if (!isTelegramMiniApp()) setAuthOpen(true);
       }
       const url = new URL(location.href);
       url.searchParams.delete('telegram');
@@ -95,7 +95,7 @@ export function App() {
   if (authOpen) {
     return (
       <Suspense fallback={<AppFallback label="Loading sign in" />}>
-        <LoginPage telegramInitData={telegramMiniAppData()} onClose={() => setAuthOpen(false)} />
+        <LoginPage onClose={() => setAuthOpen(false)} />
       </Suspense>
     );
   }
