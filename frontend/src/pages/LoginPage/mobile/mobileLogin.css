@@ -588,16 +588,6 @@ body:has(.login-page[data-theme="dark"]) {
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .login-page[data-leaving="true"] :is(.m-login, .m-top-controls) {
-    animation: login-exit 240ms ease-in both;
-  }
-}
-
-@keyframes login-exit {
-  to { opacity: 0; transform: translateY(-6px); }
-}
-
 .m-guest {
   margin-top: -6px;
   background: var(--quiet);

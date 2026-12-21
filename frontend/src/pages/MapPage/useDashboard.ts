@@ -1476,7 +1476,7 @@ export function useDashboard() {
         (element as HTMLElement).isContentEditable);
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || appRef.current?.closest('[inert]')) return;
       const current = commandsRef.current;
       const live = stateRef.current;
       if (event.key === 'Escape') {

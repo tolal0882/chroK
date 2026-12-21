@@ -329,7 +329,7 @@ async def webhook(request: Request):
                 return {"ok": True}
             await send_message(
                 token, sender["id"],
-                "បានជោគជ័យ។ សូមត្រឡប់ទៅផ្ទាំង Chrok ដើម ដើម្បីបើកផែនទី។" if lang == "km"
-                else "Success! Switch back to the original Chrok tab. It will open the map.",
+                "បានបញ្ជាក់។ ផ្ទាំង Chrok ដើមរបស់អ្នកនឹងបញ្ចប់ការចូលគណនីដោយស្វ័យប្រវត្តិ។" if lang == "km"
+                else "Approved. Your original Chrok tab will finish signing you in automatically.",
             )
     return {"ok": True}
