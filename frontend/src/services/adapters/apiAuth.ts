@@ -6,9 +6,10 @@ import type { AuthAdapter, AuthResult } from '../authTypes';
 export const version = '2026-12-20';
 const proxied = import.meta.env.PROD && CONFIG.apiBaseUrl === 'https://chork-v2-production.up.railway.app';
 const base = proxied ? '' : CONFIG.apiBaseUrl;
+export const usesSessionCookie = () => proxied && !isTelegramWebFrame();
 export const providers = () => fetch(base + '/auth/providers').then(r => r.json());
 
-export async function authRequest(path: string, body?: unknown): Promise<AuthResult> {
+export async function authRequest(path: string, body?: unknown, signal?: AbortSignal): Promise<AuthResult> {
   const token = readSession()?.accessToken;
   // Telegram Web embeds Chrok cross-site, where the first-party session cookie cannot be relied on.
   const embedded = isTelegramWebFrame();
@@ -16,10 +17,11 @@ export async function authRequest(path: string, body?: unknown): Promise<AuthRes
     const res = await fetch(base + '/auth/' + path, {
       method: body ? 'POST' : 'GET',
       credentials: embedded ? 'omit' : 'same-origin',
+      signal,
       headers: {
         'Content-Type': 'application/json',
         'X-Chrok-Auth': '1',
-        'X-Chrok-Session': proxied && !embedded ? 'cookie' : 'bearer',
+        'X-Chrok-Session': usesSessionCookie() ? 'cookie' : 'bearer',
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
       body: JSON.stringify(body),
