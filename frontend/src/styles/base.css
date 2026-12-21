@@ -1,5 +1,8 @@
 [hidden]{display:none!important}
 html,body{height:100%;height:100dvh}
+:root{--app-safe-top:env(safe-area-inset-top,0px);--map-controls-top:0px}
+/* The WebView and Telegram report the same device inset. The native control row is extra. */
+:root[data-telegram-ios]{--app-safe-top:calc(max(env(safe-area-inset-top,0px),var(--telegram-device-top,0px)) + var(--telegram-content-top,0px));--map-controls-top:var(--app-safe-top)}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-b);margin:0;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;transition:background-color .3s ease,color .3s ease}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
