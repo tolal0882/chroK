@@ -8,11 +8,12 @@ interface AccountConfirmationProps {
   description: string;
   confirmLabel: string;
   mark?: ReactNode;
+  glass?: boolean;
   onClose: () => void;
   onConfirm: () => Promise<string | null>;
 }
 
-export function AccountConfirmation({ title, description, confirmLabel, mark, onClose, onConfirm }: AccountConfirmationProps) {
+export function AccountConfirmation({ title, description, confirmLabel, mark, glass, onClose, onConfirm }: AccountConfirmationProps) {
   const { copy, lang } = useLocale();
   const cancel = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
@@ -31,7 +32,7 @@ export function AccountConfirmation({ title, description, confirmLabel, mark, on
 
   return (
     <AccountModal title={title} description={description} mark={mark} closeLabel={authCopyFor(lang).closeDialog}
-      close={onClose} dismissible={!pending} initialFocus={cancel}>
+      close={onClose} dismissible={!pending} initialFocus={cancel} glass={glass}>
       {error && <p className="account-provider-feedback" role="alert">{error}</p>}
       <div className="account-confirm-actions" aria-busy={pending}>
         <button type="button" ref={cancel} disabled={pending} onClick={onClose}>{copy.cancelAction}</button>

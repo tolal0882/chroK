@@ -292,6 +292,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, e
 
           {confirmLogout && (
             <AccountConfirmation
+              glass
               title={copy.logoutTitle}
               description={copy.logoutDescription}
               confirmLabel={copy.logout}
