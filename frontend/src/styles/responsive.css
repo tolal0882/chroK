@@ -3,7 +3,7 @@
    or in right-anchored FAB rails, so the city stays visible and interactive. */
 /* ---------- phone portrait / ordinary mobile viewport ---------- */
 @media (max-width:767px){
-  .top{top:calc(8px + env(safe-area-inset-top,0px));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));gap:6px}
+  .top{top:calc(8px + var(--app-safe-top));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));gap:6px}
   .search{height:56px;gap:8px;padding:0 8px;border-radius:16px}
   .avatar{width:40px;height:40px}
   .profile-btn,.search-fab{width:44px;height:44px}
@@ -25,15 +25,15 @@
   .app{--fabTop:76px;--layersTop:76px}
   .app[data-view="dir"]{--fabTop:186px;--layersTop:186px}
   .fab-r{right:max(10px,env(safe-area-inset-right,0px));gap:8px}
-  .fab-r.high{top:var(--fabTop)}
+  .fab-r.high{top:calc(var(--fabTop) + var(--map-controls-top))}
   .rb{width:48px;height:48px}
   .rb.dirb{width:52px;height:52px;border-radius:16px}
 
-  .layers{top:var(--layersTop);right:max(10px,env(safe-area-inset-right,0px));margin-right:50px;width:min(300px,calc(100vw - 72px));grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px;border-radius:18px}
+  .layers{top:calc(var(--layersTop) + var(--map-controls-top));right:max(10px,env(safe-area-inset-right,0px));margin-right:50px;width:min(300px,calc(100vw - 72px));grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px;border-radius:18px}
   .lay span.sq{width:42px;height:42px;border-radius:12px}
   .layers .lay.trow{grid-column:1/-1}
 
-  .spanel{top:calc(70px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-height:min(320px,calc(100dvh - 130px - var(--kb,0px)))}
+  .spanel{top:calc(70px + var(--app-safe-top));left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-height:min(320px,calc(100dvh - 130px - var(--map-controls-top) - var(--kb,0px)))}
   .storm{left:max(10px,env(safe-area-inset-left,0px));max-width:calc(100vw - 72px)}
   .storm button{min-width:40px}
   .attr{left:max(10px,env(safe-area-inset-left,0px))}
@@ -51,7 +51,7 @@
    and right-bottom map controls. Applies to all landscape phones. */
 @media (max-height:599px) and (orientation:landscape){
   .app{--sideW:min(340px,44vw);--sideLeft:max(12px,env(safe-area-inset-left,0px))}
-  .top{top:calc(12px + env(safe-area-inset-top,0px));left:calc(var(--sideLeft) + var(--sideW) + 12px);right:max(12px,env(safe-area-inset-right,0px));margin-inline:auto;width:min(380px,calc(100vw - var(--sideW) - var(--sideLeft) - 24px));max-width:calc(100vw - var(--sideW) - var(--sideLeft) - 24px);padding:0;gap:6px;align-items:stretch}
+  .top{top:calc(12px + var(--app-safe-top));left:calc(var(--sideLeft) + var(--sideW) + 12px);right:max(12px,env(safe-area-inset-right,0px));margin-inline:auto;width:min(380px,calc(100vw - var(--sideW) - var(--sideLeft) - 24px));max-width:calc(100vw - var(--sideW) - var(--sideLeft) - 24px);padding:0;gap:6px;align-items:stretch}
   .app[data-drawer="closed"] .top{left:max(12px,env(safe-area-inset-left,0px));width:min(420px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
   .search{width:100%;height:48px;border-radius:16px;padding:0 8px;gap:6px;box-sizing:border-box}
   .search.searching{width:100%}
@@ -63,10 +63,10 @@
   .chips{gap:6px;padding-bottom:2px;width:100%;max-width:100%;justify-content:flex-start}
   .chip{min-height:36px;padding:6px 11px;font-size:12.5px}
   .sheet-chips .chip.chip-expand:not([aria-pressed="true"]){width:auto;min-height:36px;padding:0}
-  .profile-menu{top:54px;right:0;width:min(260px,calc(100vw - var(--sideW) - 28px));max-height:calc(100dvh - 68px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:12px;gap:10px}
-  .dir-top{width:100%;max-height:calc(100dvh - 24px);overflow-y:auto;padding:6px 8px 0;box-sizing:border-box}
+  .profile-menu{top:54px;right:0;width:min(260px,calc(100vw - var(--sideW) - 28px));max-height:calc(100dvh - 68px - var(--app-safe-top) - env(safe-area-inset-bottom,0px));padding:12px;gap:10px}
+  .dir-top{width:100%;max-height:calc(100dvh - 24px - var(--map-controls-top));overflow-y:auto;padding:6px 8px 0;box-sizing:border-box}
 
-  .sheet{left:var(--sideLeft);right:auto;top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:var(--sideW);height:auto!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:22px;border:1px solid var(--gedge);overflow:hidden}
+  .sheet{left:var(--sideLeft);right:auto;top:calc(12px + var(--app-safe-top));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:var(--sideW);height:auto!important;max-height:calc(100dvh - 24px - var(--app-safe-top) - env(safe-area-inset-bottom,0px));border-radius:22px;border:1px solid var(--gedge);overflow:hidden}
   .app[data-drawer="closed"] .sheet{bottom:auto;width:54px;height:48px!important;max-height:48px;border-radius:999px}
   .app[data-drawer="closed"] .sheet .pane{display:none}
   .handle{display:flex;align-items:center;justify-content:flex-end;min-height:40px;padding:4px 8px;cursor:pointer;touch-action:auto}
@@ -76,7 +76,7 @@
   .app[data-drawer="closed"] .drawer-tog svg.i{transform:rotate(-90deg)}
   .app[data-drawer="closed"] .handle{justify-content:center;padding:4px}
   .pane{gap:10px;padding:0 14px 14px}
-  .spanel{inset:auto;left:calc(var(--sideLeft) + var(--sideW) + 12px);right:max(12px,env(safe-area-inset-right,0px));margin-inline:auto;top:calc(66px + env(safe-area-inset-top,0px));width:min(380px,calc(100vw - var(--sideW) - var(--sideLeft) - 24px));box-sizing:border-box;max-height:calc(100dvh - 80px - var(--kb,0px));border-radius:20px}
+  .spanel{inset:auto;left:calc(var(--sideLeft) + var(--sideW) + 12px);right:max(12px,env(safe-area-inset-right,0px));margin-inline:auto;top:calc(66px + var(--app-safe-top));width:min(380px,calc(100vw - var(--sideW) - var(--sideLeft) - 24px));box-sizing:border-box;max-height:calc(100dvh - 80px - var(--map-controls-top) - var(--kb,0px));border-radius:20px}
   .app[data-drawer="closed"] .spanel{left:max(12px,env(safe-area-inset-left,0px));width:min(420px,calc(100vw - 24px))}
 
   .fab-r{right:max(12px,env(safe-area-inset-right,0px));gap:7px}
@@ -100,7 +100,7 @@
   .app[data-drawer="closed"]{--mapLeft:var(--railLeft)}
   #map,.maplibregl-map{width:100%;height:100%}
 
-  .top{top:calc(16px + env(safe-area-inset-top,0px));left:var(--railLeft);right:auto;width:var(--drawerW);max-width:var(--drawerW);padding:0;gap:10px;box-sizing:border-box}
+  .top{top:calc(16px + var(--app-safe-top));left:var(--railLeft);right:auto;width:var(--drawerW);max-width:var(--drawerW);padding:0;gap:10px;box-sizing:border-box}
   .search{height:56px;border-radius:16px}
   .chips{padding-bottom:4px}
   .dir-top{max-height:calc(100dvh - 240px);overflow-y:auto}
@@ -117,21 +117,21 @@
   .app[data-drawer="closed"] .drawer-tog svg.i{transform:rotate(0deg)}
   .pane{padding:2px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 
-  .spanel{inset:auto;left:var(--railLeft);top:calc(78px + env(safe-area-inset-top,0px));width:var(--drawerW);max-height:min(420px,calc(100dvh - 110px - var(--kb,0px)));box-sizing:border-box;padding:14px 16px;border-radius:20px}
+  .spanel{inset:auto;left:var(--railLeft);top:calc(78px + var(--app-safe-top));width:var(--drawerW);max-height:min(420px,calc(100dvh - 110px - var(--map-controls-top) - var(--kb,0px)));box-sizing:border-box;padding:14px 16px;border-radius:20px}
   .spanel-destinations{--search-panel-top:calc(var(--railY,72px) + 6px);top:var(--search-panel-top);max-height:calc(100% - var(--search-panel-top) - 16px - env(safe-area-inset-bottom,0px))}
   .spanel-destinations .list + .sec,.spanel-category{margin-top:14px}
   .spanel-category h3{margin:0;font:600 14px/20px var(--f-b);color:var(--ui-mute)}
 
   .fab-r{right:calc(16px + env(safe-area-inset-right,0px))}
-  .fab-r.high{top:calc(16px + env(safe-area-inset-top,0px))}
+  .fab-r.high{top:calc(16px + var(--app-safe-top))}
   .fab-r.low{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-  .layers{right:calc(16px + env(safe-area-inset-right,0px) + 60px);top:calc(16px + env(safe-area-inset-top,0px));margin:0;width:min(360px,calc(100vw - var(--drawerW) - 124px))}
+  .layers{right:calc(16px + env(safe-area-inset-right,0px) + 60px);top:calc(16px + var(--app-safe-top));margin:0;width:min(360px,calc(100vw - var(--drawerW) - 124px))}
 
   .attr{left:var(--mapLeft);bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:min(200px,calc(100vw - var(--mapLeft) - 140px));transition:left .28s,bottom .28s}
   .storm{left:var(--mapLeft);right:calc(96px + env(safe-area-inset-right,0px));margin-inline:auto;width:max-content;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   .toast{left:calc(var(--mapLeft) + 24px);right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:min(420px,calc(100vw - var(--mapLeft) - 160px));transform:none;transition:left .28s,bottom .28s,opacity .3s}
 
-  .navtop{left:var(--railLeft);right:auto;top:calc(16px + env(safe-area-inset-top,0px));width:var(--drawerW)}
+  .navtop{left:var(--railLeft);right:auto;top:calc(16px + var(--app-safe-top));width:var(--drawerW)}
   .navbot{left:var(--railLeft);right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:var(--drawerW);box-sizing:border-box;border:1px solid var(--gedge);border-radius:24px;padding:14px 16px;gap:12px}
   .recenter{left:calc(var(--mapLeft) + 24px);right:calc(24px + env(safe-area-inset-right,0px));margin-inline:auto;width:max-content;transform:none;bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
@@ -143,7 +143,7 @@
   .toast{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.sheet,.fab-r,.attr,.storm,#stormTint,.toast{transition:none}}
-@media (min-width:768px) and (min-height:600px){.profile-menu{left:calc(100% + 12px);right:auto;top:0;width:min(290px,calc(100vw - var(--drawerW) - 96px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+@media (min-width:768px) and (min-height:600px){.profile-menu{left:calc(100% + 12px);right:auto;top:0;width:min(290px,calc(100vw - var(--drawerW) - 96px));max-height:calc(100dvh - 32px - var(--app-safe-top) - env(safe-area-inset-bottom,0px))}}
 /* Forecast panel: on short phones and in landscape the main button stays in reach at the bottom of the panel. */
 /* Phones: the forecast panel keeps the design's look but drops spare space, so more map shows.
    Tap targets stay 44px; only the gaps between rows shrink. */

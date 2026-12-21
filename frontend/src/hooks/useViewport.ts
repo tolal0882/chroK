@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react';
+import { telegramInsetsChanged } from '../lib/platform/telegramMiniApp';
 
 /**
  * Tablet/desktop needs both width and usable height. A phone rotated to
@@ -51,6 +52,7 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
       layoutRail();
     };
     addEventListener('resize', onResize);
+    addEventListener(telegramInsetsChanged, layoutRail);
     window.visualViewport?.addEventListener('resize', sync);
     window.visualViewport?.addEventListener('scroll', sync);
 
@@ -63,6 +65,7 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
 
     return () => {
       removeEventListener('resize', onResize);
+      removeEventListener(telegramInsetsChanged, layoutRail);
       window.visualViewport?.removeEventListener('resize', sync);
       window.visualViewport?.removeEventListener('scroll', sync);
       ro?.disconnect();
