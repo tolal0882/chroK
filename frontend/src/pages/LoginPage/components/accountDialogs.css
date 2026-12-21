@@ -183,7 +183,8 @@
   cursor: pointer;
 }
 
-.account-dialog-action:hover { background: var(--brand-hover, var(--ui-primary)); }
+.account-dialog-action:hover:not(:disabled) { background: var(--brand-hover, var(--ui-primary)); }
+.account-dialog-action:disabled { opacity: 0.65; cursor: default; }
 
 .account-dialog a.account-dialog-action {
   display: grid;

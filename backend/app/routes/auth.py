@@ -126,8 +126,9 @@ def session_key(request):
     return digest(token)
 
 
-async def verify_bearer_token(request):
-    db = request.app.state.chrok.db
+async def verify_bearer_token(request, db=None):
+    if db is None:
+        db = request.app.state.chrok.db
     if db is not None:
         return await db.fetchval("SELECT user_id FROM auth_sessions WHERE digest=$1 AND expires_at>now()",
                                  session_key(request))
