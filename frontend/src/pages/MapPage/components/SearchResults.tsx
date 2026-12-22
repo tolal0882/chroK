@@ -4,7 +4,7 @@ import { formatDistance } from '../../../i18n';
 import { distanceMeters } from '../../../lib/geometry';
 import { fetchNearbyPlaces, searchLivePlaces, type RemotePlace } from '../../../services/apiClient';
 import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
-import { HOME, places, setCustomPin, shelters, spots } from '../../../services/floodData';
+import { HOME, places, setCustomPin, shelters } from '../../../services/floodData';
 import type { AppState, Lang, Ref, Shelter } from '../../../types';
 import { useLocale } from '../ViewContext';
 import { PlaceRow } from './PlaceRow';
@@ -12,11 +12,6 @@ import { PlaceRow } from './PlaceRow';
 const ALL_PLACE_AND_SHELTER_REFS: Ref[] = [
   ...places.map((_, i): Ref => ({ kind: 'p', i })).filter((ref) => ref.i > 0),
   ...shelters.map((_, i): Ref => ({ kind: 'h', i })),
-];
-
-const ALL_SEARCH_REFS: Ref[] = [
-  ...ALL_PLACE_AND_SHELTER_REFS,
-  ...spots.map((_, i): Ref => ({ kind: 's', i })),
 ];
 
 const RECENT_REFS: Ref[] = [1, 2, 3, 4, 5, 6].map((i) => ({ kind: 'p', i }));
@@ -172,13 +167,12 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
 
   const localResults = useMemo(() => {
     if (!open || !needle) return [];
-    const pool = purpose === 'place' || purpose === 'destination' ? ALL_SEARCH_REFS : ALL_PLACE_AND_SHELTER_REFS;
-    return pool.filter((ref) => {
+    return ALL_PLACE_AND_SHELTER_REFS.filter((ref) => {
       const record = view.resolve(ref);
       const kind = ref.kind === 'h' ? copy.type[(record as Shelter).ty] : '';
       return `${record.n} ${record.k} ${'sub' in record ? record.sub || '' : ''} ${kind}`.toLowerCase().includes(needle);
     });
-  }, [open, needle, purpose, view, copy]);
+  }, [open, needle, view, copy]);
 
   const filteredRemote = useMemo(() => {
     if (!open || !needle || !remoteHits.length) return [];

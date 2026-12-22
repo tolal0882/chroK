@@ -34,8 +34,6 @@
   .layers .lay.trow{grid-column:1/-1}
 
   .spanel{top:calc(70px + var(--app-safe-top));left:max(10px,var(--app-safe-left));right:max(10px,var(--app-safe-right));max-height:min(320px,calc(100dvh - 130px - var(--map-controls-top) - var(--kb,0px)))}
-  .storm{left:max(10px,var(--app-safe-left));max-width:calc(100vw - 72px)}
-  .storm button{min-width:40px}
   .attr{left:max(10px,var(--app-safe-left))}
   .navtop{left:max(8px,var(--app-safe-left));right:max(8px,var(--app-safe-right))}
   .navbot{left:max(8px,var(--app-safe-left));right:max(8px,var(--app-safe-right));padding:10px max(14px,var(--app-safe-right)) calc(10px + var(--app-safe-bottom)) max(14px,var(--app-safe-left));gap:10px;border-radius:22px 22px 0 0}
@@ -85,8 +83,6 @@
   .rb{width:44px;height:44px}
   .rb.dirb{width:50px;height:50px;border-radius:16px}
   .layers{right:calc(62px + var(--app-safe-right));top:auto;bottom:calc(12px + var(--app-safe-bottom));margin:0;width:min(320px,calc(100vw - var(--sideW) - 86px));grid-template-columns:repeat(4,minmax(0,1fr))}
-  .storm{left:calc(var(--sideLeft) + var(--sideW) + 12px);right:calc(72px + var(--app-safe-right));margin-inline:auto;width:max-content;bottom:calc(12px + var(--app-safe-bottom))}
-  .app[data-drawer="closed"] .storm{left:max(12px,var(--app-safe-left));right:max(12px,var(--app-safe-right))}
   .attr{left:calc(var(--sideLeft) + var(--sideW) + 12px);bottom:calc(8px + var(--app-safe-bottom));max-width:180px}
   .toast{left:calc(var(--sideLeft) + var(--sideW) + 14px);right:calc(72px + var(--app-safe-right));bottom:calc(68px + var(--app-safe-bottom));max-width:none;width:auto}
   .navtop{left:var(--sideLeft);right:auto;width:min(310px,46vw)}
@@ -128,7 +124,6 @@
   .layers{right:calc(16px + var(--app-safe-right) + 60px);top:calc(16px + var(--app-safe-top));margin:0;width:min(360px,calc(100vw - var(--drawerW) - 124px))}
 
   .attr{left:var(--mapLeft);bottom:calc(14px + var(--app-safe-bottom));max-width:min(200px,calc(100vw - var(--mapLeft) - 140px));transition:left .28s,bottom .28s}
-  .storm{left:var(--mapLeft);right:calc(96px + var(--app-safe-right));margin-inline:auto;width:max-content;bottom:calc(16px + var(--app-safe-bottom))}
   .toast{left:calc(var(--mapLeft) + 24px);right:calc(24px + var(--app-safe-right));bottom:calc(86px + var(--app-safe-bottom));margin-inline:auto;width:max-content;max-width:min(420px,calc(100vw - var(--mapLeft) - 160px));transform:none;transition:left .28s,bottom .28s,opacity .3s}
 
   .navtop{left:var(--railLeft);right:auto;top:calc(16px + var(--app-safe-top));width:var(--drawerW)}
@@ -137,31 +132,12 @@
 }
 @media (min-width:1024px) and (min-height:600px){
   .app{--drawerW:clamp(380px,26vw,400px)}
-  .storm{left:calc(var(--mapLeft) + 210px);bottom:calc(14px + var(--app-safe-bottom))}
 }
 @media (min-width:768px) and (max-width:1023px) and (min-height:600px){
   .toast{bottom:calc(128px + var(--app-safe-bottom))}
 }
-@media (prefers-reduced-motion:reduce){.sheet,.fab-r,.attr,.storm,#stormTint,.toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.sheet,.fab-r,.attr,.toast{transition:none}}
 @media (min-width:768px) and (min-height:600px){.profile-menu{left:calc(100% + 12px);right:auto;top:0;width:min(290px,calc(100vw - var(--drawerW) - 96px));max-height:calc(100dvh - 32px - var(--app-safe-top) - var(--app-safe-bottom))}}
-/* Forecast panel: on short phones and in landscape the main button stays in reach at the bottom of the panel. */
-/* Phones: the forecast panel keeps the design's look but drops spare space, so more map shows.
-   Tap targets stay 44px; only the gaps between rows shrink. */
 @media (max-width:767px) and (orientation:portrait){
-  .app[data-view="explore"] .handle,.app[data-view="leave"] .handle{min-height:22px;padding:8px 0 4px}
-  .ff-head{min-height:36px}
-  .ff .ff-more{margin:-4px 0}
-  .ff-chart{margin-top:4px}
-  .ff-play{margin-top:4px}
-  .ff .ff-playbtn,.ff .ff-back{min-height:44px}
-  .ff-advice{margin-top:4px}
-  .ff-src{margin-bottom:10px}
-}
-@media (max-width:767px) and (max-height:700px) and (orientation:portrait){
-  .ff-chart{--max:22px}
-  .ff .go.ff-go{min-height:48px}
-}
-@media (max-height:599px) and (orientation:landscape){
-  .ff .go.ff-go{position:sticky;bottom:0;z-index:2;box-shadow:0 -16px 12px -4px var(--ui-panel)}
-  .ff.big .ff-chart{--max:56px}
+  .app[data-view="explore"] .handle{min-height:22px;padding:8px 0 4px}
 }

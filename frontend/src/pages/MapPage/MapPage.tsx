@@ -13,7 +13,6 @@ import { usePlaceLabels } from '../../hooks/usePlaceLabels';
 import { authRequest } from '../../services/adapters/apiAuth';
 import { setCustomPin } from '../../services/floodData';
 import type { LatLng, PlaceRecord } from '../../types';
-import { STORM_TINT } from '../../lib/floodRisk';
 import { closeTelegramMiniApp, isTelegramMiniApp, notifyTelegramMapReady, telegramInsetsChanged, telegramMiniAppData } from '../../lib/platform/telegramMiniApp';
 import type { Session } from '../../services/session';
 import type { AccountProfile } from '../../services/authTypes';
@@ -22,9 +21,7 @@ import { AccountConfirmation } from './components/AccountConfirmation';
 import { DEMO_MODE } from '../../config';
 import { ArrivalPanel } from './components/ArrivalPanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
-import { ForecastPanel } from './components/ForecastPanel';
-import { LeavePanel } from './components/LeavePanel';
-import { TooDeepDialog } from './components/TooDeepDialog';
+import { HomePanel } from './components/HomePanel';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
@@ -52,7 +49,7 @@ interface MapPageProps {
   onCloseLogin: () => void;
 }
 
-/** The main app: a full-bleed 3D flood map with a search bar, panels and navigation. */
+/** The main app: a full-bleed 3D map with a search bar, panels and navigation. */
 export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, restoringSession, onOpenLogin, loginOpen, onCloseLogin }: MapPageProps) {
   const dash = useDashboard();
 
@@ -144,7 +141,6 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     [loginOpen, onCloseLogin],
     [confirmLogout, () => setConfirmLogout(false)],
     [placeAction !== null, () => setPlaceAction(null)],
-    [view === 'dir' && Boolean(dash.tooDeep), commands.closeTooDeep],
     [arrived, commands.goHome],
     [settingsOpen, closeSettings],
     [state.showLay, commands.closeLayerPanel],
@@ -208,9 +204,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             id="map"
             ref={dash.mapElementRef}
             role="application"
-            aria-label="Interactive 3D map of Phnom Penh with flood hotspots, shelters, landmarks and routes. Drag to pan, right-drag or two-finger drag to tilt and rotate, pinch to zoom, tap a marker to open it."
+            aria-label="Interactive 3D map of Phnom Penh with shelters, landmarks and routes. Drag to pan, right-drag or two-finger drag to tilt and rotate, pinch to zoom, tap a marker to open it."
           />
-          <div id="stormTint" aria-hidden="true" style={{ opacity: STORM_TINT[state.T] }} />
 
           <TopBar
             view={view}
@@ -220,6 +215,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             cur={state.cur}
             route={view === 'dir' ? state.R : null}
             dirMode={view === 'dir' ? state.mode : 0}
+            selectedRoute={state.sel}
             topRef={dash.topRef}
             dirTopRef={dash.dirTopRef}
             searchRef={dash.searchRef}
@@ -266,9 +262,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             purpose={state.searchPurpose}
             onOpen={
               state.searchPurpose === 'destination'
-                ? state.searchReturn === 'dir'
-                  ? commands.openDirections
-                  : commands.openLeave
+                ? commands.openDirections
                 : state.searchPurpose === 'home' || state.searchPurpose === 'work' || state.searchPurpose === 'school'
                   ? commands.saveSearchedPlace
                   : commands.openPlace
@@ -300,37 +294,16 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <ForecastPanel
-                header={dash.home.answer.header}
-                homeRouteDry={dash.forecast.homeRouteDry}
-                updatedAt={dash.home.updatedAt}
-                big={dash.forecast.big}
-                wide={viewport.wide}
-                busy={state.showLay || dash.accountOpen}
-                onToggleBig={commands.toggleForecastBig}
-                onSelectStep={commands.selectPanelStep}
-                onPreload={commands.preloadStep}
-                onWhereTo={commands.openDestinationSearch}
-              />
-            )}
-            {view === 'leave' && state.cur && (
-              <LeavePanel
-                options={dash.leave.options}
-                updatedAt={dash.home.updatedAt}
-                onPick={commands.selectPanelStep}
-                onView={commands.viewLeaveRoute}
-              />
+              <HomePanel rain={dash.rain} onWhereTo={commands.openDestinationSearch} />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel
                 target={state.cur}
                 saved={state.saved}
-                alertsOn={state.alertsOn}
                 starting={dash.startingNav}
                 onDirections={commands.openDefaultDirections}
                 onStart={commands.startFromPlace}
                 onSave={commands.toggleSaved}
-                onAlert={commands.toggleAlert}
                 onShare={commands.share}
                 label={placeLabels[placeLabelKey(locale.resolve(state.cur).p)]}
                 onLabel={(record) => {
@@ -341,8 +314,6 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onReminder={(record) => void openReminder(record)}
                 reminderLabel={pickTicket ? copy.botPickSelect : undefined}
                 reminderDisabled={sendingPick || picked}
-                onSelectStep={commands.selectPanelStep}
-                onSelectMode={commands.selectMode}
               />
             )}
             {view === 'dir' && state.R && (
@@ -350,22 +321,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 route={state.R}
                 selected={state.sel}
                 loading={dash.routeLoading}
-                updatedAt={dash.home.updatedAt}
                 onSelectRoute={commands.selectRoute}
-                onSelectStep={commands.selectPanelStep}
                 onStart={commands.startCurrentNavigation}
                 onRetry={commands.retryDirections}
               />
             )}
           </Sheet>
-
-          <TooDeepDialog
-            open={view === 'dir' && Boolean(dash.tooDeep)}
-            depthCm={dash.tooDeep?.cm ?? 0}
-            spot={dash.tooDeep?.spot ?? null}
-            onBack={commands.closeTooDeep}
-            onGo={commands.rideAnyway}
-          />
 
           {settingsOpen && (
             <SettingsPage
@@ -449,7 +410,6 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             route={navigating ? state.R : null}
             cur={navigating ? state.cur : null}
             sel={state.sel}
-            mode={state.mode}
             follow={state.follow}
             nav={dash.nav}
             tick={navigating ? dash.navTick : 0}

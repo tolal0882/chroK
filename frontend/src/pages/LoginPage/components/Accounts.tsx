@@ -83,8 +83,9 @@ export { Modal as AccountModal };
 const terms = [
   ['Use CHROK only if you can agree to these terms or have permission from a parent or guardian. Provide accurate information, protect your credentials and report unauthorized use.',
    'ប្រើ CHROK នៅពេលអ្នកអាចយល់ព្រមនឹងលក្ខខណ្ឌនេះ ឬមានការអនុញ្ញាតពីមាតាបិតា ឬអាណាព្យាបាល។ ផ្ដល់ព័ត៌មានត្រឹមត្រូវ ការពារគណនី និងរាយការណ៍ការប្រើប្រាស់ដោយគ្មានការអនុញ្ញាត។'],
-  ['Flood depths, forecasts, traffic and routes are estimates. Conditions can change quickly. Follow official alerts and road closures. Never enter floodwater based on a route suggestion. Stop safely before using your phone.',
-   'ជម្រៅទឹក ការព្យាករណ៍ ចរាចរណ៍ និងផ្លូវជាការប៉ាន់ស្មាន។ ស្ថានភាពអាចប្រែប្រួលលឿន។ អនុវត្តតាមការជូនដំណឹង និងការបិទផ្លូវផ្លូវការ។ កុំឆ្លងទឹកជំនន់ដោយផ្អែកលើផ្លូវដែលកម្មវិធីណែនាំ។ ឈប់នៅកន្លែងមានសុវត្ថិភាពមុនប្រើទូរសព្ទ។'],
+  ['Flood reports come from people and news and may be wrong. Rain, travel times and routes are estimates. Conditions can change quickly. Follow official alerts and road closures. Never enter floodwater based on a route suggestion. Stop safely before using your phone.',
+   // TODO: team check
+   'របាយការណ៍ទឹកលិចមកពីមនុស្ស និងព័ត៌មាន ហើយអាចមានកំហុស។ ភ្លៀង ពេលវេលាធ្វើដំណើរ និងផ្លូវជាការប៉ាន់ស្មាន។ ស្ថានភាពអាចប្រែប្រួលលឿន។ អនុវត្តតាមការជូនដំណឹង និងការបិទផ្លូវផ្លូវការ។ កុំឆ្លងទឹកជំនន់ដោយផ្អែកលើផ្លូវដែលកម្មវិធីណែនាំ។ ឈប់នៅកន្លែងមានសុវត្ថិភាពមុនប្រើទូរសព្ទ។'],
   ['Do not misuse verification messages, interfere with the service or access other accounts. We may restrict abusive accounts. CHROK and its licensors retain their rights in software, maps and content. Respect attribution and licensing requirements.',
    'កុំប្រើសារផ្ទៀងផ្ទាត់ខុសគោលបំណង រំខានសេវា ឬចូលគណនីអ្នកដទៃ។ យើងអាចកម្រិតគណនីដែលបំពាន។ CHROK និងម្ចាស់អាជ្ញាបណ្ណរក្សាសិទ្ធិលើកម្មវិធី ផែនទី និងមាតិកា។ សូមគោរពលក្ខខណ្ឌអាជ្ញាបណ្ណ និងបញ្ជាក់ប្រភព។'],
   ['Service may be interrupted. You can stop using CHROK or request account deletion. We will publish updates here with a revision date. These terms preserve your rights under applicable law.',

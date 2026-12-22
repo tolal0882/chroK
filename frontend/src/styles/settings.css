@@ -3,8 +3,8 @@
 .menu-row span{flex:1}
 .menu-row svg.i:last-child{color:var(--ui-mute);width:18px;height:18px}
 
-/* Settings replaces the forecast card in the sidebar and opens full-screen on phones. */
-.app[data-settings] :is(.sheet,.storm),.app[data-settings="page"] .top{visibility:hidden}
+/* Settings replaces the panel in the sidebar and opens full-screen on phones. */
+.app[data-settings] .sheet,.app[data-settings="page"] .top{visibility:hidden}
 .set{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;border:0;border-radius:0;color:var(--ui-ink)}
 .set-head{flex:none;display:flex;align-items:center;gap:4px;padding:calc(8px + var(--app-safe-top)) 8px 4px;font:600 17px/1.5 var(--f-b)}
 .set-head button{width:44px;height:44px;display:grid;place-items:center}

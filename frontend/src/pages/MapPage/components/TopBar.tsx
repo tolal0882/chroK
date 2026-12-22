@@ -5,7 +5,7 @@ import type { ThemePref } from '../../../hooks/useTheme';
 import { MAP_ATTRIBUTION } from '../../../lib/map/constants';
 import type { Session } from '../../../services/session';
 import type { AccountProfile } from '../../../services/authTypes';
-import type { AppState, Lang, Ref, RouteModel, View } from '../../../types';
+import type { AppState, Lang, Ref, RouteKind, RouteModel, View } from '../../../types';
 import { useLocale, useView } from '../ViewContext';
 
 const ATTRIBUTION_HTML = { __html: MAP_ATTRIBUTION };
@@ -24,6 +24,7 @@ interface TopBarProps {
   cur: Ref | null;
   route: RouteModel | null;
   dirMode: number;
+  selectedRoute: RouteKind;
   topRef: RefObject<HTMLDivElement | null>;
   dirTopRef: RefObject<HTMLDivElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -60,8 +61,8 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
   const locale = useLocale();
   const { copy } = locale;
   const searching = view === 'search';
-  /* Place and "When to leave" show the place's name with a back button. */
-  const place = (view === 'place' || view === 'leave') && cur;
+  /* Place shows the place's name with a back button. */
+  const place = view === 'place' && cur;
   const initials = account?.displayName.trim().split(/\s+/u).slice(0, 2)
     .map((word) => Array.from(word)[0] ?? '').join('').toLocaleUpperCase();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -312,6 +313,7 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
             route={route}
             destination={cur}
             mode={dirMode}
+            selected={props.selectedRoute}
             onBack={props.onBack}
             onSelectMode={props.onSelectMode}
             onEditDestination={props.onEditDestination}
@@ -326,12 +328,13 @@ interface DirectionsHeaderProps {
   route: RouteModel;
   destination: Ref;
   mode: number;
+  selected: RouteKind;
   onBack: () => void;
   onSelectMode: (mode: number) => void;
   onEditDestination: () => void;
 }
 
-const DirectionsHeader = memo(function DirectionsHeader({ route, destination, mode, onBack, onSelectMode, onEditDestination }: DirectionsHeaderProps) {
+const DirectionsHeader = memo(function DirectionsHeader({ route, destination, mode, selected, onBack, onSelectMode, onEditDestination }: DirectionsHeaderProps) {
   const view = useView();
   const { copy } = view;
   return (
@@ -354,7 +357,7 @@ const DirectionsHeader = memo(function DirectionsHeader({ route, destination, mo
       </div>
       <div className="chips sheet-chips has-sel modes" role="group" aria-label={copy.vehicle}>
         {MODE_ICONS.map((icon, index) => {
-          const minutes = route.placeholder ? null : view.eta(route, 'dry', index);
+          const minutes = route.placeholder ? null : view.eta(route, selected, index);
           return (
             <button
               key={icon}

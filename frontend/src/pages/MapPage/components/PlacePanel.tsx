@@ -1,49 +1,34 @@
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import { Icon } from '../../../components/Icon';
-import { levelOf } from '../../../lib/floodRisk';
 import { placeLabelIcon, type PlaceLabel } from '../../../lib/placeLabels';
-import { nearbySpot } from '../../../lib/nearbyWater';
-import { spots } from '../../../services/floodData';
-import type { FloodSpot, Place, PlaceRecord, Ref, Shelter } from '../../../types';
-import { UI_LEVEL_COLOR } from '../uiLevel';
-import { waterlineSentence } from '../waterline';
+import type { Place, PlaceRecord, Ref, Shelter } from '../../../types';
 import { useView } from '../ViewContext';
-import { ForecastSegment } from './ForecastSegment';
-import { VehicleWaterGauge } from './VehicleWaterGauge';
 
 interface PlacePanelProps {
   target: Ref;
   saved: Record<string, boolean>;
-  alertsOn: Record<number, boolean>;
   starting?: boolean;
   onDirections: () => void;
   onStart: () => void;
   onSave: () => void;
-  onAlert: () => void;
   onShare: () => void;
   label?: PlaceLabel;
   onLabel: (record: PlaceRecord) => void;
   onReminder: (record: PlaceRecord) => void;
   reminderLabel?: string;
   reminderDisabled?: boolean;
-  onSelectStep: (step: number) => void;
-  onSelectMode: (mode: number) => void;
 }
 
-/** Place detail: title, actions, water depth with the vehicle gauge, and the 5-step depth forecast. */
-export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, starting, onDirections, onStart, onSave, onAlert, onShare, label, onLabel, onReminder, reminderLabel, reminderDisabled, onSelectStep, onSelectMode }: PlacePanelProps) {
+/** Place detail: title and actions. */
+export const PlacePanel = memo(function PlacePanel({ target, saved, starting, onDirections, onStart, onSave, onShare, label, onLabel, onReminder, reminderLabel, reminderDisabled }: PlacePanelProps) {
   const view = useView();
-  const { copy, step } = view;
+  const { copy } = view;
   const record = view.resolve(target);
   const kind = target.kind;
-  const spot = useMemo(() => (kind === 's' ? (record as FloodSpot) : nearbySpot(record.p, spots)), [kind, record]);
-  const currentDepth = spot ? (spot.d[step] ?? 0) : 0;
-  const level = levelOf(currentDepth);
   const subtitle =
-    kind === 'h' ? `${copy.type[(record as Shelter).ty]}, ${copy.open}` : kind === 's' ? copy.type.s : (record as Place).sub || copy.type.p;
+    kind === 'h' ? `${copy.type[(record as Shelter).ty]}, ${copy.open}` : (record as Place).sub || copy.type.p;
   const isSaved = Boolean(saved[kind + target.i]);
   const labelIcon = label ? placeLabelIcon(label.type) : 'pin';
-  const alertOn = Boolean(alertsOn[target.i]);
 
   return (
     <>
@@ -61,18 +46,6 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, st
           {starting ? <span className="btn-spin dark" aria-hidden="true" /> : null}
           {starting ? copy.calculating : copy.start}
         </button>
-        {kind === 's' && (
-          <button
-            className={`act act-ico${alertOn ? ' on' : ''}`}
-            id="pAlert"
-            aria-label={alertOn ? copy.alertOn : copy.alertMe}
-            aria-pressed={alertOn}
-            title={alertOn ? copy.alertOn : copy.alertMe}
-            onClick={onAlert}
-          >
-            <Icon name="bell" style={alertOn ? { fill: 'currentColor' } : undefined} />
-          </button>
-        )}
         <button
           className={`act act-ico${isSaved ? ' on' : ''}`}
           id="pSave"
@@ -101,19 +74,6 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, st
           <Icon name="clock" /> {reminderLabel || copy.placeReminder}
         </button>
       </div>
-      {spot && (
-        <>
-          <div className="wl">
-            <div className="wl-when">{step === 0 ? copy.waterNearNow : copy.waterNearAt(view.clock(step * 15))}</div>
-            <div className="wl-depth" style={{ color: UI_LEVEL_COLOR[level] }}>
-              {currentDepth} cm
-            </div>
-            <div className="wl-line">{waterlineSentence(copy, currentDepth, view.mode)}</div>
-          </div>
-          <VehicleWaterGauge depthCm={currentDepth} onSelectMode={onSelectMode} />
-          <ForecastSegment depths={spot.d} onSelect={onSelectStep} />
-        </>
-      )}
     </>
   );
 });

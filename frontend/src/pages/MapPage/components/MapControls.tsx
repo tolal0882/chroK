@@ -5,11 +5,9 @@ import type { IconName } from '../../../components/icons';
 import type { LayerName } from '../../../types';
 import { useLocale } from '../ViewContext';
 
-const LAYER_ROWS: [LayerName, IconName, 'lTrafficShort' | 'lPlaces' | 'l3d' | 'lRadar'][] = [
-  ['traffic', 'car', 'lTrafficShort'],
+const LAYER_ROWS: [LayerName, IconName, 'lPlaces' | 'l3d'][] = [
   ['places', 'pin', 'lPlaces'],
   ['b3d', 'cube', 'l3d'],
-  ['radar', 'cloud', 'lRadar'],
 ];
 
 const COMPASS_HTML = { __html: COMPASS_SVG };
@@ -47,16 +45,6 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
 
       <div className="layers glass" id="layers" hidden={!showLay}>
         <h3>{copy.layers}</h3>
-        <button className="lay trow" aria-pressed={lay.flood} aria-label={copy.lFlood} onClick={() => props.onToggleLayer('flood')}>
-          <span className="sq">
-            <Icon name="drop" />
-          </span>
-          <span className="tx">
-            {copy.lFlood}
-            <small>{copy.lFloodSub}</small>
-          </span>
-          <span className="sw" aria-hidden="true" />
-        </button>
         {LAYER_ROWS.map(([name, icon, label]) => (
           <button key={name} className="lay" aria-pressed={lay[name]} aria-label={copy[label]} onClick={() => props.onToggleLayer(name)}>
             <span className="sq">

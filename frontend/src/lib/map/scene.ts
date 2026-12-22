@@ -1,20 +1,14 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { iconSvg } from '../../components/icons';
 import { HOME, SHICON, places, shelters } from '../../data/places';
-import { spots } from '../../data/floodSpots';
 import type { Copy } from '../../i18n';
 import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } from '../../types';
-import { levelOf } from '../floodRisk';
 import { alongPath, routeMidpoint } from '../geometry';
 import type { RouteService } from '../routeService';
 import { setBuildingVisibility } from './buildings';
-import { updateFloodImages } from './floodImages';
-import { updateFlood } from './floodLayer';
 import type { MarkerManager } from './markers';
-import type { createRadar } from './radar';
 import type { Rider } from './navigationSim';
-import { routeTrafficTone, updateRoutes } from './routeLayer';
-import { ensureTrafficLayer } from './traffic';
+import { updateRoutes } from './routeLayer';
 
 import type { LatLng } from '../../types';
 
@@ -24,9 +18,6 @@ interface ScenePalette {
   brand: string;
   halo: string;
   alt: string;
-  safe: string;
-  watch: string;
-  avoid: string;
 }
 
 let cachedThemeAttr = '';
@@ -43,9 +34,6 @@ function getPalette(): ScenePalette {
     brand: read('--brand'),
     halo: read('--route-halo'),
     alt: read('--mute'),
-    safe: read('--flood-safe', '') || read('--dry'),
-    watch: read('--flood-watch', '') || read('--amber'),
-    avoid: read('--flood-avoid', '') || read('--crimson'),
   };
   return cachedPalette;
 }
@@ -66,7 +54,6 @@ export interface SceneEnv {
   isReady: () => boolean;
   markers: MarkerManager;
   rider: Rider;
-  radar: ReturnType<typeof createRadar>;
   routeService: RouteService;
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
@@ -76,10 +63,10 @@ export interface SceneEnv {
 
 /**
  * Draws everything the dashboard state implies on the map: overlay layers,
- * flood labels, landmark and shelter pins, route bubbles, and the rider.
+ * landmark and shelter pins, route bubbles, and the rider.
  */
 export function createScene(env: SceneEnv) {
-  const { markers, rider, radar, routeService } = env;
+  const { markers, rider, routeService } = env;
   let wasRiding = false;
 
   function draw(): void {
@@ -88,42 +75,19 @@ export function createScene(env: SceneEnv) {
     const state = env.getState();
     const nav = env.getNav();
     const copy = env.copy();
-    const { view, cat, cur, R: route, sel, T: step } = state;
+    const { view, cat, cur, R: route, sel } = state;
     const palette = getPalette();
-    const { brand, alt, safe, watch, avoid } = palette;
-    const colors = { safe, watch, avoid };
-
-    const showFlood = state.lay.flood && !(view === 'explore' && cat >= 0 && cat !== 3);
-    /* "When to leave" draws its picked route once the real one has loaded. */
-    const routesOn = Boolean(route && (view === 'dir' || view === 'nav' || (view === 'leave' && !route.placeholder)));
+    const { brand, alt } = palette;
+    const routesOn = Boolean(route && (view === 'dir' || view === 'nav'));
 
     if (env.isReady()) {
-      radar.setVisible(map, state.lay.radar && view !== 'nav' && view !== 'place', step);
-      ensureTrafficLayer(map, step, state.lay.traffic);
-      updateFlood(map, { show: showFlood, colors, spots, step, selectedIndex: cur && cur.kind === 's' ? cur.i : -1 });
-      updateFloodImages(map, showFlood, spots, step);
       setBuildingVisibility(map, state.lay.b3d);
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
-      const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, step, state.mode, sel) : undefined;
-      updateRoutes(map, { routesOn, route, view, selected: sel, step, colors: palette, maxWater: routeService.maxWater, kinds: drawn });
+      const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, state.mode, sel) : undefined;
+      updateRoutes(map, { routesOn, route, view, selected: sel, colors: palette, kinds: drawn });
     }
 
     markers.beginSync();
-
-    if (showFlood && view !== 'nav' && view !== 'dir') {
-      spots.forEach((spot, index) => {
-        const depth = spot.d[step] ?? 0;
-        if (!(depth > 0)) return; // no "0 cm" labels on a dry map
-        const color = colors[levelOf(depth)];
-        const selected = cur && cur.kind === 's' && cur.i === index;
-        const ring = selected ? `box-shadow:0 0 0 4px color-mix(in srgb,${color} 30%,transparent)` : '';
-        markers.sync(`flood:${index}`, spot.p, `<span class="flood-lbl" style="--c:${color};${ring}">${depth} cm</span>`, {
-          click: () => env.callbacks.openPlace({ kind: 's', i: index }),
-          title: `${env.nameOf(spot)} · ${depth} cm`,
-          z: 200 + index,
-        });
-      });
-    }
 
     if (state.lay.places && view === 'search') {
       places.forEach((place, index) => {
@@ -154,37 +118,30 @@ export function createScene(env: SceneEnv) {
 
     if (routesOn && route) {
       if (view === 'dir' && !route.placeholder) {
-        const cards = routeService.cardKinds(route, step, state.mode, sel);
-        const roles = routeService.roles(route, cards, step);
-        const ROLE_LABEL = { dry: copy.routeDry, leastWater: copy.routeLeastWater, shortest: copy.routeShortest, other: copy.routeOther };
+        const cards = routeService.cardKinds(route, state.mode, sel);
+        const roles = routeService.roles(route, cards);
+        const ROLE_LABEL = { shortest: copy.routeShortest, other: copy.routeOther };
         cards.forEach((kind, idx) => {
           const pts = route[kind];
           if (!pts || pts.length < 2) return;
-          const water = routeService.maxWater(route, kind, step);
-          const congs = kind === 'dry' ? route.congD : kind === 'fast' ? route.congF : route.congA;
-          const fallbackTone = kind === 'dry' ? brand : water >= 25 ? avoid : water >= 10 ? watch : alt;
-          const tone = routeTrafficTone(congs, fallbackTone);
-          const minutes = routeService.eta(route, kind, step, state.mode);
+          const tone = kind === sel ? brand : alt;
+          const minutes = routeService.eta(route, kind, state.mode);
           const role = roles.get(kind) ?? 'other';
           const label = ROLE_LABEL[role];
-          /* "Plov Chrok" goes to one route only; another dry route just says it has no water. */
-          const note = water > 0 ? `${water} cm` : role === 'dry' ? copy.safe : copy.noWaterRoute;
           markers.sync(
             `route:${kind}`,
             cachedMidpoint(pts),
-            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}, ${note}"><b>${minutes} ${copy.min}</b><small>${note}</small></button>`,
+            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}"><b>${minutes} ${copy.min}</b><small>${label}</small></button>`,
             { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12 - idx * 4], z: kind === sel ? 560 : 520 + idx },
           );
         });
       }
-      const selCongs = sel === 'dry' ? route.congD : sel === 'fast' ? route.congF : route.congA;
-      const destTone = routeTrafficTone(selCongs, '#EA4335');
       const destination = cur ? env.resolve(cur).p : route[sel][route[sel].length - 1];
-      markers.sync('dest', destination, `<span class="dest-pin" style="--c:${destTone}">${iconSvg('flag')}</span>`, {
+      markers.sync('dest', destination, `<span class="dest-pin" style="--c:#EA4335">${iconSvg('flag')}</span>`, {
         title: cur ? env.nameOf(env.resolve(cur)) : '',
         z: 1200,
       });
-    } else if (cur && view === 'place' && cur.kind !== 's') {
+    } else if (cur && view === 'place') {
       const target = env.resolve(cur);
       markers.sync('dest', target.p, `<span class="dest-pin">${iconSvg(cur.kind === 'p' ? 'pin' : 'shelter')}</span>`, {
         title: env.nameOf(target),

@@ -115,10 +115,10 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     return h >= 140 ? h : null;
   }, []);
 
-  /** Home: the sheet opens just tall enough for the forecast panel and its main button. */
+  /** Home: the sheet opens just tall enough for its main button. */
   const measureHomeHeaderHeight = useCallback((): number | null => {
     const sheetEl = document.getElementById('sheet');
-    const goEl = document.querySelector('#pane .home-go, #pane .ff-go') as HTMLElement | null;
+    const goEl = document.querySelector('#pane .home-go') as HTMLElement | null;
     if (!sheetEl || !goEl) return null;
     const h = Math.ceil(goEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
     return h >= 120 ? h : null;
@@ -148,8 +148,8 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       const height = appRef.current?.clientHeight ?? 0;
       const short = height < 520 && !wide;
       const cap = maxAllowedHeight(true);
-      if (targetView === 'explore' || targetView === 'leave') {
-        /* Small: the answer and its button. Swiped up: the list of streets or saved places. */
+      if (targetView === 'explore') {
+        /* Small: the answer and its button. */
         const low = Math.min(cap, measureHomeHeaderHeight() ?? (short ? 180 : 210));
         return [low, Math.max(low, cap)];
       }

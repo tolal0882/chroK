@@ -39,20 +39,6 @@ const lineLayer = (id: string, source: string, role: string): LayerSpecification
   },
 });
 
-export function congestionToColor(c: number): string {
-  if (c >= 0.78) return '#DC2626';
-  if (c >= 0.62) return '#F97316';
-  if (c >= 0.44) return '#F59E0B';
-  return '#22C55E';
-}
-
-export function routeTrafficTone(congestions: number[] | undefined, fallback: string): string {
-  if (!congestions || congestions.length === 0) return fallback;
-  let sum = 0;
-  for (let i = 0; i < congestions.length; i += 1) sum += congestions[i];
-  return congestionToColor(sum / congestions.length);
-}
-
 let activeAnimFrame = 0;
 let lastActiveKey = '';
 
@@ -143,9 +129,7 @@ interface RouteUpdate {
   route: RouteModel | null;
   view: View;
   selected: RouteKind;
-  step: number;
-  colors: { brand: string; halo: string; alt: string; watch: string; avoid: string };
-  maxWater: (route: RouteModel, kind: RouteKind, step: number) => number;
+  colors: { brand: string; halo: string; alt: string };
   /** In directions: only the routes that have a card. */
   kinds?: RouteKind[];
 }

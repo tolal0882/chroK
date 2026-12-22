@@ -113,69 +113,17 @@ export function startVisibilityPolling(
 
 export interface RainNowcastResponse {
   mm_per_hr: number;
-  steps_mm_per_hr: number[];
-  model_next_hour_mm_hr: number;
   source: string;
-  wind_speed_kmh?: number;
-  wind_direction_deg?: number;
-  cloud_cover_pct?: number;
-  temp_c?: number;
-  humidity_pct?: number;
-  weather_code?: number;
+  /** Phnom Penh time, "2026-12-22T17:45". */
   observed_at?: string;
 }
 
-export interface RemoteFloodSpot {
-  id: number;
-  name: string;
-  name_km: string;
-  lat: number;
-  lng: number;
-  depths_cm: number[];
-  elevation_m: number;
-  wetland_dist_m: number;
-}
-
-export interface RemoteFloodImpactZone {
-  id: number;
-  name: string;
-  name_km: string;
-  khan: string;
-  lat: number;
-  lng: number;
-  elevation_m: number;
-  local_dep_m: number;
-  impact_prob: number;
-  impact_pct: number;
-  severity: 'Low' | 'Moderate' | 'High' | 'Critical' | string;
-  predicted_depth_cm: number;
-}
-
-export interface RemoteTrafficSegment {
-  name: string;
-  highway: string;
-  start: [number, number];
-  end: [number, number];
-  elevation_m: number;
-  flood_cm: number;
-  congestion: number;
-  level: string;
-  color: string;
-  est_speed_kmh: number;
-  moto_share: number;
-  tuk_share: number;
-  car_share: number;
-}
-
+/** The server also sends water depths and traffic. They come from models trained on random numbers, so they are left out here. */
 export interface RemoteRouteOption {
   kind: 'dry' | 'fast' | 'alt';
   eta_min: number;
   distance_km: number;
-  max_water_cm: number;
-  flooded_segments: number;
-  avg_congestion: number;
   coordinates: [number, number][];
-  segment_congestion: number[];
 }
 
 export interface RemotePlace {
@@ -233,9 +181,6 @@ async function getJson<T>(path: string, ttlMs = 0): Promise<T | null> {
 }
 
 export const fetchRainNowcast = () => getJson<RainNowcastResponse>('/flood/rain', 10_000);
-export const fetchFloodSpots = () => getJson<RemoteFloodSpot[]>('/flood/spots', 10_000);
-export const fetchFloodImpact = (step = 0) => getJson<RemoteFloodImpactZone[]>(`/flood/impact?step=${step}`, 12_000);
-export const fetchTrafficSegments = (step = 0) => getJson<RemoteTrafficSegment[]>(`/traffic/segments?step=${step}`, 12_000);
 export const searchLivePlaces = (query: string, limit = 25) =>
   getJson<RemotePlace[]>(`/places/search?q=${encodeURIComponent(query.trim())}&limit=${limit}`, 30_000);
 export const fetchNearbyPlaces = (lat: number, lng: number, category?: string, limit = 25) =>
@@ -250,10 +195,9 @@ export async function planLiveRoute(body: {
   dest_lat: number;
   dest_lng: number;
   vehicle: string;
-  step: number;
 }): Promise<RemoteRouteOption[] | null> {
   if (!CONFIG.apiBaseUrl) return null;
-  const key = `POST:${cacheScope()}:/routes/plan:${body.origin_lat.toFixed(5)},${body.origin_lng.toFixed(5)}->${body.dest_lat.toFixed(5)},${body.dest_lng.toFixed(5)}:${body.vehicle}:${body.step}`;
+  const key = `POST:${cacheScope()}:/routes/plan:${body.origin_lat.toFixed(5)},${body.origin_lng.toFixed(5)}->${body.dest_lat.toFixed(5)},${body.dest_lng.toFixed(5)}:${body.vehicle}`;
   const cached = getCached<RemoteRouteOption[]>(key);
   if (cached !== undefined) return cached;
   const existing = inFlight.get(key);
@@ -264,7 +208,7 @@ export async function planLiveRoute(body: {
       const data = await requestJson<RemoteRouteOption[]>('/routes/plan', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, step: 0 }),
       });
       if (data?.length) setCached(key, data, 8_000);
       return data;

@@ -3,19 +3,16 @@
 [Open Chrok on the web](https://chrok.vercel.app/) · [Open fullscreen in Telegram](https://t.me/chrok_main_bot?startapp&mode=fullscreen)
 
 Chrok is a mobile-first, flood-aware navigation app for Phnom Penh. It shows
-predicted street flooding, compares a fast route with a drier one, finds
+streets where people reported flooding, compares routes, finds
 covered shelter nearby, and guides riders turn by turn, in English and Khmer.
 
 ## Features
 
-- **Flood map:** street-shaped flood areas, rain radar, and a draggable
-  forecast timeline from `Now` to `+60` minutes.
-- **Waterline gauge:** flood depth shown against your vehicle (motorbike,
-  car, tuk-tuk, or walking) instead of raw centimetres.
-- **Flood-aware routing:** a best route ("Plov Chrok"), a fastest route, and
-  a balanced alternative, each with its maximum expected water depth.
-- **Navigation:** turn-by-turn guidance from your live GPS position, with a
-  Water Ahead display for flooded stretches on the route.
+- **Reported flooding:** streets from a survey and the news, coloured by the
+  depth people reported. A street with no report may still be flooded.
+- **Live rain:** rain now, from Open-Meteo.
+- **Routing:** up to three ways to a place, with the time and distance of each.
+- **Navigation:** turn-by-turn guidance from your live GPS position.
 - **Places:** search across about 7,500 Phnom Penh places, plus nearby
   shelters, petrol stations, and markets.
 - **Map styles:** the custom Chrok Monsoon style (Monsoon Mist by day,

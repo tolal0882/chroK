@@ -2,7 +2,6 @@ import { placeLabelIcon, type PlaceLabel, type PlaceLabels } from '../placeLabel
 import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { iconSvg } from '../../components/icons';
-import { RAIN_CELLS, spots } from '../../data/floodSpots';
 import type { Copy } from '../../i18n';
 import type { AppState, Layout, LatLng, NavRuntime, PlaceRecord, Ref, RouteKind, RouteModel } from '../../types';
 import type { RouteService } from '../routeService';
@@ -10,14 +9,10 @@ import { ensureBuildings, setBuildingVisibility } from './buildings';
 import { createCamera } from './camera';
 import { HOME_CAMERA, MAP_BOUNDS, supportsWebGL, type ThemeName } from './constants';
 import { getChrokMapStyle, getKhmerFontFaces, MAP_LIGHTS, type MapStyleId } from './customStyle';
-import { ensureFloodImageLayers, preloadFloodImages } from './floodImages';
-import { ensureFloodLayers, stopRippleAnimation } from './floodLayer';
 import { createMarkerManager } from './markers';
 import { createNavigationSim, type Rider } from './navigationSim';
-import { createRadar } from './radar';
 import { cancelRouteAnimation, ensureRouteLayers } from './routeLayer';
 import { createScene } from './scene';
-import { ensureTrafficLayer, setTrafficVisibility, stopLiveTrafficPolling } from './traffic';
 
 const STYLE_TIMEOUT_MS = 25000;
 
@@ -42,7 +37,6 @@ export interface MapEnv {
   getLayout: () => Layout;
   onNavProgress: () => void;
   onFailed: () => void;
-  onBasemapReady: () => void;
   callbacks: {
     openPlace: (ref: Ref) => void;
     selectRoute: (kind: RouteKind) => void;
@@ -63,7 +57,6 @@ export function createMapController(env: MapEnv) {
   let baseMapStyle: MapStyleId | null = null;
   let styleRequestId = 0;
   let watchdog = 0;
-  let backgroundLoadTimer = 0;
   let frameHandle = 0;
   let idleTimer = 0;
   let resizeObserver: ResizeObserver | null = null;
@@ -76,7 +69,6 @@ export function createMapController(env: MapEnv) {
   const rider: Rider = { marker: null, latLng: null };
   const getMap = () => map;
 
-  const radar = createRadar(RAIN_CELLS);
   const markers = createMarkerManager(getMap);
   const placeMarkers = createMarkerManager(getMap);
   const camera = createCamera({ getMap, getLayout: env.getLayout });
@@ -88,7 +80,6 @@ export function createMapController(env: MapEnv) {
     isReady: () => ready,
     markers,
     rider,
-    radar,
     routeService: env.routeService,
     copy: env.copy,
     nameOf: env.nameOf,
@@ -110,10 +101,6 @@ export function createMapController(env: MapEnv) {
       window.clearTimeout(idleTimer);
       idleTimer = 0;
     }
-  }
-
-  function prefersReducedMotion(): boolean {
-    return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   }
 
   function runNavFrame(timestamp: number): void {
@@ -138,14 +125,6 @@ export function createMapController(env: MapEnv) {
     scheduleLoop();
   }
 
-  function runRadarFrame(timestamp: number): void {
-    frameHandle = 0;
-    if (!map || !ready || (typeof document !== 'undefined' && document.hidden)) return;
-    if (!radar.isVisible()) return;
-    radar.tick(map, timestamp);
-    scheduleLoop();
-  }
-
   function scheduleLoop(immediateNav = false): void {
     if (!map) return;
     if (typeof document !== 'undefined' && document.hidden) {
@@ -155,7 +134,6 @@ export function createMapController(env: MapEnv) {
     const state = env.getState();
     const nav = env.getNav();
     const inNav = state.view === 'nav' && Boolean(nav.path);
-    const radarOn = ready && radar.isVisible() && !prefersReducedMotion();
 
     if (inNav) {
       if (immediateNav && idleTimer) {
@@ -164,21 +142,6 @@ export function createMapController(env: MapEnv) {
       }
       if (!frameHandle && !idleTimer) {
         frameHandle = requestAnimationFrame(runNavFrame);
-      }
-      return;
-    }
-
-    if (radarOn) {
-      if (!frameHandle && !idleTimer) {
-        idleTimer = window.setTimeout(() => {
-          idleTimer = 0;
-          if (!map || (typeof document !== 'undefined' && document.hidden)) return;
-          if (env.getState().view === 'nav' && env.getNav().path) {
-            scheduleLoop(true);
-          } else if (ready && radar.isVisible() && !prefersReducedMotion()) {
-            frameHandle = requestAnimationFrame(runRadarFrame);
-          }
-        }, 100);
       }
       return;
     }
@@ -197,10 +160,7 @@ export function createMapController(env: MapEnv) {
     failed = true;
     ready = false;
     clearTimeout(watchdog);
-    clearTimeout(backgroundLoadTimer);
     stopLoop();
-    stopLiveTrafficPolling();
-    stopRippleAnimation();
     cancelRouteAnimation();
     detachVisibilityListener?.();
     detachVisibilityListener = null;
@@ -260,7 +220,7 @@ export function createMapController(env: MapEnv) {
     if (!map || !baseTheme || !baseMapStyle) return;
     if (!map.getSource('openmaptiles')) return;
     clearTimeout(watchdog);
-    const { lay, T } = env.getState();
+    const { lay } = env.getState();
     try {
       if (typeof map.setFontFaces === 'function' && !map.getFontFaces()) {
         map.setFontFaces(getKhmerFontFaces());
@@ -275,16 +235,7 @@ export function createMapController(env: MapEnv) {
         /* ignore */
       }
     }
-    radar.reset();
     ensureBuildings(map, baseTheme, lay.b3d);
-    try {
-      radar.ensureLayer(map, T);
-    } catch {
-      /* ignore radar init errors */
-    }
-    ensureFloodLayers(map);
-    ensureFloodImageLayers(map, baseTheme, 'chrok-flood-fill');
-    ensureTrafficLayer(map, T, lay.traffic);
     ensureRouteLayers(map);
     ready = true;
     setBuildingVisibility(map, lay.b3d);
@@ -351,14 +302,6 @@ export function createMapController(env: MapEnv) {
     }
     const instance = map;
     instance.on('style.load', onStyleLoad);
-    const afterBasemap = () => {
-      // The first style is only a background. Wait for the actual vector map.
-      if (!ready || !instance.isSourceLoaded('openmaptiles')) return;
-      instance.off('render', afterBasemap);
-      // Leave the browser time to present the map before decoding analysis images.
-      backgroundLoadTimer = window.setTimeout(env.onBasemapReady, 300);
-    };
-    instance.on('render', afterBasemap);
     applyThemeStyle(baseMapStyle, baseTheme);
     instance.on('error', (event) => {
       if (event?.error) console.warn('[Chrok] MapLibre:', event.error.message || event.error);
@@ -458,17 +401,13 @@ export function createMapController(env: MapEnv) {
     baseTheme = wantedTheme;
     baseMapStyle = wantedStyle;
     ready = false;
-    radar.reset();
     scheduleLoop();
     applyThemeStyle(wantedStyle, wantedTheme);
   }
 
   function destroy(): void {
     clearTimeout(watchdog);
-    clearTimeout(backgroundLoadTimer);
     stopLoop();
-    stopLiveTrafficPolling();
-    stopRippleAnimation();
     cancelRouteAnimation();
     detachVisibilityListener?.();
     detachVisibilityListener = null;
@@ -491,7 +430,6 @@ export function createMapController(env: MapEnv) {
 
   return {
     applyBuildingVisibility: () => map && setBuildingVisibility(map, env.getState().lay.b3d),
-    applyTrafficVisibility: () => map && setTrafficVisibility(map, env.getState().lay.traffic),
     beginNavigation(): boolean {
       if (!map && !init()) return false;
       sim.begin();
@@ -500,8 +438,6 @@ export function createMapController(env: MapEnv) {
     },
     destroy,
     draw,
-    /** Loads the flood water images for a step before it is shown. */
-    preloadStep: (step: number): Promise<void> => (map && ready ? preloadFloodImages(map, spots, step) : Promise.resolve()),
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
     home: (instant?: boolean) => camera.home(instant),

@@ -39,7 +39,7 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     });
   }
 
-  /** Moves to a flood place only when it is off screen or behind the sheet, top bar or drawer. */
+  /** Moves to a place only when it is off screen or behind the sheet, top bar or drawer. */
   function showPlace(latLng: LatLng): void {
     const map = getMap();
     if (!map) return;
