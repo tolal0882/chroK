@@ -48,7 +48,7 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   savedPlaces:'កន្លែងដែលបានរក្សាទុក',allCategories:'ទាំងអស់',loadingPlaces:'កំពុងផ្ទុកទីកន្លែងនៅក្បែរ…',
   lvTitle:'ពេលណាត្រូវចេញ',lvSub:'ប្រៀបធៀបម៉ោងចេញ។',lvNone:(time: string)=>`គ្មានទឹកតាមផ្លូវ មកដល់ម៉ោង ${time}`,lvPlov:(time: string)=>`ផ្លូវជ្រក មកដល់ម៉ោង ${time}`,
   lvWet:(cm: number,time: string)=>`ទឹកតិចបំផុត ${cm} cm មកដល់ម៉ោង ${time}`,lvWetAt:(cm: number,place: string,time: string)=>`ទឹកតិចបំផុត ${cm} cm នៅ${place} មកដល់ម៉ោង ${time}`,
-  lvFail:'មិនអាចផ្ទុកផ្លូវនេះបានទេ។ មិនដឹងថាមានទឹកឬអត់។',lvView:(time: string)=>`មើលផ្លូវម៉ោង ${time}`,
+  tryAgain:'ព្យាយាមម្តងទៀត',lvFail:'មិនអាចផ្ទុកផ្លូវនេះបានទេ។ មិនដឹងថាមានទឹកឬអត់។',lvView:(time: string)=>`មើលផ្លូវម៉ោង ${time}`,
   setTitle:'ការកំណត់',setPrefs:'ចំណូលចិត្ត',setApp:'កម្មវិធី',setAlerts:'ការជូនដំណឹង',setHelp:'ជំនួយ',setAccount:'គណនី',
   accountConnected:'បានភ្ជាប់',accountManage:(name: string)=>`គ្រប់គ្រង ${name}`,accountDisconnect:(name: string)=>`ផ្ដាច់ ${name}`,
   accountDisconnected:(name: string)=>`បានផ្ដាច់ ${name}។`,accountKeepMethod:'សូមភ្ជាប់វិធីចូលគណនីមួយទៀត មុនពេលផ្ដាច់វិធីនេះ។',

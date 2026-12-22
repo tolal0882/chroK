@@ -50,6 +50,25 @@ export type Action =
   | { type: 'toggleAlert' }
   | { type: 'setFollow'; follow: boolean };
 
+/** How many Back presses the current view needs to reach the home map. Mirrors the 'back' action below. */
+export function backDepth(state: AppState): number {
+  const directions = state.cur && (state.cur.kind !== 'p' || state.dirFromPlace) ? 2 : 1;
+  switch (state.view) {
+    case 'explore':
+      return 0;
+    case 'dir':
+      return directions;
+    case 'nav':
+      return directions + 1;
+    case 'leave':
+      return 2;
+    case 'search':
+      return state.searchPurpose === 'destination' && state.searchReturn === 'dir' && state.cur && state.R ? directions + 1 : 1;
+    default:
+      return 1;
+  }
+}
+
 const openDrawerIfWide = (state: AppState, wide: boolean): boolean => (wide ? true : state.drawerOpen);
 
 function apply(state: AppState, action: Action): AppState {

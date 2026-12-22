@@ -46,7 +46,7 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   savedPlaces:'Saved places',allCategories:'All',loadingPlaces:'Loading nearby places…',
   lvTitle:'When to leave',lvSub:'Compare times for this trip.',lvNone:(time: string)=>`No water on the way, arrive ${time}`,lvPlov:(time: string)=>`Plov Chrok detour, arrive ${time}`,
   lvWet:(cm: number,time: string)=>`Least water, ${cm} cm, arrive ${time}`,lvWetAt:(cm: number,place: string,time: string)=>`Least water, ${cm} cm at ${place}, arrive ${time}`,
-  lvFail:'Could not load this route. Water is unknown.',lvView:(time: string)=>`View route for ${time}`,
+  tryAgain:'Try again',lvFail:'Could not load this route. Water is unknown.',lvView:(time: string)=>`View route for ${time}`,
   setTitle:'Settings',setPrefs:'Preferences',setApp:'App',setAlerts:'Alerts',setHelp:'Help',setAccount:'Account',
   accountConnected:'Connected',accountManage:(name: string)=>`Manage ${name}`,accountDisconnect:(name: string)=>`Disconnect ${name}`,
   accountDisconnected:(name: string)=>`${name} disconnected.`,accountKeepMethod:'Connect another sign-in method before disconnecting this one.',

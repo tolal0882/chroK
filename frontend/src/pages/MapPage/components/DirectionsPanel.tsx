@@ -19,6 +19,7 @@ interface DirectionsPanelProps {
   onSelectRoute: (kind: RouteKind) => void;
   onSelectStep: (step: number) => void;
   onStart: () => void;
+  onRetry: () => void;
 }
 
 const distanceOf = (route: RouteModel, kind: RouteKind): number =>
@@ -96,7 +97,7 @@ const RouteCard = memo(function RouteCard({
 });
 
 /** The directions panel: when to leave, the forecast, 1-3 route cards, and Start. */
-export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, loading, updatedAt, onSelectRoute, onSelectStep, onStart }: DirectionsPanelProps) {
+export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, loading, updatedAt, onSelectRoute, onSelectStep, onStart, onRetry }: DirectionsPanelProps) {
   const view = useView();
   const { copy, floodRev, step, lang } = view;
   const isInitialLoading = Boolean(route.placeholder);
@@ -125,6 +126,18 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, selected, floodRev, view.water],
   );
+  /* Still a placeholder with nothing loading: the planner gave no route, so nothing is known about the water. */
+  if (isInitialLoading && !loading) {
+    return (
+      <>
+        <h2 className="dir-when">{leave}</h2>
+        <p className="dir-leave" role="alert">{copy.lvFail}</p>
+        <button className="go" id="go" onClick={onRetry}>
+          {copy.tryAgain}
+        </button>
+      </>
+    );
+  }
   return (
     <>
       {allWater && !isInitialLoading ? (

@@ -6,6 +6,7 @@ import dashboardCss from '../../styles/dashboard.css?inline';
 import responsiveCss from '../../styles/responsive.css?inline';
 import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
+import { useBackButton } from '../../hooks/useBackButton';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
 import { placeLabelKey, type PlaceLabel, type PlaceLabelDetails } from '../../lib/placeLabels';
 import { usePlaceLabels } from '../../hooks/usePlaceLabels';
@@ -32,6 +33,7 @@ import { SettingsPage } from './components/SettingsPage';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
+import { backDepth } from './state';
 import { useDashboard } from './useDashboard';
 import { LocaleProvider, ViewProvider } from './ViewContext';
 
@@ -44,10 +46,12 @@ interface MapPageProps {
   onUpdateAccount: (profile: AccountProfile) => void;
   restoringSession: boolean;
   onOpenLogin: () => void;
+  loginOpen: boolean;
+  onCloseLogin: () => void;
 }
 
 /** The main app: a full-bleed 3D flood map with a search bar, panels and navigation. */
-export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, restoringSession, onOpenLogin }: MapPageProps) {
+export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, restoringSession, onOpenLogin, loginOpen, onCloseLogin }: MapPageProps) {
   const dash = useDashboard();
 
   const { state, commands, sheet, viewport } = dash;
@@ -127,6 +131,19 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     setSettingsOpen(false);
     commands.closeAccountMenu(true);
   };
+
+  /* Whatever is open on top of the view, topmost first: Back closes these before it changes the view. */
+  const overlays: [open: boolean, close: () => void][] = [
+    [loginOpen, onCloseLogin],
+    [confirmLogout, () => setConfirmLogout(false)],
+    [placeAction !== null, () => setPlaceAction(null)],
+    [view === 'dir' && Boolean(dash.tooDeep), commands.closeTooDeep],
+    [settingsOpen, closeSettings],
+    [state.showLay, commands.closeLayerPanel],
+    [dash.accountMode === 'press', commands.closeAccount],
+  ];
+  const openOverlays = overlays.filter(([open]) => open);
+  useBackButton(backDepth(state) + openOverlays.length, loginOpen, () => (openOverlays[0]?.[1] ?? commands.back)());
 
   /* Phone: while the settings menu is open, lower the sheet just below it so they never overlap.
      Only the drawn height changes; the sheet's saved height comes back when the menu closes. */
@@ -329,6 +346,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onSelectRoute={commands.selectRoute}
                 onSelectStep={commands.selectPanelStep}
                 onStart={commands.startCurrentNavigation}
+                onRetry={commands.retryDirections}
               />
             )}
           </Sheet>
