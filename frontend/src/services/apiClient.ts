@@ -191,6 +191,21 @@ export interface RemotePlace {
   elevation_m: number;
 }
 
+/** A request with no answer by then counts as failed, so nothing on screen waits forever. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/** Fetches JSON from the backend. Returns null on an error status; throws on a network error or timeout. */
+async function requestJson<T>(path: string, init: RequestInit): Promise<T | null> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${CONFIG.apiBaseUrl}${path}`, { ...init, signal: abort.signal });
+    return res.ok ? ((await res.json()) as T) : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function getJson<T>(path: string, ttlMs = 0): Promise<T | null> {
   if (!CONFIG.apiBaseUrl) return null;
   const key = `GET:${cacheScope()}:${path}`;
@@ -203,9 +218,7 @@ async function getJson<T>(path: string, ttlMs = 0): Promise<T | null> {
 
   const req = (async (): Promise<T | null> => {
     try {
-      const res = await fetch(`${CONFIG.apiBaseUrl}${path}`, { headers: authHeaders() });
-      if (!res.ok) return null;
-      const data = (await res.json()) as T;
+      const data = await requestJson<T>(path, { headers: authHeaders() });
       if (ttlMs > 0 && data !== null) setCached(key, data, ttlMs);
       return data;
     } catch {
@@ -248,13 +261,11 @@ export async function planLiveRoute(body: {
 
   const req = (async (): Promise<RemoteRouteOption[] | null> => {
     try {
-      const res = await fetch(`${CONFIG.apiBaseUrl}/routes/plan`, {
+      const data = await requestJson<RemoteRouteOption[]>('/routes/plan', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
       });
-      if (!res.ok) return null;
-      const data = (await res.json()) as RemoteRouteOption[];
       if (data?.length) setCached(key, data, 8_000);
       return data;
     } catch {

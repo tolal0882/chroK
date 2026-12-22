@@ -68,20 +68,23 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, st
         </div>
       </div>
       <div className="acts">
-        {kind !== 's' ? (
-          <>
-            <button className="act pri" id="pDir" onClick={onDirections}>
-              {copy.dir}
-            </button>
-            <button className={`act${starting ? ' is-loading' : ''}`} id="pStart" disabled={starting} onClick={onStart}>
-              {starting ? <span className="btn-spin dark" aria-hidden="true" /> : null}
-              {starting ? copy.calculating : copy.start}
-            </button>
-          </>
-        ) : (
-          <button className="act pri" id="pAlert" aria-pressed={alertOn} onClick={onAlert}>
+        <button className="act pri" id="pDir" onClick={onDirections}>
+          {copy.dir}
+        </button>
+        <button className={`act${starting ? ' is-loading' : ''}`} id="pStart" disabled={starting} onClick={onStart}>
+          {starting ? <span className="btn-spin dark" aria-hidden="true" /> : null}
+          {starting ? copy.calculating : copy.start}
+        </button>
+        {kind === 's' && (
+          <button
+            className={`act act-ico${alertOn ? ' on' : ''}`}
+            id="pAlert"
+            aria-label={alertOn ? copy.alertOn : copy.alertMe}
+            aria-pressed={alertOn}
+            title={alertOn ? copy.alertOn : copy.alertMe}
+            onClick={onAlert}
+          >
             <Icon name="bell" style={alertOn ? { fill: 'currentColor' } : undefined} />
-            {alertOn ? copy.alertOn : copy.alertMe}
           </button>
         )}
         <button

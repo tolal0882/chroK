@@ -172,7 +172,7 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
 
   const localResults = useMemo(() => {
     if (!open || !needle) return [];
-    const pool = purpose === 'place' ? ALL_SEARCH_REFS : ALL_PLACE_AND_SHELTER_REFS;
+    const pool = purpose === 'place' || purpose === 'destination' ? ALL_SEARCH_REFS : ALL_PLACE_AND_SHELTER_REFS;
     return pool.filter((ref) => {
       const record = view.resolve(ref);
       const kind = ref.kind === 'h' ? copy.type[(record as Shelter).ty] : '';

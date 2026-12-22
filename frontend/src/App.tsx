@@ -2,23 +2,28 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { authRequest, usesSessionCookie } from './services/adapters/apiAuth';
 import { clearSession, readSession, type Session } from './services/session';
 import type { AccountProfile, AuthResult } from './services/authTypes';
+import { LoadErrorBoundary } from './components/LoadErrorBoundary';
 import { useSession } from './hooks/useSession';
 import { authService } from './services/authService';
 import { isTelegramMiniApp, telegramMiniAppData } from './lib/platform/telegramMiniApp';
 import { readTelegramWebHandoff, saveTelegramWebHandoff } from './services/telegramWebHandoff';
 import './styles/loginTransition.css';
 
-const loadLoginPage = () => import('./pages/LoginPage/LoginPage').then((module) => ({ default: module.LoginPage }));
-const loadMapPage = () => import('./pages/MapPage/MapPage').then((module) => ({ default: module.MapPage }));
+/** One more try after a short wait, so a single dropped request does not cost the whole screen. */
+const retryOnce = <T,>(load: () => Promise<T>): Promise<T> =>
+  load().catch(() => new Promise((resolve) => setTimeout(resolve, 800)).then(load));
+
+const loadLoginPage = () => retryOnce(() => import('./pages/LoginPage/LoginPage')).then((module) => ({ default: module.LoginPage }));
+const loadMapPage = () => retryOnce(() => import('./pages/MapPage/MapPage')).then((module) => ({ default: module.MapPage }));
 
 /* Always preload the map so users enter the app immediately without a login gate. */
 if (typeof window !== 'undefined') {
-  void loadMapPage();
+  loadMapPage().catch(() => {});
 }
 
 const LoginPage = lazy(loadLoginPage);
 const MapPage = lazy(loadMapPage);
-const PublishedLegal = lazy(() => import('./pages/LoginPage/components/Accounts').then((module) => ({ default: module.PublishedLegal })));
+const PublishedLegal = lazy(() => retryOnce(() => import('./pages/LoginPage/components/Accounts')).then((module) => ({ default: module.PublishedLegal })));
 
 function AppFallback({ label }: { label: string }) {
   const isLight = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light';
@@ -115,7 +120,7 @@ export function App() {
       }
       const url = new URL(location.href);
       url.searchParams.delete('telegram');
-      history.replaceState(null, '', url);
+      history.replaceState(history.state, '', url);
     }
     void resume();
     return () => { active = false; };
@@ -127,16 +132,17 @@ export function App() {
 
   useEffect(() => {
     /* Drop the login screen's #hash whenever the map is active. */
-    if (!authOpen && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (!authOpen && location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   }, [authOpen]);
 
   return (
-    <>
+    <LoadErrorBoundary>
       <div inert={authOpen}>
         <Suspense fallback={<AppFallback label="Loading Chrok" />}>
           <MapPage session={session} account={account?.session === session ? account.profile : null}
             onRefreshAccount={refreshAccount} onUpdateAccount={updateAccount}
-            restoringSession={restoring} onOpenLogin={() => setAuthView('open')} />
+            restoringSession={restoring} onOpenLogin={() => setAuthView('open')}
+            loginOpen={authOpen} onCloseLogin={closeLogin} />
         </Suspense>
       </div>
       {authOpen && (
@@ -157,11 +163,11 @@ export function App() {
               const url = new URL(location.href);
               url.searchParams.delete('document');
               url.searchParams.delete('lang');
-              history.replaceState(null, '', url);
+              history.replaceState(history.state, '', url);
             }}
           />
         )}
       </Suspense>
-    </>
+    </LoadErrorBoundary>
   );
 }

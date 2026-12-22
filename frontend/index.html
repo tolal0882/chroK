@@ -63,6 +63,17 @@
 </head>
 <body>
 <div id="root"></div>
+<script>
+/* If the app's own code cannot load (offline, or an old page after an update), say so instead of staying blank. */
+addEventListener('error', function (event) {
+  var root = document.getElementById('root');
+  if (!event.target || event.target.tagName !== 'SCRIPT' || root.childElementCount) return;
+  var light = document.documentElement.dataset.theme === 'light';
+  root.innerHTML = '<div role="alert" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;font:500 17px/1.6 system-ui,sans-serif;background:' +
+    (light ? '#eef3f8;color:#0a1322' : '#07111e;color:#fff') + '"><p style="margin:0">Chrok could not load. Check your internet, then reload.<br><span lang="km">មិនអាចផ្ទុក Chrok បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចផ្ទុកម្តងទៀត។</span></p>' +
+    '<button type="button" onclick="location.reload()" style="min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#0062ff;color:#fff;font:inherit">Reload · ផ្ទុកម្តងទៀត</button></div>';
+}, true);
+</script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

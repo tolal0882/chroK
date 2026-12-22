@@ -812,10 +812,8 @@ export function useDashboard() {
     modeIndex?: number,
     stepIndex?: number,
   ): RouteModel => {
-    if (!liveOptions?.length) {
-      const direct: LatLng[] = [origin, dest];
-      return { ...currentBase, dry: direct, fast: direct, alt: direct, availableKinds: ['dry'], placeholder: false };
-    }
+    /* No route from the planner: keep it a placeholder. A straight line would look "dry" when nothing is known. */
+    if (!liveOptions?.some((o) => o.coordinates.length >= 2)) return { ...currentBase, placeholder: true };
     const dryOpt = liveOptions.find((o) => o.kind === 'dry');
     const fastOpt = liveOptions.find((o) => o.kind === 'fast');
     const altOpt = liveOptions.find((o) => o.kind === 'alt');
@@ -1019,6 +1017,11 @@ export function useDashboard() {
         return route;
       },
 
+      retryDirections() {
+        const { cur, R, mode, T } = stateRef.current;
+        if (cur && R) scheduleLiveRouteFnRef.current(cur, R, mode, T, { refit: true });
+      },
+
       openDefaultDirections() {
         commandsRef.current.openDirections();
       },
@@ -1098,6 +1101,16 @@ export function useDashboard() {
             if (!mountedRef.current || reqId !== routeReqRef.current) return;
             setStartingNav(false);
             const finalRoute = mergeLiveRouteRef.current(baseRoute, liveOptions, origin, destRec.p, modeIndex, stepIndex);
+            if (finalRoute.placeholder) {
+              /* Directions says the route could not load and offers another try. */
+              dispatch({ type: 'openDirections', ref, route: finalRoute, wide: viewport.isWide() });
+              afterCommit(() => {
+                requestAnimationFrame(() => {
+                  if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('dir')[1]);
+                });
+              });
+              return;
+            }
             const initialKind: RouteKind = finalRoute.availableKinds.includes('dry')
               ? 'dry'
               : (finalRoute.availableKinds[0] ?? 'dry');
