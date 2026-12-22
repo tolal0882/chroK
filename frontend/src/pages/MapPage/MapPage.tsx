@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import tokensCss from '../../styles/tokens.css?inline';
 import baseCss from '../../styles/base.css?inline';
@@ -7,11 +7,13 @@ import responsiveCss from '../../styles/responsive.css?inline';
 import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
-import { placeLabelKey, readPlaceLabels, writePlaceLabels } from '../../lib/placeLabels';
+import { placeLabelKey, type PlaceLabel, type PlaceLabelType } from '../../lib/placeLabels';
+import { usePlaceLabels } from '../../hooks/usePlaceLabels';
+import { authRequest } from '../../services/adapters/apiAuth';
 import { setCustomPin } from '../../services/floodData';
 import type { PlaceRecord } from '../../types';
 import { STORM_TINT } from '../../lib/floodRisk';
-import { notifyTelegramMapReady, telegramInsetsChanged } from '../../lib/platform/telegramMiniApp';
+import { closeTelegramMiniApp, isTelegramMiniApp, notifyTelegramMapReady, telegramInsetsChanged, telegramMiniAppData } from '../../lib/platform/telegramMiniApp';
 import type { Session } from '../../services/session';
 import type { AccountProfile } from '../../services/authTypes';
 import { TelegramMiniAppConsent } from '../LoginPage/components/Accounts';
@@ -51,7 +53,11 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const { state, commands, sheet, viewport } = dash;
   const { view } = state;
   const { copy } = dash.localeContext;
-  const [placeLabels, setPlaceLabels] = useState(readPlaceLabels);
+  const { labels: placeLabels, change: changePlaceLabel } = usePlaceLabels(session);
+  const [pickTicket] = useState(() => isTelegramMiniApp() ? new URLSearchParams(location.search).get('pickReminder') : null);
+  const [pickStatus, setPickStatus] = useState('');
+  const [sendingPick, setSendingPick] = useState(false);
+  const [picked, setPicked] = useState(false);
   const [placeAction, setPlaceAction] = useState<{ kind: 'label' | 'reminder'; record: PlaceRecord } | null>(null);
   const locale = useMemo(() => ({
     ...dash.localeContext,
@@ -59,14 +65,41 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   }), [dash.localeContext, placeLabels]);
   const viewContext = useMemo(() => ({ ...dash.viewContext, nameOf: locale.nameOf }), [dash.viewContext, locale.nameOf]);
 
-  const savePlaceLabel = (record: PlaceRecord, label: string) => {
-    const next = { ...placeLabels };
-    const key = placeLabelKey(record.p);
-    if (label) next[key] = { label, point: record.p, name: dash.localeContext.nameOf(record) };
-    else delete next[key];
-    writePlaceLabels(next);
-    setPlaceLabels(next);
-    setPlaceAction(null);
+  const savePlaceLabel = async (record: PlaceRecord, label: string, type: PlaceLabelType) => {
+    const saved = await changePlaceLabel(record.p, label ? {
+      label, type, point: record.p, name: dash.localeContext.nameOf(record).slice(0, 160),
+    } : null);
+    if (saved) setPlaceAction(null);
+    return saved;
+  };
+  const openLabel = useCallback((place: PlaceLabel) => {
+    commands.openPlace(setCustomPin(place.point, place.name));
+  }, [commands]);
+  const syncPlaceLabels = dash.syncPlaceLabels;
+  useEffect(() => {
+    syncPlaceLabels(placeLabels, openLabel);
+  }, [placeLabels, openLabel, syncPlaceLabels]);
+
+  const openReminder = async (record: PlaceRecord) => {
+    if (!pickTicket) {
+      setPlaceAction({ kind: 'reminder', record });
+      return;
+    }
+    if (sendingPick || picked) return;
+    setSendingPick(true);
+    setPickStatus('');
+    const result = await authRequest('telegram/reminders/pick', {
+      ticket: pickTicket, init_data: telegramMiniAppData(),
+      point: record.p, name: locale.nameOf(record).slice(0, 120),
+    });
+    setSendingPick(false);
+    if (!result.ok) {
+      setPickStatus(copy.botPickError);
+      return;
+    }
+    setPicked(true);
+    setPickStatus(copy.botPickDone);
+    if (result.botPrompted) closeTelegramMiniApp();
   };
   const telegramSignIn = useTelegramSignIn(state.lang, restoringSession, onOpenLogin, dash.toast.show);
 
@@ -275,7 +308,9 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onAlert={commands.toggleAlert}
                 onShare={commands.share}
                 onLabel={(record) => setPlaceAction({ kind: 'label', record })}
-                onReminder={(record) => setPlaceAction({ kind: 'reminder', record })}
+                onReminder={(record) => void openReminder(record)}
+                reminderLabel={pickTicket ? copy.botPickSelect : undefined}
+                reminderDisabled={sendingPick || picked}
                 onSelectStep={commands.selectPanelStep}
                 onSelectMode={commands.selectMode}
               />
@@ -324,15 +359,15 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               onChangePlace={commands.addSaved}
               onRemovePlace={commands.removeSaved}
               placeLabels={placeLabels}
-              onOpenLabel={(place) => commands.openPlace(setCustomPin(place.point, place.name))}
+              onOpenLabel={openLabel}
               onClose={closeSettings}
             />
           )}
 
           {placeAction?.kind === 'label' && (
             <PlaceLabelDialog name={dash.localeContext.nameOf(placeAction.record)}
-              label={placeLabels[placeLabelKey(placeAction.record.p)]?.label ?? ''}
-              onSave={(label) => savePlaceLabel(placeAction.record, label)} onClose={() => setPlaceAction(null)} />
+              label={placeLabels[placeLabelKey(placeAction.record.p)]}
+              onSave={(label, type) => savePlaceLabel(placeAction.record, label, type)} onClose={() => setPlaceAction(null)} />
           )}
           {placeAction?.kind === 'reminder' && (
             <PlaceScheduleDialog destination={locale.nameOf(placeAction.record)}
@@ -347,6 +382,15 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 setPlaceAction(null);
                 dash.toast.show(copy.reminderSaved);
               }} />
+          )}
+
+          {pickTicket && (
+            <div className="bot-place-hint glass" role="status">
+              {pickStatus || (sendingPick ? copy.accountUpdating : copy.botPickHint)}
+              {picked && (
+                <button type="button" className="set-act" onClick={closeTelegramMiniApp}>{copy.botPickReturn}</button>
+              )}
+            </div>
           )}
 
           {!session && telegramSignIn.needsConsent && (

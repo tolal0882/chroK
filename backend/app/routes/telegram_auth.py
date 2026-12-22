@@ -22,6 +22,12 @@ from app.services.departure_reminders import (
     ReminderInput, bot_reminder_reply, cancel_reminder, create_reminder, list_reminders,
 )
 
+from app.services.place_bot import (
+    DRAFT_TTL, accept_map_pick, draft_key, label_page, looks_like_schedule,
+    schedule_from_reply, scheduling_prompt, start_menu,
+)
+from app.services.place_labels import PickedPoint
+
 router = APIRouter(prefix="/auth/telegram", tags=["auth"])
 COOKIE = "__Host-chrok-telegram"
 SITE = "https://chrok.vercel.app"
@@ -266,6 +272,34 @@ async def remove_reminder(request: Request, reminder_id: int):
     return {"ok": True, "reminders": await list_reminders(db, uid)}
 
 
+class ReminderMapPick(PickedPoint):
+    ticket: str = Field(pattern=f"^{ID_PATTERN}$")
+    init_data: str = Field(min_length=1, max_length=8192)
+    name: str = Field(min_length=1, max_length=120)
+
+
+@router.post("/reminders/pick", dependencies=[Depends(guard)])
+async def pick_reminder_point(request: Request, payload: ReminderMapPick):
+    st = request.app.state.chrok
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    if not token:
+        return fail("telegram_unavailable")
+    try:
+        sender, _ = mini_app_identity(payload.init_data, token)
+    except (ValueError, KeyError, TimeoutError):
+        return fail("invalid_identity")
+    telegram_id = sender["id"]
+    if await telegram_owner(st.db, telegram_id) is None:
+        return fail("telegram_not_linked")
+    coordinates = f"{payload.point[0]:.5f}, {payload.point[1]:.5f}"
+    destination = " ".join(payload.name.split()) or coordinates
+    if not await accept_map_pick(st.redis, payload.ticket, telegram_id, destination):
+        return fail("reminder_pick_expired")
+    # The destination is already available for a reply even if the prompt cannot be delivered.
+    prompted = await bot_call(token, "sendMessage", chat_id=telegram_id, text=scheduling_prompt(destination))
+    return {"ok": True, "botPrompted": prompted}
+
+
 async def telegram_owner(conn, telegram_id):
     return await conn.fetchval("""
         SELECT user_id FROM auth_identities WHERE provider='telegram' AND subject=$1
@@ -380,6 +414,23 @@ async def webhook(request: Request):
     text = message.get("text", "")
     command, _, argument = text.partition(" ")
     command = command.split("@", 1)[0]
+    if command == "/start" and not argument.strip() and private_sender(message, sender) and st.redis is not None:
+        telegram_id = sender["id"]
+        if not await limited(st.redis, f"place-bot:{telegram_id}", 30, 60):
+            uid = await telegram_owner(st.db, telegram_id)
+            await st.redis.delete(draft_key(telegram_id))
+            menu_text, rows = await start_menu(st.redis, telegram_id, SITE, uid is not None)
+            await send_message(token, telegram_id, menu_text, rows)
+
+    if looks_like_schedule(text) and private_sender(message, sender) and st.redis is not None:
+        telegram_id = sender["id"]
+        if not await limited(st.redis, f"place-bot:{telegram_id}", 30, 60):
+            uid = await telegram_owner(st.db, telegram_id)
+            if uid is not None:
+                reply = await schedule_from_reply(st.db, st.redis, uid, telegram_id, text.strip())
+                if reply:
+                    await send_message(token, telegram_id, reply)
+
     if command in {"/remind", "/reminders", "/cancelreminder"} and private_sender(message, sender):
         uid = await telegram_owner(st.db, sender["id"])
         if st.redis is not None and await limited(st.redis, f"reminder-bot:{sender['id']}", 10, 60):
@@ -389,6 +440,32 @@ async def webhook(request: Request):
 
     callback = update.get("callback_query", {})
     sender = callback.get("from", {})
+    action = re.fullmatch(r"chrok:(labels|label|menu|schedule):([a-z0-9]{1,18})", callback.get("data", ""))
+    if action and private_sender(callback.get("message", {}), sender) and st.redis is not None:
+        telegram_id = sender["id"]
+        await bot_call(token, "answerCallbackQuery", callback_query_id=callback["id"])
+        if await limited(st.redis, f"place-bot:{telegram_id}", 30, 60):
+            return {"ok": True}
+        uid = await telegram_owner(st.db, telegram_id)
+        kind, value = action.groups()
+        if kind == "menu" or uid is None:
+            reply, rows = await start_menu(st.redis, telegram_id, SITE, uid is not None)
+        elif kind == "labels" and value.isdigit() and int(value) < 25:
+            reply, rows = await label_page(st.db, uid, int(value))
+        elif kind == "label" and value.isdigit():
+            label = await st.db.fetchval("SELECT label FROM place_labels WHERE user_id=$1 AND id=$2", uid, int(value))
+            if label:
+                await st.redis.set(draft_key(telegram_id), label, ex=DRAFT_TTL)
+                reply, rows = scheduling_prompt(label), []
+            else:
+                reply, rows = "That label is no longer saved. Use /start to choose another place.", []
+        elif kind == "schedule":
+            reply, rows = await bot_reminder_reply(st.db, uid, "/reminders", ""), []
+        else:
+            return {"ok": True}
+        await send_message(token, telegram_id, reply, rows)
+        return {"ok": True}
+
     match = re.fullmatch(rf"chrok:(login|register):({ID_PATTERN})", callback.get("data", ""))
     if match and private_sender(callback.get("message", {}), sender):
         result = await approve(st, sender, match[2], match[1])

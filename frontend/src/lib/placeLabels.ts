@@ -1,8 +1,15 @@
+import type { IconName } from '../components/icons';
 import type { LatLng } from '../types';
+
+export const PLACE_LABEL_ICONS = {
+  home: 'home', school: 'school', university: 'university', work: 'work', shop: 'market', other: 'pin',
+} satisfies Record<string, IconName>;
+export type PlaceLabelType = keyof typeof PLACE_LABEL_ICONS;
 
 export interface PlaceLabel {
   label: string;
   name: string;
+  type: PlaceLabelType;
   point: LatLng;
 }
 
@@ -17,10 +24,17 @@ export function placeLabelKey(point: LatLng): string {
 export function readPlaceLabels(): PlaceLabels {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? '{}') as PlaceLabels | null;
-    return Object.fromEntries(Object.entries(data ?? {}).filter(([id, place]) =>
-      place && typeof place.label === 'string' && typeof place.name === 'string' &&
-      Array.isArray(place.point) && place.point.length === 2 && place.point.every(Number.isFinite) &&
-      id === placeLabelKey(place.point)));
+    const labels: PlaceLabels = {};
+    for (const [id, place] of Object.entries(data ?? {})) {
+      if (!place || typeof place.label !== 'string' || typeof place.name !== 'string' ||
+        !Array.isArray(place.point) || place.point.length !== 2 || !place.point.every(Number.isFinite) ||
+        id !== placeLabelKey(place.point)) continue;
+      const legacyType = place.label.toLowerCase();
+      const type = Object.hasOwn(PLACE_LABEL_ICONS, place.type) ? place.type :
+        Object.hasOwn(PLACE_LABEL_ICONS, legacyType) ? legacyType as PlaceLabelType : 'other';
+      labels[id] = { ...place, type };
+    }
+    return labels;
   } catch {
     return {};
   }

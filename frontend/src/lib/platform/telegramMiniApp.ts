@@ -26,6 +26,10 @@ export function telegramMiniAppData(): string {
   return window.Telegram?.WebApp?.initData || launchData;
 }
 
+export function closeTelegramMiniApp(): void {
+  send?.('web_app_close');
+}
+
 export function isTelegramMiniApp(): boolean {
   return Boolean(send || telegramMiniAppData());
 }

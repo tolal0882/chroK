@@ -1,3 +1,4 @@
+import type { PlaceLabel } from '../lib/placeLabels';
 import type { Session } from './session';
 
 export type Provider = 'google' | 'telegram';
@@ -27,6 +28,8 @@ export interface AuthResult {
   session?: Session;
   account?: AccountProfile;
   reminders?: DepartureReminder[];
+  placeLabels?: PlaceLabel[];
+  botPrompted?: boolean;
   resetToken?: string;
   telegram?: { url: string; app_url?: string; verifier: string; code: string; expires_in: number };
 }
