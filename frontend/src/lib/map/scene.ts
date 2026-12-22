@@ -5,7 +5,8 @@ import type { Copy } from '../../i18n';
 import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } from '../../types';
 import { alongPath, routeMidpoint } from '../geometry';
 import type { AreaFile } from '../areas';
-import type { Reports } from '../reportedStreets';
+import { liveTitle, type LiveReports } from '../liveReports';
+import { DEPTH_COLORS, type Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
 import { setBuildingVisibility } from './buildings';
 import type { MarkerManager } from './markers';
@@ -58,11 +59,12 @@ export interface SceneEnv {
   rider: Rider;
   routeService: RouteService;
   getReports: () => Reports;
+  getLive: () => LiveReports;
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
   resolve: (ref: Ref) => PlaceRecord;
-  callbacks: { openPlace: (ref: Ref) => void; selectRoute: (kind: RouteKind) => void };
+  callbacks: { openPlace: (ref: Ref) => void; openLive: (at: LatLng) => void; selectRoute: (kind: RouteKind) => void };
 }
 
 /**
@@ -118,6 +120,18 @@ export function createScene(env: SceneEnv) {
           shelter.p,
           `<span class="map-pin${selected ? ' on' : ''}" style="--c:${SHELTER_COLORS[shelter.ty]}">${iconSvg(SHICON[shelter.ty] as 'mall' | 'fuel' | 'market')}</span>`,
           { click: () => env.callbacks.openPlace({ kind: 'h', i: index }), title: env.nameOf(shelter), z: 340 + index },
+        );
+      });
+    }
+
+    /* Live rider reports: one round marker for each spot, never a painted street. */
+    if (view !== 'search') {
+      env.getLive().spots.forEach((spot) => {
+        markers.sync(
+          `live:${spot.at}`,
+          spot.at,
+          `<span class="live-pin${spot.depth === 'ankle' ? ' pale' : ''}" style="--c:${DEPTH_COLORS[spot.depth ?? 'unknown']}">${iconSvg(spot.blocked && !spot.depth ? 'close' : 'drop')}<b>${spot.riders}</b></span>`,
+          { click: view === 'nav' ? undefined : () => env.callbacks.openLive(spot.at), title: liveTitle(copy, spot, Date.now()), z: 480 },
         );
       });
     }

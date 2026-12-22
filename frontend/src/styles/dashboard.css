@@ -278,7 +278,9 @@
 [data-depth="ankle"]{--depth:#6DBDFF}[data-depth="hub"]{--depth:#1F7AF0}[data-depth="exhaust"]{--depth:#1541B5}[data-depth="knee"]{--depth:#081D58}[data-depth="unknown"]{--depth:#8A94A6}
 i[data-depth]{flex:none;width:26px;height:7px;border-radius:999px;background:var(--depth);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px var(--ui-line)}
 i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 0 6px,#fff 6px 10px)}
-.legend{position:absolute;z-index:4;left:max(12px,var(--app-safe-left));bottom:calc(var(--sheetH) + 10px);box-sizing:border-box;width:max-content;max-width:min(236px,calc(100% - 92px));padding:0 14px;border-radius:16px;color:var(--ui-ink);font:500 13px/1.45 var(--f-b);transition:bottom .3s}
+.legend-stack{position:absolute;z-index:4;left:max(12px,var(--app-safe-left));bottom:calc(var(--sheetH) + 10px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(236px,calc(100% - 140px));pointer-events:none;transition:bottom .3s}
+.legend-stack>*{pointer-events:auto}
+.legend{box-sizing:border-box;width:max-content;max-width:100%;padding:0 14px;border-radius:16px;color:var(--ui-ink);font:500 13px/1.45 var(--f-b)}
 .legend>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-weight:600;cursor:pointer;list-style:none}
 .legend>summary::-webkit-details-marker{display:none}
 .legend>summary::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-135deg) translate(-2px,-2px)}
@@ -288,8 +290,8 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .legend p{margin:6px 0 12px;color:var(--ui-mute);font-size:12px}
 .legend>b{display:block;padding:12px 0 0;font-weight:600}
 .legend-retry{min-height:44px;font:600 14px/1.4 var(--f-b);color:var(--ui-accent)}
-.app.sheet-dragging .legend,.app.sheet-dragging .street-card{transition:none}
-.app[data-menu-push] .legend,.app[data-menu-push] .street-card{visibility:hidden}
+.app.sheet-dragging .legend-stack,.app.sheet-dragging .street-card{transition:none}
+.app[data-menu-push] .legend-stack,.app[data-menu-push] .street-card{visibility:hidden}
 .street-card{position:absolute;z-index:6;left:max(12px,var(--app-safe-left));right:max(12px,var(--app-safe-right));bottom:calc(var(--sheetH) + 10px);box-sizing:border-box;max-width:420px;padding:14px 16px;border-radius:18px;color:var(--ui-ink);font:500 14px/1.45 var(--f-b);transition:bottom .3s}
 .street-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .street-card header button{flex:none;width:44px;height:44px;margin:-8px -10px 0 0;display:grid;place-items:center}
@@ -303,7 +305,7 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .street-check{font-weight:600}
 :root[lang="km"] .legend,:root[lang="km"] .street-card{line-height:1.6}
 @media (min-width:768px) and (min-height:600px){
-  .legend,.street-card{left:calc(var(--mapLeft) + 24px);right:auto;bottom:calc(64px + var(--app-safe-bottom))}
+  .legend-stack,.street-card{left:calc(var(--mapLeft) + 24px);right:auto;bottom:calc(64px + var(--app-safe-bottom))}
 }
 .route .rw{overflow:visible;white-space:normal;margin-top:2px}
 .route .rw-report{display:flex;align-items:center;gap:8px}
@@ -324,3 +326,27 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .rain-fc-steps button[aria-pressed=true]{color:var(--ui-accent)}
 .rain-fc small{font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
 :root[lang="km"] .rain-fc :is(h2,p,small,button){line-height:1.55}
+
+/* Live rider reports */
+.live-failed{margin:0;padding:10px 14px;border-radius:16px;font:600 13px/1.45 var(--f-b);color:var(--ui-ink)}
+.report-btn{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:999px;font:600 14px/1.4 var(--f-b);color:var(--ui-ink)}
+.report-btn svg.i{width:20px;height:20px;color:var(--ui-accent)}
+.app[data-view="nav"]{--rideBar:110px}
+.app[data-view="nav"]:has(.navbot.has-demo){--rideBar:204px}
+.app[data-view="nav"] .fab-r.low{bottom:calc(var(--rideBar) + var(--app-safe-bottom))}
+.app[data-view="nav"] .legend-stack{bottom:calc(var(--rideBar) + 56px + var(--app-safe-bottom))}
+.live-pin{position:relative;display:grid;place-items:center;width:34px;height:34px;margin:5px;border-radius:50%;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.live-pin.pale{color:#081D58}
+.live-pin svg.i{width:18px;height:18px;stroke-width:2.4}
+.live-pin b{position:absolute;top:-9px;right:-11px;min-width:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;text-align:center;font:700 12px/20px var(--f-b);background:#fff;color:#081D58;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.app[data-pinning] :is(.chk-marker,.top,.dir-top,.navtop,.navbot,.recenter){visibility:hidden;pointer-events:none}
+.pin-pick{position:absolute;inset:0;z-index:18;pointer-events:none;color:var(--ui-ink)}
+/* The tip of the stem is the exact point: the middle of the map. */
+.pin-here{position:absolute;left:50%;bottom:calc(50% + 16px);transform:translateX(-50%);width:40px;height:40px;box-sizing:border-box}
+.pin-here::after{content:"";position:absolute;top:100%;left:50%;width:3px;height:18.5px;margin-left:-1.5px;background:#EA4335}
+.pin-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--app-safe-bottom));box-sizing:border-box;width:min(420px,calc(100% - 24px));padding:16px;border-radius:22px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+.pin-bar h2{margin:0;font:700 20px/1.35 var(--f-d)}.pin-bar h2:focus{outline:none}
+.pin-bar p{margin:0;font:400 15px/1.5 var(--f-b)}
+:root[lang="km"] :is(.pin-bar h2,.pin-bar p,.live-failed){line-height:1.6}
+/* The rider's dot does nothing on a tap, so a report marker under it can be opened. */
+.chk-marker:has(.me-mark){pointer-events:none}

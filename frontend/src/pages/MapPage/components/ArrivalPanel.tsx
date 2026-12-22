@@ -1,29 +1,30 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Icon } from '../../../components/Icon';
-import type { FloodReport } from '../../../services/apiClient';
+import type { FloodReport, ReportResult } from '../../../services/apiClient';
 import { useLocale } from '../ViewContext';
 
 type Kind = FloodReport['kind'];
 type Depth = NonNullable<FloodReport['depth']>;
 
-const KINDS: Kind[] = ['water', 'blocked', 'receded'];
+const KINDS: Kind[] = ['water', 'blocked', 'receded', 'dry'];
 const DEPTHS: Depth[] = ['ankle', 'hub', 'knee'];
 const picture = (name: string) => `${import.meta.env.BASE_URL}tutorial/${name}.svg`;
 
 interface ArrivalPanelProps {
-  /** Where the trip ended. A report is saved for this place. */
-  place: string;
-  minutes: number;
-  km: number;
-  /** Resolves true only when the server really saved the report. */
-  onReport: (report: FloodReport) => Promise<boolean>;
+  /** Set after a ride: the summary comes first. Without it the report opens at once. */
+  trip?: { place: string; minutes: number; km: number };
+  /** Out of the way while the rider moves the pin. The answers stay. */
+  hidden: boolean;
+  /** Waiting for GPS. */
+  locating: boolean;
+  /** "saved" only when the server really saved the report. */
+  onReport: (report: FloodReport) => Promise<ReportResult | 'noPlace' | 'cancelled'>;
   onDone: () => void;
 }
 
-/** After a ride: the trip summary, then an optional report of the road here. */
-export function ArrivalPanel({ place, minutes, km, onReport, onDone }: ArrivalPanelProps) {
+/** A report of the road here. After a ride the trip summary comes first. */
+export function ArrivalPanel({ trip, hidden, locating, onReport, onDone }: ArrivalPanelProps) {
   const { copy } = useLocale();
-  const [screen, setScreen] = useState<'arrived' | 'pick' | 'sent'>('arrived');
+  const [screen, setScreen] = useState<'arrived' | 'pick' | 'sent'>(trip ? 'arrived' : 'pick');
   const [kind, setKind] = useState<Kind>('water');
   const [depth, setDepth] = useState<Depth | null>(null);
   const [sending, setSending] = useState(false);
@@ -41,16 +42,18 @@ export function ArrivalPanel({ place, minutes, km, onReport, onDone }: ArrivalPa
     }
     setError('');
     setSending(true);
-    const saved = await onReport({ kind, depth: kind === 'water' ? depth : null });
+    const result = await onReport({ kind, depth: kind === 'water' ? depth : null });
     setSending(false);
-    if (saved) setScreen('sent');
-    else setError(copy.repFailed);
+    if (result === 'saved') setScreen('sent');
+    else if (result !== 'cancelled') setError({ limit: copy.repLimit, noPlace: copy.repNoPlace, failed: copy.repFailed }[result]);
   };
+
+  const leavePick = () => (trip ? setScreen('arrived') : onDone());
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     event.stopPropagation();
     if (event.key === 'Escape') {
-      if (screen === 'pick' && !sending) setScreen('arrived');
+      if (screen === 'pick' && !sending) leavePick();
       else if (screen !== 'pick') onDone();
     } else if (event.key === 'Tab') {
       const items = rootRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])');
@@ -63,7 +66,7 @@ export function ArrivalPanel({ place, minutes, km, onReport, onDone }: ArrivalPa
   };
 
   return (
-    <div className="tut-dim trip-dim">
+    <div className="tut-dim trip-dim" hidden={hidden}>
       <div className="tut trip" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="tripTitle" onKeyDown={onKeyDown}>
         <header className="tut-head">
           <img src={`${import.meta.env.BASE_URL}chrok-logo.png`} alt="CHROK" height={32} />
@@ -80,8 +83,8 @@ export function ArrivalPanel({ place, minutes, km, onReport, onDone }: ArrivalPa
               <h1 id="tripTitle" ref={headingRef} tabIndex={-1}>
                 {screen === 'arrived' ? copy.tripArrived : copy.repThanks}
               </h1>
-              <p>{screen === 'arrived' ? place : copy.repThanksBody(place)}</p>
-              {screen === 'arrived' && <p className="trip-facts">{`${minutes} ${copy.min}, ${km.toFixed(1)} ${copy.km}`}</p>}
+              <p>{screen === 'arrived' ? trip?.place : copy.repThanksBody}</p>
+              {screen === 'arrived' && trip && <p className="trip-facts">{`${trip.minutes} ${copy.min}, ${trip.km.toFixed(1)} ${copy.km}`}</p>}
             </div>
             <div className="trip-acts">
               {screen === 'arrived' && (
@@ -102,9 +105,6 @@ export function ArrivalPanel({ place, minutes, km, onReport, onDone }: ArrivalPa
               <h1 id="tripTitle" ref={headingRef} tabIndex={-1}>
                 {copy.repAsk}
               </h1>
-              <p className="trip-place">
-                <Icon name="pin" /> {place}
-              </p>
               <p>{copy.repSafe}</p>
               <div className="trip-opts" role="group" aria-labelledby="tripTitle">
                 {KINDS.map((k) => (
@@ -128,11 +128,12 @@ export function ArrivalPanel({ place, minutes, km, onReport, onDone }: ArrivalPa
               )}
             </div>
             <div className="trip-acts">
+              <p className="trip-privacy">{copy.repPrivacy}</p>
               {error && <p className="trip-error" role="alert">{error}</p>}
               <button type="button" className={`go${sending ? ' is-loading' : ''}`} disabled={sending} onClick={() => void submit()}>
-                {sending ? copy.repSending : copy.repSubmit}
+                {locating ? copy.repFinding : sending ? copy.repSending : copy.repSubmit}
               </button>
-              <button type="button" className="go trip-quiet" disabled={sending} onClick={() => setScreen('arrived')}>
+              <button type="button" className="go trip-quiet" disabled={sending} onClick={leavePick}>
                 {copy.back}
               </button>
             </div>

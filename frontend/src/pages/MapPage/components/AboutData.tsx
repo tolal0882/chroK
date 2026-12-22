@@ -34,6 +34,7 @@ export const AboutData = memo(function AboutData() {
       <section className="set-sec">
         <h2>{copy.dataLive}</h2>
         <p>{copy.dataRain}</p>
+        <p>{copy.dataRiders}</p>
       </section>
       <section className="set-sec">
         <h2>{copy.dataFacts}</h2>

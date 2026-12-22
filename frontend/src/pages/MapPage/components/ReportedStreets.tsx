@@ -30,6 +30,7 @@ export const ReportLegend = memo(function ReportLegend({ status, startOpen, onRe
         ))}
       </ul>
       <p>{copy.legendNote}</p>
+      <p>{copy.liveNote}</p>
     </details>
   );
 });

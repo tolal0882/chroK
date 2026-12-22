@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { whenInLanguage } from '../../../i18n';
+import { liveTitle, type LiveReports, type LiveSpot } from '../../../lib/liveReports';
 import type { RainNow } from '../../../lib/rain';
 import type { RainForecast } from '../../../lib/rainForecast';
 import type { ReportedStreet, Reports } from '../../../lib/reportedStreets';
@@ -12,11 +13,14 @@ interface HomePanelProps {
   reportStatus: Reports['status'];
   /** Reported streets within 500 m, nearest first. Null when the position is not known. */
   nearby: ReportedStreet[] | null;
+  liveStatus: LiveReports['status'];
+  /** The nearest live rider report within 500 m. */
+  liveNear?: LiveSpot;
   onWhereTo: () => void;
 }
 
 /** The home screen: flood reports near you, live rain, the rain forecast, and "Where to?". */
-export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportStatus, nearby, onWhereTo }: HomePanelProps) {
+export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportStatus, nearby, liveStatus, liveNear, onWhereTo }: HomePanelProps) {
   const { copy, lang } = useView();
   const nearest = nearby?.[0];
   let reports;
@@ -33,11 +37,14 @@ export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportSta
         {nearby.length > 1 && <p className="home-src">{copy.nearMore(nearby.length - 1)}</p>}
       </>
     );
+  } else if (liveNear) {
+    reports = null;
   } else {
     reports = (
       <>
         <p className="home-body">
-          <b>{copy.nearNone}</b>
+          {/* "No reports" is only true when the live ones loaded too. */}
+          <b>{liveStatus === 'ok' ? copy.nearNone : liveStatus === 'failed' ? copy.liveFailed : copy.reportsLoading}</b>
         </p>
         <p className="home-src">{copy.notDry}</p>
       </>
@@ -46,6 +53,12 @@ export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportSta
   return (
     <>
       <div className="home-head">
+        {liveNear && (
+          <p className="home-body">
+            <b>{liveTitle(copy, liveNear, Date.now())}</b>
+          </p>
+        )}
+        {liveNear && <p className="home-src">{copy.liveNear} {liveNear.mixed && copy.liveMixed}</p>}
         {reports}
         <p className="home-body">
           {rain.status === 'ok' ? copy.rainLive(rain.mmPerHour) : rain.status === 'loading' ? copy.rainLoading : copy.rainNone}

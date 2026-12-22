@@ -1,4 +1,5 @@
 import { CONFIG, DEMO_MODE } from '../config';
+import { KEEP_MS, parseLiveReports, type LiveSpot } from '../lib/liveReports';
 import { readSession } from './session';
 
 function authHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -262,30 +263,56 @@ export function trackUserAction(
 
 /** What a rider saw on the road. `depth` only comes with water. */
 export interface FloodReport {
-  kind: 'water' | 'blocked' | 'receded';
+  kind: 'water' | 'blocked' | 'receded' | 'dry';
   depth: 'ankle' | 'hub' | 'knee' | null;
 }
 
 /**
- * Saves a rider's road report. True only when the server says the database kept it.
+ * One id for a rider's reports for 3 hours, also after the app is closed and opened again.
+ * With a new id each time, one rider would be counted as two.
+ */
+function reporterId(): string {
+  const now = Date.now();
+  try {
+    const [id, usedAt] = (localStorage.getItem('chrok-reporter') ?? '').split(' ');
+    const keep = id && now - Number(usedAt) < KEEP_MS ? id : `r-${crypto.randomUUID()}`;
+    localStorage.setItem('chrok-reporter', `${keep} ${now}`);
+    return keep;
+  } catch {
+    return getTelemetrySessionId();
+  }
+}
+
+export type ReportResult = 'saved' | 'limit' | 'failed';
+
+/**
+ * Saves a rider's road report. "saved" only when the server says the database kept it.
  * Reports made in demo mode are marked, so they can be left out of real data.
  */
-export async function sendFloodReport(report: FloodReport, place: string, at: [number, number]): Promise<boolean> {
-  if (!CONFIG.apiBaseUrl) return false;
+export async function sendFloodReport(report: FloodReport, at: [number, number]): Promise<ReportResult> {
+  if (!CONFIG.apiBaseUrl) return 'failed';
   try {
-    const res = await requestJson<{ stored_postgres?: boolean }>('/events/track', {
+    const res = await fetch(`${CONFIG.apiBaseUrl}/events/track`, {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       body: JSON.stringify({
-        session_id: getTelemetrySessionId(),
+        session_id: reporterId(),
         action: 'flood_report',
         lat: at[0],
         lng: at[1],
-        payload: { ...report, place: place.slice(0, 160), demo: DEMO_MODE },
+        payload: { ...report, demo: DEMO_MODE },
       }),
     });
-    return res?.stored_postgres === true;
+    if (res.status === 429) return 'limit';
+    return res.ok && ((await res.json()) as { stored_postgres?: boolean }).stored_postgres === true ? 'saved' : 'failed';
   } catch {
-    return false;
+    return 'failed';
   }
+}
+
+/** Spots riders reported in the last 3 hours. Throws when they could not load: that is not the same as none. */
+export async function fetchLiveReports(): Promise<LiveSpot[]> {
+  if (!CONFIG.apiBaseUrl) throw new Error('no server');
+  return parseLiveReports(await requestJson('/flood/reports', {}));
 }

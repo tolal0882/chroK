@@ -112,10 +112,27 @@ export const km: Copy = {
   setSaved:'កន្លែងដែលបានរក្សាទុក',setPlaces:(n: number)=>`${n} កន្លែង`,setRemove:'លុប',setStarred:'កន្លែងដាក់ផ្កាយ',setLink:(name: string)=>`ភ្ជាប់ ${name}`,
   tripSummary:'សង្ខេបដំណើរ',tripComplete:'ដំណើរបានបញ្ចប់',tripArrived:'អ្នកមកដល់ហើយ!',tripDone:'រួចរាល់',tripSimulate:'សាកល្បងមកដល់',tripEnd:'បញ្ចប់ការនាំផ្លូវ',
   repOpen:'រាយការណ៍ស្ថានភាពផ្លូវ',repTitle:'របាយការណ៍ផ្លូវ',repAsk:'តើអ្នកឃើញអ្វី?',repSafe:'រាយការណ៍តែពេលអ្នកឈប់នៅកន្លែងមានសុវត្ថិភាព។',
-  repKinds:{water:['មានទឹកលើផ្លូវ','ឃើញទឹកលិច'],blocked:['ផ្លូវត្រូវបិទ','មិនអាចឆ្លងកាត់បាន'],receded:['ទឹកស្រកហើយ','គ្មានទឹកដក់']},
+  repKinds:{water:['មានទឹកលើផ្លូវ','ឃើញទឹកលិច'],blocked:['ផ្លូវត្រូវបិទ','មិនអាចឆ្លងកាត់បាន'],receded:['ទឹកស្រកហើយ','គ្មានទឹកដក់'],dry:['ផ្លូវស្ងួត','គ្មានទឹកនៅទីនេះទេ']}, // TODO: team check
   repHowDeep:'ទឹកជ្រៅប៉ុណ្ណា?',repDepths:{ankle:'កជើង',hub:'ស្នូលកង់',knee:'ជង្គង់'},repDepthFirst:'សូមជ្រើសរើសជម្រៅទឹក។',
+  repPrivacy:'យើងរក្សាទុកទីកន្លែង ពេលវេលា និងអ្វីដែលអ្នកបានឃើញ។', // TODO: team check
+  repFinding:'កំពុងរកទីកន្លែងរបស់អ្នក…', // TODO: team check
+  repLimit:'មានរបាយការណ៍ច្រើនពេកពីទូរសព្ទ ឬបណ្ដាញនេះ។ សូមសាកល្បងម្ដងទៀតក្នុង ១០ នាទី។', // TODO: team check
+  repNoPlace:'យើងរកទីកន្លែងរបស់អ្នកមិនឃើញទេ។ សូមបើកទីតាំង ហើយសាកល្បងម្ដងទៀត។', // TODO: team check
+  reportBtn:'រាយការណ៍', // TODO: team check
+  pinTitle:'តើនៅកន្លែងណា?', // TODO: team check
+  pinBody:'យើងរកទីកន្លែងពិតប្រាកដរបស់អ្នកមិនឃើញទេ។ សូមរំកិលផែនទី រហូតដល់ម្ជុលនៅលើផ្លូវ។', // TODO: team check
+  pinUse:'ផ្ញើរបាយការណ៍នៅទីនេះ', // TODO: team check
+  liveTitle:(riders: number,what: 'water' | 'blocked' | 'both',min: number)=>`អ្នកជិះ ${riders} នាក់បានរាយការណ៍ថា${{water:'មានទឹក',blocked:'ផ្លូវត្រូវបិទ',both:'មានទឹក ឬផ្លូវត្រូវបិទ'}[what]} ${min} នាទីមុន`, // TODO: team check
+  liveDepth:(depth: string)=>`របាយការណ៍ជ្រៅបំផុត៖ ${depth}`, // TODO: team check
+  liveMixed:'អ្នកជិះខ្លះនិយាយថាផ្លូវស្ងួត', // TODO: team check
+  liveNotChecked:'ផ្ញើដោយអ្នកជិះ។ Chrok មិនទាន់បានពិនិត្យទេ។', // TODO: team check
+  liveNear:'ក្នុងចម្ងាយ ៥០០ ម៉ែត្រពីអ្នក។', // TODO: team check
+  liveFailed:'មិនអាចផ្ទុករបាយការណ៍ផ្ទាល់បានទេ', // TODO: team check
+  liveNote:'សញ្ញាមូលគឺជារបាយការណ៍ពីអ្នកជិះក្នុង ៣ ម៉ោងចុងក្រោយ។ គ្មានសញ្ញា មិនមែនមានន័យថាផ្លូវស្ងួតទេ។', // TODO: team check
+  dataRiders:'របាយការណ៍ពីអ្នកជិះ៖ ផ្ញើដោយអ្នកប្រើ Chrok ក្នុង ៣ ម៉ោងចុងក្រោយ។ Chrok មិនបានពិនិត្យទេ។', // TODO: team check
   repSubmit:'ផ្ញើរបាយការណ៍',repSending:'កំពុងផ្ញើ…',repFailed:'របាយការណ៍មិនត្រូវបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកល្បងម្ដងទៀត។',
-  repSent:'បានផ្ញើរបាយការណ៍',repThanks:'អរគុណសម្រាប់ជំនួយ!',repThanksBody:(place: string)=>`របាយការណ៍សម្រាប់ ${place} ត្រូវបានរក្សាទុក។ វាជួយ Chrok ឱ្យដឹងថាផ្លូវណាលិចទឹក។`,repBackToMap:'ត្រឡប់ទៅផែនទី',
+  repSent:'បានផ្ញើរបាយការណ៍',repThanks:'អរគុណសម្រាប់ជំនួយ!',repBackToMap:'ត្រឡប់ទៅផែនទី',
+  repThanksBody:'របាយការណ៍ត្រូវបានរក្សាទុក។ វាជួយអ្នកជិះដទៃ និងជួយ Chrok ឱ្យដឹងថាផ្លូវណាលិចទឹក។', // TODO: team check
   setTutorial:'មេរៀនណែនាំ',setTutorialSub:'របៀបប្រើ CHROK ក្នុង ៣ ជំហាន',tutSkip:'រំលង',tutPrev:'ជំហានមុន',tutNext:'ជំហានបន្ទាប់',tutFinish:'បញ្ចប់',tutStep:(n: number)=>`ជំហានទី ${n} ក្នុង 3`,
   tutSteps:[
     {title:'ដឹងមុនពេលចេញដំណើរ',body:'មើលផ្លូវដែលមានគេរាយការណ៍ថាលិចទឹក។'}, // TODO: team check

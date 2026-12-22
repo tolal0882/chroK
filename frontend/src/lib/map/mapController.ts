@@ -16,6 +16,7 @@ import { ensureReportedLayers, reportedAt } from './reportedLayer';
 import type { AreaFile } from '../areas';
 import type { Reports } from '../reportedStreets';
 import { cancelRouteAnimation, ensureRouteLayers } from './routeLayer';
+import type { LiveReports } from '../liveReports';
 import { createScene } from './scene';
 
 const STYLE_TIMEOUT_MS = 25000;
@@ -39,12 +40,14 @@ export interface MapEnv {
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getReports: () => Reports;
+  getLive: () => LiveReports;
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   getLayout: () => Layout;
   onNavProgress: () => void;
   onFailed: () => void;
   callbacks: {
     openPlace: (ref: Ref) => void;
+    openLive: (at: LatLng) => void;
     selectRoute: (kind: RouteKind) => void;
     userPanned: () => void;
     mapClicked: (latLng: LatLng, card: MapCard | null) => void;
@@ -88,6 +91,7 @@ export function createMapController(env: MapEnv) {
     rider,
     routeService: env.routeService,
     getReports: env.getReports,
+    getLive: env.getLive,
     getAreas: env.getAreas,
     copy: env.copy,
     nameOf: env.nameOf,
@@ -458,6 +462,24 @@ export function createMapController(env: MapEnv) {
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
     home: (instant?: boolean) => camera.home(instant),
+    /** Looks straight down at a place, in the middle of the screen, so a pin there marks one exact point. */
+    startPin(latLng: LatLng | null): void {
+      map?.easeTo({
+        center: latLng ? [latLng[1], latLng[0]] : map.getCenter(),
+        zoom: Math.max(17, map.getZoom()),
+        pitch: 0,
+        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        duration: 600,
+        essential: true,
+      });
+    },
+    /** The place in the middle of the screen. */
+    middle(): LatLng | null {
+      if (!map) return null;
+      const box = map.getContainer();
+      const { lat, lng } = map.unproject([box.clientWidth / 2, box.clientHeight / 2]);
+      return [lat, lng];
+    },
     showPlace: (latLng: LatLng) => camera.showPlace(latLng),
     init,
     isFailed: () => failed,

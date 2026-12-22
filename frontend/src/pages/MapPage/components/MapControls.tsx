@@ -26,6 +26,9 @@ export type LocateMode = 'idle' | 'located' | 'compass';
 
 interface MapControlsProps {
   hidden: boolean;
+  /** During a ride only the report button stays. */
+  navigating: boolean;
+  onReport: () => void;
   showLay: boolean;
   lay: Record<LayerName, boolean>;
   reportStatus: Reports['status'];
@@ -41,14 +44,14 @@ interface MapControlsProps {
 
 /** Right-hand buttons, the layers popover, and the combined Google Maps–style Locate/Compass button. */
 export const MapControls = memo(function MapControls(props: MapControlsProps) {
-  const { hidden, showLay, lay, locateMode } = props;
+  const { hidden, navigating, showLay, lay, locateMode } = props;
   const { copy } = useLocale();
 
   const locateLabel = locateMode === 'compass' ? copy.north : copy.yourLoc;
 
   return (
     <>
-      <div className="fab-r high" id="fabTop" hidden={hidden}>
+      <div className="fab-r high" id="fabTop" hidden={hidden || navigating}>
         <button className="rb glass" id="layBtn" aria-label={copy.layers} onClick={props.onToggleLayerPanel}>
           <Icon name="layers" />
         </button>
@@ -85,9 +88,14 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
         className="fab-r low"
         id="fabBot"
         hidden={hidden}
-        style={props.hideFabs ? HIDDEN_FAB_STYLE : undefined}
+        style={props.hideFabs && !navigating ? HIDDEN_FAB_STYLE : undefined}
       >
+        <button type="button" className="report-btn glass" id="reportBtn" onClick={props.onReport}>
+          <Icon name="flag" />
+          {copy.reportBtn}
+        </button>
         <button
+          hidden={navigating}
           className={`rb glass${locateMode !== 'idle' ? ' on' : ''}`}
           id="locate"
           aria-label={locateLabel}

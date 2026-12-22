@@ -9,6 +9,8 @@ after(() => server.close());
 const { compareRoutes, streetsOnRoute } = await server.ssrLoadModule('/src/lib/routeReports.ts');
 const { metersToStreet, parseReportedStreets } = await server.ssrLoadModule('/src/lib/reportedStreets.ts');
 const { forecastAt, parseHourlyRain } = await server.ssrLoadModule('/src/lib/rainForecast.ts');
+const { liveTitle, nearestSpot, parseLiveReports } = await server.ssrLoadModule('/src/lib/liveReports.ts');
+const { copyFor } = await server.ssrLoadModule('/src/i18n/index.ts');
 const { rainNowFrom } = await server.ssrLoadModule('/src/lib/rain.ts');
 
 /** A point so many metres east and north of a corner in Phnom Penh. */
@@ -136,4 +138,26 @@ test('missing or old rain is "failed", never 0 mm', () => {
   assert.equal(forecastAt(parseHourlyRain(reply([0, 0, 0, 0, 0])), now, now + 2 * 3_600_000).status, 'failed');
   assert.equal(forecastAt(new Map(), now, now).status, 'failed');
   for (const bad of [null, {}, reply([1]), reply([0, 0, 0, 0, 0], { utc_offset_seconds: 0 })]) assert.throws(() => parseHourlyRain(bad));
+});
+
+const spot = (more) => ({ lat: 11.56, lng: 104.88, level: 'one', riders: 1, mixed: false, blocked: false, depth: 'hub', last_report: '2026-12-22T12:00:00+00:00', ...more });
+
+test('a live marker says who reported what, and when', () => {
+  const now = Date.parse('2026-12-22T12:05:30Z');
+  const says = (more) => liveTitle(copyFor('en'), parseLiveReports({ spots: [spot(more)] })[0], now);
+  assert.equal(says({}), '1 rider reported water, 5 min ago');
+  assert.equal(says({ riders: 3 }), '3 riders reported water, 5 min ago');
+  assert.equal(says({ blocked: true, depth: null }), '1 rider reported a blocked road, 5 min ago');
+  assert.equal(says({ blocked: true, riders: 2 }), '2 riders reported water or a blocked road, 5 min ago');
+});
+
+test('a broken live answer fails, and is never read as "no reports"', () => {
+  assert.deepEqual(parseLiveReports({ spots: [] }), []);
+  for (const bad of [null, {}, [], { spots: [null] }, { spots: [spot({ lat: 'x' })] }, { spots: [spot({ last_report: '' })] }]) assert.throws(() => parseLiveReports(bad));
+});
+
+test('the nearest live spot is found only within its distance', () => {
+  const spots = parseLiveReports({ spots: [spot({ lat: 11.561 }), spot({ lat: 11.5605 })] });
+  assert.equal(nearestSpot(spots, [11.56, 104.88], 500), spots[1]);
+  assert.equal(nearestSpot(spots, [11.58, 104.88], 500), undefined);
 });

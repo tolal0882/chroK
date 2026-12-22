@@ -10,10 +10,13 @@ import { metersToStreet, type Reports } from '../../lib/reportedStreets';
 import type { AreaFile } from '../../lib/areas';
 import { loadAreas, loadReports } from '../../services/mapData';
 import { useRainForecast } from '../../hooks/useRainForecast';
+import { useLiveReports } from '../../hooks/useLiveReports';
+import { nearestSpot } from '../../lib/liveReports';
 import { rainNowFrom, type RainNow } from '../../lib/rain';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
-import { fetchRainNowcast, planLiveRoute, sendFloodReport, startVisibilityPolling, trackUserAction, type FloodReport } from '../../services/apiClient';
+import { fetchRainNowcast, planLiveRoute, sendFloodReport, startVisibilityPolling, trackUserAction, type FloodReport, type ReportResult } from '../../services/apiClient';
+import { currentFix, GOOD_FIX_M } from '../../services/riderPosition';
 import { DEMO_MODE } from '../../config';
 import { HOME, LIVE_HEADING, isInPhnomPenh, resolveRecord, setCustomPin, setHomeLocation, setLiveHeading, setLiveMotion } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
@@ -79,6 +82,14 @@ export function useDashboard() {
   const routeHoldTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const [homeRev, setHomeRev] = useState(0);
+  const live = useLiveReports();
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  /* A report waits here while the rider moves the pin. */
+  const [reportStep, setReportStep] = useState<'locating' | 'pin' | null>(null);
+  const pinDone = useRef<((at: LatLng | null) => void) | null>(null);
+  const lastPin = useRef<LatLng | null>(null);
+
   const [reports, setReports] = useState<Reports>({ status: 'loading' });
   const reportsRef = useRef(reports);
   reportsRef.current = reports;
@@ -136,6 +147,7 @@ export function useDashboard() {
       resolve: resolveRecord,
       routeService,
       getReports: () => reportsRef.current,
+      getLive: () => liveRef.current,
       getAreas: () => areasRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
@@ -149,6 +161,7 @@ export function useDashboard() {
       onFailed: () => setMapFailed(true),
       callbacks: {
         openPlace: (ref) => commandsRef.current.openPlace(ref),
+        openLive: (at) => dispatch({ type: 'openCard', card: { live: at } }),
         selectRoute: (kind) => commandsRef.current.selectRoute(kind),
         userPanned: () => {
           userMovedMapRef.current = true;
@@ -158,6 +171,7 @@ export function useDashboard() {
           }
         },
         mapClicked: (latLng, card) => {
+          if (pinDone.current) return;
           if (stateRef.current.showLay) {
             dispatch({ type: 'closeLayerPanel' });
             return;
@@ -526,7 +540,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme, reports, districts, lostWater]);
+  }, [state, theme.theme, reports, live, districts, lostWater]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -638,13 +652,19 @@ export function useDashboard() {
     // homeRev: HOME is updated in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reports, homeRev]);
+  /** The nearest live report within 500 m. */
+  const liveNear = useMemo(
+    () => (hasLiveGpsRef.current ? nearestSpot(live.spots, HOME, NEAR_REPORT_M) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [live, homeRev],
+  );
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
     if (stateRef.current.view !== 'explore' || viewport.isWide()) return undefined;
     const frame = requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0]));
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length]);
+  }, [rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed]);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -999,13 +1019,37 @@ export function useDashboard() {
         setNavTick((tick) => tick + 1);
       },
 
-      /** Saves a road report for the place where this trip ended. */
-      reportRoad(report: FloodReport): Promise<boolean> {
-        const { cur } = stateRef.current;
-        if (!cur) return Promise.resolve(false);
-        const place = resolveRecord(cur);
-        return sendFloodReport(report, place.n, place.p);
+      /** Saves a road report at the rider's own GPS point, read only now. Without an exact point the rider moves a pin. */
+      async reportRoad(report: FloodReport): Promise<ReportResult | 'noPlace' | 'cancelled'> {
+        setReportStep('locating');
+        const fix = await currentFix();
+        let at = fix && fix.accuracyM <= GOOD_FIX_M ? fix.at : null;
+        if (!at) {
+          const controller = mapController.current;
+          if (!controller?.middle()) {
+            setReportStep(null);
+            return 'noPlace';
+          }
+          const { follow } = stateRef.current;
+          dispatch({ type: 'setFollow', follow: false });
+          userMovedMapRef.current = true;
+          controller.startPin(lastPin.current ?? fix?.at ?? null);
+          setReportStep('pin');
+          at = await new Promise<LatLng | null>((resolve) => {
+            pinDone.current = resolve;
+          });
+          pinDone.current = null;
+          lastPin.current = at;
+          dispatch({ type: 'setFollow', follow });
+        }
+        setReportStep(null);
+        if (!at) return 'cancelled';
+        const result = await sendFloodReport(report, at);
+        if (result === 'saved') lastPin.current = null;
+        return result;
       },
+      usePin: () => pinDone.current?.(mapController.current?.middle() ?? null),
+      cancelPin: () => pinDone.current?.(null),
 
       exitNavigation() {
         nav.current = { path: null, progress: 0, arrived: false };
@@ -1373,6 +1417,9 @@ export function useDashboard() {
     rain,
     rainForecast,
     reports,
+    live,
+    liveNear,
+    reportStep,
     nearby,
     refreshReports,
     areaStatus: { districts: districts.status, lostWater: lostWater.status },

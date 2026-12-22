@@ -11,6 +11,9 @@ covered shelter nearby, and guides riders turn by turn, in English and Khmer.
 - **Reported flooding:** streets from a survey and the news, coloured by the
   depth people reported. A street with no report may still be flooded.
 - **Live rain:** rain now, and a forecast for the next 3 hours, from Open-Meteo.
+- **Live reports:** riders report water, a blocked road, receded water or a dry
+  road. The map shows spots reported wet or blocked in the last 3 hours. Reports
+  do not change routes.
 - **Routing:** up to three ways to a place. The one with at least 100 m less on
   reported streets than the shortest is called "Plov Chrok". Each route names
   the reported streets it avoids or uses.

@@ -8,6 +8,7 @@ import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { useBackButton } from '../../hooks/useBackButton';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
+import { nearestSpot } from '../../lib/liveReports';
 import { placeLabelKey, type PlaceLabel, type PlaceLabelDetails } from '../../lib/placeLabels';
 import { usePlaceLabels } from '../../hooks/usePlaceLabels';
 import { authRequest } from '../../services/adapters/apiAuth';
@@ -27,6 +28,7 @@ import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
 import { PlaceLabelDialog } from './components/PlaceLabelDialog';
 import { PlaceScheduleDialog } from './components/PlaceScheduleDialog';
+import { LiveCard, PinPicker } from './components/LiveReports';
 import { LostWaterCard, ReportLegend, StreetCard } from './components/ReportedStreets';
 import { SearchResults } from './components/SearchResults';
 import { SettingsPage } from './components/SettingsPage';
@@ -131,6 +133,14 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const settingsInSidebar = settingsOpen && viewport.wide;
   const navigating = view === 'nav';
   const street = dash.reports.status === 'ok' && typeof state.card === 'number' ? dash.reports.streets[state.card] : undefined;
+  const liveAt = typeof state.card === 'object' ? state.card?.live : undefined;
+  const liveSpot = liveAt && nearestSpot(dash.live.spots, liveAt);
+  /* The spot of an open card can go away: it got old, or riders said it is dry. */
+  useEffect(() => {
+    if (liveAt && !liveSpot) commands.closeCard();
+  }, [liveAt, liveSpot, commands]);
+  const [reporting, setReporting] = useState(false);
+  const pinning = dash.reportStep === 'pin';
   /* The ride keeps its progress in a ref; navTick re-renders this page when it ends. */
   const arrived = navigating && dash.nav.current.arrived;
   const closeSettings = () => {
@@ -143,6 +153,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     [loginOpen, onCloseLogin],
     [confirmLogout, () => setConfirmLogout(false)],
     [placeAction !== null, () => setPlaceAction(null)],
+    [pinning, commands.cancelPin],
+    [reporting, () => setReporting(false)],
     [arrived, commands.goHome],
     [settingsOpen, closeSettings],
     [state.showLay, commands.closeLayerPanel],
@@ -194,6 +206,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
           style={appStyle}
           data-drawer={state.drawerOpen ? 'open' : 'closed'}
           data-view={view}
+          data-pinning={pinning ? 'true' : undefined}
           data-menu-push={menuPush > 0 ? 'true' : undefined}
           data-settings={settingsOpen ? (settingsInSidebar ? 'sidebar' : 'page') : undefined}
           onKeyDown={(event) => {
@@ -277,14 +290,26 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onOpenStreet={commands.openStreet}
           />
 
-          {state.lay.reported && !searching && !navigating && !state.showLay && !settingsOpen && !sheet.hideMapCard && state.card === null && (
-            <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore'} onRetry={dash.refreshReports} />
+          {!searching && !state.showLay && !settingsOpen && (navigating || !sheet.hideMapCard) && state.card === null && !pinning && (
+            <div className="legend-stack">
+              {dash.live.status === 'failed' && <p className="live-failed glass" role="status">{copy.liveFailed}</p>}
+              {state.lay.reported && !navigating && (
+                <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore'} onRetry={dash.refreshReports} />
+              )}
+            </div>
           )}
+          {liveSpot && !settingsOpen && <LiveCard spot={liveSpot} onClose={commands.closeCard} />}
           {street && !settingsOpen && <StreetCard street={street} onClose={commands.closeCard} />}
           {state.card === 'lostWater' && !settingsOpen && <LostWaterCard onClose={commands.closeCard} />}
 
           <MapControls
-            hidden={searching || navigating}
+            hidden={searching || pinning}
+            navigating={navigating}
+            onReport={() => {
+              commands.closeCard();
+              commands.closeLayerPanel();
+              setReporting(true);
+            }}
             showLay={state.showLay}
             lay={state.lay}
             reportStatus={dash.reports.status}
@@ -299,7 +324,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
           />
 
           <Sheet
-            hidden={searching || navigating}
+            hidden={searching || navigating || pinning}
             dragging={sheet.dragging}
             compact={sheet.isCompact}
             drawerOpen={state.drawerOpen}
@@ -307,7 +332,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <HomePanel rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} onWhereTo={commands.openDestinationSearch} />
+              <HomePanel rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} liveStatus={dash.live.status} liveNear={dash.liveNear} onWhereTo={commands.openDestinationSearch} />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel
@@ -431,15 +456,22 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onSimulateArrival={DEMO_MODE ? commands.simulateArrival : undefined}
             onRecenter={commands.recenter}
           />
-          {arrived && state.cur && state.R && (
+          {reporting ? (
+            <ArrivalPanel hidden={pinning} locating={dash.reportStep === 'locating'} onReport={commands.reportRoad} onDone={() => setReporting(false)} />
+          ) : arrived && state.cur && state.R && (
             <ArrivalPanel
-              place={locale.nameOf(locale.resolve(state.cur))}
-              minutes={viewContext.eta(state.R, state.sel)}
-              km={state.sel === 'fast' ? state.R.fk : state.sel === 'alt' ? state.R.ak : state.R.dk}
+              trip={{
+                place: locale.nameOf(locale.resolve(state.cur)),
+                minutes: viewContext.eta(state.R, state.sel),
+                km: state.sel === 'fast' ? state.R.fk : state.sel === 'alt' ? state.R.ak : state.R.dk,
+              }}
+              hidden={pinning}
+              locating={dash.reportStep === 'locating'}
               onReport={commands.reportRoad}
               onDone={commands.goHome}
             />
           )}
+          {pinning && <PinPicker onUse={commands.usePin} onCancel={commands.cancelPin} />}
           <Toast message={dash.toast.message} hidden={dash.toast.hidden} visible={dash.toast.visible} />
         </div>
       </ViewProvider>
