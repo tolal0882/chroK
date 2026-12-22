@@ -35,6 +35,8 @@
 .set-alert-detail small{display:block;color:var(--ui-mute);font:400 13px/1.5 var(--f-b)}
 .set-alert-status{margin:0 0 8px;color:var(--ui-ink);font:500 13px/1.5 var(--f-b)}
 .set-alert-status:empty{margin:0}
+.set-label-row{display:flex;align-items:center;gap:8px}
+.set-label-row .set-row{min-width:0;flex:1}
 .set-act{flex:none;min-height:44px;padding:0 4px;font:600 15px/1.5 var(--f-b);color:var(--ui-accent)}
 .set-act.danger{color:var(--ui-danger)}
 

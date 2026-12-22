@@ -3,7 +3,7 @@ import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import type { MapStyleId } from '../../../lib/map/customStyle';
-import { PLACE_LABEL_ICONS, type PlaceLabel, type PlaceLabels } from '../../../lib/placeLabels';
+import { placeLabelIcon, type PlaceLabel, type PlaceLabels } from '../../../lib/placeLabels';
 import { SAVED_KINDS, type SavedKind, type SavedPlaces } from '../../../lib/savedPlaces';
 import { authRequest } from '../../../services/adapters/apiAuth';
 import type { AccountProfile, Provider } from '../../../services/authTypes';
@@ -28,6 +28,7 @@ interface SettingsPageProps {
   places: SavedPlaces;
   placeLabels: PlaceLabels;
   onOpenLabel: (place: PlaceLabel) => void;
+  onEditLabel: (place: PlaceLabel) => void;
   /** Starred places, keyed by kind + index ("p3"). */
   starred: Record<string, boolean>;
   onSelectLanguage: (lang: Lang) => void;
@@ -49,7 +50,7 @@ const PROVIDER_LABELS = { telegram: 'Telegram', google: 'Google' };
 const PROVIDERS: Provider[] = ['telegram', 'google'];
 
 interface RowProps {
-  icon: IconName;
+  icon?: IconName;
   title: string;
   sub?: string;
   onClick: () => void;
@@ -59,9 +60,7 @@ interface RowProps {
 function Row({ icon, title, sub, onClick, expanded }: RowProps) {
   return (
     <button type="button" className="set-row" aria-expanded={expanded} onClick={onClick}>
-      <span className="set-ic">
-        <Icon name={icon} />
-      </span>
+      {icon && <span className="set-ic"><Icon name={icon} /></span>}
       <span className="set-txt">
         <b>{title}</b>
         {sub ? <small>{sub}</small> : null}
@@ -396,10 +395,16 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
           {placeLabels.length > 0 && (
             <Section title={copy.placeLabels}>
               {placeLabels.map(([key, place]) => (
-                <Row key={key} icon={PLACE_LABEL_ICONS[place.type]} title={place.label} sub={place.name} onClick={() => {
-                  props.onClose();
-                  props.onOpenLabel(place);
-                }} />
+                <div key={key} className="set-label-row">
+                  <Row icon={placeLabelIcon(place.type)} title={place.label}
+                    sub={place.customType ? place.customType + ' · ' + place.name : place.name}
+                    onClick={() => {
+                      props.onClose();
+                      props.onOpenLabel(place);
+                    }} />
+                  <button type="button" className="set-act" aria-label={copy.placeLabelEdit + ' ' + place.label}
+                    onClick={() => props.onEditLabel(place)}>{copy.placeLabelEdit}</button>
+                </div>
               ))}
             </Section>
           )}

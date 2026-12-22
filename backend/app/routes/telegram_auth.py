@@ -23,7 +23,7 @@ from app.services.departure_reminders import (
 )
 
 from app.services.place_bot import (
-    DRAFT_TTL, accept_map_pick, draft_key, label_page, looks_like_schedule,
+    DRAFT_TTL, accept_map_pick, draft_key, looks_like_schedule,
     schedule_from_reply, scheduling_prompt, start_menu,
 )
 from app.services.place_labels import PickedPoint
@@ -419,7 +419,7 @@ async def webhook(request: Request):
         if not await limited(st.redis, f"place-bot:{telegram_id}", 30, 60):
             uid = await telegram_owner(st.db, telegram_id)
             await st.redis.delete(draft_key(telegram_id))
-            menu_text, rows = await start_menu(st.redis, telegram_id, SITE, uid is not None)
+            menu_text, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid)
             await send_message(token, telegram_id, menu_text, rows)
 
     if looks_like_schedule(text) and private_sender(message, sender) and st.redis is not None:
@@ -449,16 +449,18 @@ async def webhook(request: Request):
         uid = await telegram_owner(st.db, telegram_id)
         kind, value = action.groups()
         if kind == "menu" or uid is None:
-            reply, rows = await start_menu(st.redis, telegram_id, SITE, uid is not None)
+            reply, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid)
         elif kind == "labels" and value.isdigit() and int(value) < 25:
-            reply, rows = await label_page(st.db, uid, int(value))
+            reply, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid, page=int(value))
         elif kind == "label" and value.isdigit():
             label = await st.db.fetchval("SELECT label FROM place_labels WHERE user_id=$1 AND id=$2", uid, int(value))
             if label:
                 await st.redis.set(draft_key(telegram_id), label, ex=DRAFT_TTL)
                 reply, rows = scheduling_prompt(label), []
             else:
-                reply, rows = "That label is no longer saved. Use /start to choose another place.", []
+                await st.redis.delete(draft_key(telegram_id))
+                reply, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid)
+                reply = f"That label is no longer saved.\n\n{reply}"
         elif kind == "schedule":
             reply, rows = await bot_reminder_reply(st.db, uid, "/reminders", ""), []
         else:

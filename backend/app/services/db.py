@@ -93,6 +93,7 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                     longitude DOUBLE PRECISION NOT NULL,
                     UNIQUE(user_id, place_key)
                 );
+                ALTER TABLE place_labels ADD COLUMN IF NOT EXISTS custom_type TEXT;
                 CREATE TABLE IF NOT EXISTS departure_reminders (
                     id BIGSERIAL PRIMARY KEY,
                     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

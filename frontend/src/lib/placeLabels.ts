@@ -2,16 +2,23 @@ import type { IconName } from '../components/icons';
 import type { LatLng } from '../types';
 
 export const PLACE_LABEL_ICONS = {
-  home: 'home', school: 'school', university: 'university', work: 'work', shop: 'market', other: 'pin',
+  home: 'home', school: 'school', university: 'university', work: 'work', shop: 'market',
 } satisfies Record<string, IconName>;
-export type PlaceLabelType = keyof typeof PLACE_LABEL_ICONS;
+export type PlaceLabelType = keyof typeof PLACE_LABEL_ICONS | 'other';
+
+export function placeLabelIcon(type: PlaceLabelType): IconName | undefined {
+  return type === 'other' ? undefined : PLACE_LABEL_ICONS[type];
+}
 
 export interface PlaceLabel {
   label: string;
   name: string;
   type: PlaceLabelType;
+  customType?: string | null;
   point: LatLng;
 }
+
+export type PlaceLabelDetails = Pick<PlaceLabel, 'label' | 'type' | 'customType'>;
 
 export type PlaceLabels = Record<string, PlaceLabel>;
 
@@ -30,9 +37,10 @@ export function readPlaceLabels(): PlaceLabels {
         !Array.isArray(place.point) || place.point.length !== 2 || !place.point.every(Number.isFinite) ||
         id !== placeLabelKey(place.point)) continue;
       const legacyType = place.label.toLowerCase();
-      const type = Object.hasOwn(PLACE_LABEL_ICONS, place.type) ? place.type :
+      const type = place.type === 'other' || Object.hasOwn(PLACE_LABEL_ICONS, place.type) ? place.type :
         Object.hasOwn(PLACE_LABEL_ICONS, legacyType) ? legacyType as PlaceLabelType : 'other';
-      labels[id] = { ...place, type };
+      const customType = type === 'other' && typeof place.customType === 'string' ? place.customType : null;
+      labels[id] = { ...place, type, customType };
     }
     return labels;
   } catch {
