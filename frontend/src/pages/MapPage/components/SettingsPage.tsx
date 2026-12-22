@@ -3,7 +3,6 @@ import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import type { MapStyleId } from '../../../lib/map/customStyle';
-import { getPreference, setPreference } from '../../../lib/platform/preferences';
 import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
 import { authRequest } from '../../../services/adapters/apiAuth';
 import type { AccountProfile, Provider } from '../../../services/authTypes';
@@ -44,16 +43,6 @@ const KINDS: SavedKind[] = ['home', 'work'];
 const PROVIDER_ICONS = { telegram: TelegramIcon, google: GoogleIcon };
 const PROVIDER_LABELS = { telegram: 'Telegram', google: 'Google' };
 const PROVIDERS: Provider[] = ['telegram', 'google'];
-
-/** A yes/no choice kept on this device. */
-function useSwitch(name: string) {
-  const [on, setOn] = useState(() => getPreference(name, 'off') === 'on');
-  const set = (next: boolean) => {
-    setPreference(name, next ? 'on' : 'off');
-    setOn(next);
-  };
-  return [on, set] as const;
-}
 
 interface RowProps {
   icon: IconName;
@@ -107,23 +96,6 @@ function ChoiceRow<T extends string>({ icon, title, value, options, onSelect }: 
   );
 }
 
-function SwitchRow({ icon, title, sub, on, onToggle, busy }: {
-  icon: IconName; title: string; sub: string; on: boolean; onToggle: () => void; busy?: boolean;
-}) {
-  return (
-    <button type="button" className="set-row" role="switch" aria-checked={on} disabled={busy} onClick={onToggle}>
-      <span className="set-ic">
-        <Icon name={icon} />
-      </span>
-      <span className="set-txt">
-        <b>{title}</b>
-        <small aria-live={busy === undefined ? undefined : 'polite'}>{sub}</small>
-      </span>
-      <span className="set-switch" aria-hidden="true" />
-    </button>
-  );
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="set-sec">
@@ -141,16 +113,34 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const [page, setPage] = useState<'main' | 'saved' | 'tutorial'>('main');
   const [providerAction, setProviderAction] = useState<{ provider: Provider; kind: 'link' | 'disconnect' } | null>(null);
   const [accountNotice, setAccountNotice] = useState('');
-  const [telegram, setTelegram] = useSwitch('telegram-alerts');
-  const [reminder, setReminder] = useSwitch('departure-reminders');
+  const [testAlertStatus, setTestAlertStatus] = useState('');
+  const [sendingTestAlert, setSendingTestAlert] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const member = session?.mode === 'user';
+  const telegramLinked = member && account && Object.hasOwn(account.connections, 'telegram');
+  const savedForAlerts = KINDS.filter((kind) => places[kind]).map((kind) =>
+    kind === 'home' ? copy.placeHome : copy.placeWork);
   const starredRefs = Object.keys(starred)
     .filter((key) => starred[key])
     .map((key) => ({ kind: key[0], i: Number(key.slice(1)) }) as Ref);
   const count = KINDS.filter((kind) => places[kind]).length + starredRefs.length;
   const title = page === 'saved' ? copy.setSaved : copy.setTitle;
+
+  const sendTestAlert = async () => {
+    if (!telegramLinked || sendingTestAlert) return;
+    setSendingTestAlert(true);
+    setTestAlertStatus('');
+    const result = await authRequest('telegram/test-alert', { lang });
+    if (result.ok) setTestAlertStatus(copy.setTestAlertSent);
+    else if (result.code === 'telegram_rate_limit') setTestAlertStatus(copy.setTestAlertRate);
+    else if (result.code === 'telegram_not_linked') {
+      setTestAlertStatus(copy.setLink('Telegram'));
+      void onRefreshAccount();
+    } else if (result.code === 'telegram_test_failed') setTestAlertStatus(copy.setTestAlertStartBot);
+    else setTestAlertStatus(copy.setTestAlertFailed);
+    setSendingTestAlert(false);
+  };
 
   const onLinked = useCallback((profile?: AccountProfile) => {
     if (profile) onUpdateAccount(profile);
@@ -272,22 +262,55 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
           </Section>
 
           <Section title={copy.setAlerts}>
-            {/* The backend cannot send messages yet, so an "on" switch says so. Change `setNotReady` when it can. */}
-            <SwitchRow
-              icon="plane"
-              title={copy.setTelegram}
-              sub={!member ? props.loginPendingLabel || props.loginError || copy.setLoginFirst : telegram ? copy.setNotReady : copy.setTelegramSub}
-              busy={!member && Boolean(props.loginPendingLabel)}
-              on={member && telegram}
-              onToggle={() => (member ? setTelegram(!telegram) : props.onOpenLogin())}
-            />
-            <SwitchRow
-              icon="bell"
-              title={copy.setReminder}
-              sub={reminder ? copy.setNotReady : copy.setReminderSub}
-              on={reminder}
-              onToggle={() => setReminder(!reminder)}
-            />
+            <div>
+              <div className="set-row">
+                <span className="set-ic"><Icon name="plane" /></span>
+                <div className="set-txt">
+                  <b>{copy.setTelegram}</b>
+                  <small>{telegramLinked ? copy.setTelegramConnected : copy.setTelegramSetup}</small>
+                  <small>{savedForAlerts.length ? copy.setAlertPlaces(savedForAlerts.join(' · ')) : copy.setAlertPlacesEmpty}</small>
+                  <small>{copy.setFloodAlertsUnavailable}</small>
+                </div>
+              </div>
+              <div className="set-alert-actions">
+                {!member ? (
+                  <button type="button" className="set-act" disabled={Boolean(props.loginPendingLabel)} onClick={props.onOpenLogin}>
+                    {props.loginPendingLabel || copy.login}
+                  </button>
+                ) : !account ? (
+                  <button type="button" className="set-act" onClick={() => void onRefreshAccount()}>{copy.accountLoad}</button>
+                ) : telegramLinked ? (
+                  <button type="button" className="set-act" disabled={sendingTestAlert} onClick={() => void sendTestAlert()}>
+                    {sendingTestAlert ? copy.setTestAlertSending : copy.setTestAlert}
+                  </button>
+                ) : (
+                  <button type="button" className="set-act" onClick={() => setProviderAction({ provider: 'telegram', kind: 'link' })}>
+                    {copy.setLink('Telegram')}
+                  </button>
+                )}
+              </div>
+              <p className="set-alert-status" role="status">{props.loginError || testAlertStatus}</p>
+            </div>
+            <div>
+              <div className="set-row">
+                <span className="set-ic"><Icon name="bell" /></span>
+                <div className="set-txt">
+                  <b>{copy.setReminder}</b>
+                  <small>{places.home && places.work ? copy.setReminderPlacesReady : copy.setReminderPlacesNeeded}</small>
+                  <small>{copy.setRemindersUnavailable}</small>
+                </div>
+              </div>
+              {(!places.home || !places.work) && (
+                <div className="set-alert-actions">
+                  {KINDS.filter((kind) => !places[kind]).map((kind) => (
+                    <button key={kind} type="button" className="set-act" onClick={() => {
+                      props.onClose();
+                      props.onChangePlace(kind);
+                    }}>{kind === 'home' ? copy.addHome : copy.addWork}</button>
+                  ))}
+                </div>
+              )}
+            </div>
             <Row icon="star" title={copy.setSaved} sub={copy.setPlaces(count)} onClick={() => setPage('saved')} />
           </Section>
 

@@ -27,7 +27,7 @@ VERIFIER_PATTERN = r"[A-Za-z0-9_-]{43}"
 MINI_APP_CLOCK_SKEW = 30
 
 
-class Start(BaseModel):
+class TelegramLanguage(BaseModel):
     lang: Literal["en", "km"]
 
 
@@ -115,7 +115,7 @@ async def mini_app_sign_in(request: Request, response: Response, payload: MiniAp
 
 
 @router.post("/start", dependencies=[Depends(guard)])
-async def start(request: Request, response: Response, payload: Start):
+async def start(request: Request, response: Response, payload: TelegramLanguage):
     bot = os.getenv("TELEGRAM_BOT_USERNAME", "").lstrip("@")
     if not (re.fullmatch(r"[A-Za-z0-9_]{5,32}", bot) and os.getenv("TELEGRAM_BOT_TOKEN")
             and os.getenv("TELEGRAM_AUTH_WEBHOOK_SECRET")):
@@ -201,6 +201,32 @@ async def send_message(token, chat_id, text, rows=()):
     markup = {"reply_markup": {"inline_keyboard": rows}} if rows else {}
     if not await bot_call(token, "sendMessage", chat_id=chat_id, text=text, **markup):
         raise HTTPException(502, "telegram_unavailable")
+
+
+@router.post("/test-alert", dependencies=[Depends(guard)])
+async def test_alert(request: Request, payload: TelegramLanguage):
+    st = request.app.state.chrok
+    uid = await verify_bearer_token(request, st.db)
+    if uid is None:
+        return fail("not_signed_in")
+    recipient = await st.db.fetchval(
+        "SELECT subject FROM auth_identities WHERE user_id=$1 AND provider='telegram'", uid,
+    )
+    if not recipient or not re.fullmatch(r"[1-9][0-9]{0,15}", recipient):
+        return fail("telegram_not_linked")
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    if not token:
+        return fail("telegram_unavailable")
+    if await limited(st.redis, f"telegram-test-alert:{uid}", 1, 30):
+        return fail("telegram_rate_limit")
+
+    text = (
+        "សារសាកល្បងពី Chrok។ ការផ្ញើសារទៅ Telegram ដំណើរការហើយ។ នេះជាសារសាកល្បងប៉ុណ្ណោះ។"
+        if payload.lang == "km"
+        else "Chrok test alert. Telegram delivery is working. This is only a test."
+    )
+    sent = await bot_call(token, "sendMessage", chat_id=int(recipient), text=text)
+    return {"ok": True} if sent else fail("telegram_test_failed")
 
 
 async def telegram_owner(conn, telegram_id):
