@@ -81,10 +81,13 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const openLabel = useCallback((place: PlaceLabel) => {
     commands.openPlace(setCustomPin(place.point, place.name));
   }, [commands]);
+  const editLabel = useCallback((place: PlaceLabel) => {
+    setPlaceAction({ kind: 'label', point: place.point, name: place.name });
+  }, []);
   const syncPlaceLabels = dash.syncPlaceLabels;
   useEffect(() => {
-    syncPlaceLabels(placeLabels, openLabel);
-  }, [placeLabels, openLabel, syncPlaceLabels]);
+    syncPlaceLabels(placeLabels, editLabel);
+  }, [placeLabels, editLabel, syncPlaceLabels]);
 
   const openReminder = async (record: PlaceRecord) => {
     if (!pickTicket) {
@@ -388,7 +391,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               onRemovePlace={commands.removeSaved}
               placeLabels={placeLabels}
               onOpenLabel={openLabel}
-              onEditLabel={(place) => setPlaceAction({ kind: 'label', point: place.point, name: place.name })}
+              onEditLabel={editLabel}
               onClose={closeSettings}
             />
           )}
