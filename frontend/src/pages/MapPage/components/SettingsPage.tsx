@@ -13,6 +13,7 @@ import { ProviderDialog } from '../../LoginPage/components/Accounts';
 import { GoogleIcon, TelegramIcon } from '../../LoginPage/components/SocialAuthRow';
 import { useLocale } from '../ViewContext';
 import { AccountConfirmation } from './AccountConfirmation';
+import { AboutData } from './AboutData';
 import { DepartureReminders } from './DepartureReminders';
 import { Tutorial } from './Tutorial';
 
@@ -113,7 +114,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const { inSidebar, session, account, places, starred, onRefreshAccount, onUpdateAccount } = props;
   const locale = useLocale();
   const { copy, lang } = locale;
-  const [page, setPage] = useState<'main' | 'saved' | 'tutorial'>('main');
+  const [page, setPage] = useState<'main' | 'saved' | 'data' | 'tutorial'>('main');
   const [providerAction, setProviderAction] = useState<{ provider: Provider; kind: 'link' | 'disconnect' } | null>(null);
   const [accountNotice, setAccountNotice] = useState('');
   const [telegramOpen, setTelegramOpen] = useState(false);
@@ -132,7 +133,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
     .map((key) => ({ kind: key[0], i: Number(key.slice(1)) }) as Ref);
   const placeLabels = Object.entries(props.placeLabels);
   const count = SAVED_KINDS.filter((kind) => places[kind]).length + starredRefs.length + placeLabels.length;
-  const title = page === 'saved' ? copy.setSaved : copy.setTitle;
+  const title = page === 'saved' ? copy.setSaved : page === 'data' ? copy.dataTitle : copy.setTitle;
 
   const setupTelegram = () => {
     if (!member) props.onOpenLogin();
@@ -186,7 +187,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
       event.preventDefault();
       back();
     } else if (event.key === 'Tab' && !inSidebar) {
-      const items = rootRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input,select');
+      const items = rootRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input,select');
       if (!items?.length) return;
       const edge = event.shiftKey ? items[0] : items[items.length - 1];
       if (document.activeElement === edge) {
@@ -210,7 +211,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
       onKeyDown={onKeyDown}
     >
       <header className="set-head">
-        {(!inSidebar || page === 'saved') && (
+        {(!inSidebar || page !== 'main') && (
           <button type="button" ref={backRef} aria-label={copy.back} onClick={back}>
             <Icon name="back" />
           </button>
@@ -351,9 +352,12 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
           )}
 
           <Section title={copy.setHelp}>
+            <Row icon="layers" title={copy.dataTitle} sub={copy.dataSub} onClick={() => setPage('data')} />
             <Row icon="play" title={copy.setTutorial} sub={copy.setTutorialSub} onClick={() => setPage('tutorial')} />
           </Section>
         </div>
+      ) : page === 'data' ? (
+        <AboutData />
       ) : (
         <div className="set-body">
           <Section title={copy.yourPlaces}>

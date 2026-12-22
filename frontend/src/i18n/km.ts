@@ -4,6 +4,26 @@ export const km: Copy = {
   lReported:'ផ្លូវលិចទឹកដែលមានគេរាយការណ៍', // TODO: team check
   reportsFailed:'មិនអាចផ្ទុករបាយការណ៍ទឹកលិចបានទេ', // TODO: team check
   reportsLoading:'កំពុងផ្ទុករបាយការណ៍ទឹកលិច…', // TODO: team check
+  layerFailed:'មិនអាចផ្ទុកបានទេ', // TODO: team check
+  lDistricts:'ខណ្ឌ', // TODO: team check
+  lLostWater:'បឹង និងដីសើមដែលបាត់បង់ ១៩៨៤ ដល់ ២០២០', // TODO: team check
+  lostWaterCard:'ពីមុនមានទឹកនៅទីនេះ។ នេះមិនមែនជាការព្រមានទឹកជំនន់ទេ។ ប្រភព៖ Open Development Cambodia, JRC។', // TODO: team check
+  dataTitle:'អំពីទិន្នន័យរបស់យើង', // TODO: team check
+  dataSub:'ប្រភព ឆ្នាំ និងអាជ្ញាបណ្ណ', // TODO: team check
+  dataMap:'នៅលើផែនទី', // TODO: team check
+  dataLive:'ផ្ទាល់', // TODO: team check
+  dataFacts:'ព័ត៌មានពិត', // TODO: team check
+  dataReports:'ផ្លូវលិចទឹកដែលមានគេរាយការណ៍៖ ការស្ទង់មតិ Chrok ខែធ្នូ ២០២៦ និងព័ត៌មានពីឆ្នាំ ២០២៣ ដល់ ២០២៦។ កាតផ្លូវនីមួយៗបង្ហាញប្រភព។ មិនទាន់មានអាជ្ញាបណ្ណទេ។', // TODO: team check
+  dataStreets:'ខ្សែផ្លូវ ផែនទី និងទីកន្លែង៖ អ្នករួមចំណែក OpenStreetMap, ODbL។ ផែនទី៖ OpenFreeMap។', // TODO: team check
+  dataDistricts:'ព្រំប្រទល់ខណ្ឌ៖ Open Development Cambodia តាមរយៈ geoBoundaries, ២០១៤, CC BY 4.0', // TODO: team check
+  dataOldBorders:'ព្រំប្រទល់ទាំងនេះចាស់ជាងការកែប្រែឆ្នាំ ២០១៩ ដូច្នេះគ្មានបឹងកេងកង និងកំបូលទេ។', // TODO: team check
+  dataLost:'បឹង និងដីសើមដែលបាត់បង់៖ JRC Global Surface Water, ១៩៨៤ ដល់ ២០២០ ផ្សាយដោយ Open Development Cambodia។ ប្រើបានដោយត្រូវបញ្ជាក់ប្រភព។', // TODO: team check
+  dataRain:'ភ្លៀងឥឡូវ៖ Open-Meteo, CC BY 4.0។', // TODO: team check
+  dataHarm:'ទឹកជំនន់ប៉ះពាល់ដោយផ្ទាល់ ៣២៤,៤៤៤ នាក់នៅភ្នំពេញ ពីឆ្នាំ ១៩៩៦ ដល់ ២០២១ (Open Development Cambodia, NCDM)។', // TODO: team check
+  dataHarmNote:'ចំនួននេះរាប់ទាំងទឹកជំនន់ទន្លេ ហើយមនុស្សម្នាក់អាចត្រូវបានរាប់ច្រើនដង។ អាជ្ញាបណ្ណ៖ CC BY-SA។', // TODO: team check
+  dataJica:'JICA បានរាប់ផ្លូវលិចទឹក ១,៦៩២ ក្នុង ២៧ តំបន់ នៅក្នុង និងជុំវិញភ្នំពេញ។', // TODO: team check
+  dataJicaNote:'ចំនួននេះមកពីមុនពេលលូថ្មីសាងសង់រួចនៅឆ្នាំ ២០២១។', // TODO: team check
+  dataOpen:'បើកប្រភព', // TODO: team check
   legendTitle:'ជម្រៅទឹកដែលមានគេរាយការណ៍', // TODO: team check
   legendNote:'ផ្លូវដែលគ្មានខ្សែពណ៌ គឺគ្មានរបាយការណ៍ទេ។ នេះមិនមែនមានន័យថាផ្លូវស្ងួតទេ។', // TODO: team check
   depthWord:{ankle:'កជើង',hub:'ស្នូលកង់',exhaust:'បំពង់ផ្សែង',knee:'ជង្គង់',unknown:'មិនដឹងជម្រៅ'}, // TODO: team check

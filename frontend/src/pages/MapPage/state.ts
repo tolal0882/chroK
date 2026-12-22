@@ -1,4 +1,4 @@
-import type { AppState, Lang, LayerName, Ref, RouteKind, RouteModel } from '../../types';
+import type { AppState, Lang, LayerName, MapCard, Ref, RouteKind, RouteModel } from '../../types';
 
 export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppState {
   return {
@@ -12,9 +12,9 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     R: null,
     follow: true,
     saved: {},
-    lay: { reported: true, places: true, shelters: true, b3d: true },
+    lay: { reported: true, districts: true, lostWater: false, places: true, shelters: true, b3d: true },
     showLay: false,
-    street: null,
+    card: null,
     drawerOpen: defaultDrawerOpen,
     query: '',
     searchPurpose: 'place',
@@ -30,8 +30,8 @@ export type Action =
   | { type: 'setMode'; mode: number }
   | { type: 'toggleLayer'; name: LayerName }
   | { type: 'toggleLayerPanel' }
-  | { type: 'openStreet'; index: number }
-  | { type: 'closeStreet' }
+  | { type: 'openCard'; card: MapCard }
+  | { type: 'closeCard' }
   | { type: 'closeLayerPanel' }
   | { type: 'setDrawer'; open: boolean }
   | { type: 'openPlace'; ref: Ref; wide: boolean }
@@ -84,12 +84,12 @@ function apply(state: AppState, action: Action): AppState {
     case 'toggleLayer':
       return { ...state, lay: { ...state.lay, [action.name]: !state.lay[action.name] } };
     case 'toggleLayerPanel':
-      return { ...state, showLay: !state.showLay, street: null };
-    case 'openStreet':
+      return { ...state, showLay: !state.showLay, card: null };
+    case 'openCard':
       /* From the search list the card opens on the map. */
-      return { ...state, view: state.view === 'search' ? 'explore' : state.view, query: '', showLay: false, street: action.index };
-    case 'closeStreet':
-      return { ...state, street: null };
+      return { ...state, view: state.view === 'search' ? 'explore' : state.view, query: '', showLay: false, card: action.card };
+    case 'closeCard':
+      return { ...state, card: null };
     case 'closeLayerPanel':
       return { ...state, showLay: false };
     case 'setDrawer':
@@ -185,7 +185,10 @@ function apply(state: AppState, action: Action): AppState {
 /** Search and navigation hide the layer button, so an open panel would have no way to close. */
 export function reducer(state: AppState, action: Action): AppState {
   let next = apply(state, action);
-  /* A street card belongs to the screen it opened on, and to its layer. */
-  if (next.street !== null && ((next.view !== state.view && action.type !== 'openStreet') || !next.lay.reported)) next = { ...next, street: null };
+  /* A map card belongs to the screen it opened on, and to its layer. */
+  if (next.card !== null) {
+    const layerOn = next.card === 'lostWater' ? next.lay.lostWater : next.lay.reported;
+    if ((next.view !== state.view && action.type !== 'openCard') || !layerOn) next = { ...next, card: null };
+  }
   return (next.view === 'search' || next.view === 'nav') && next.showLay ? { ...next, showLay: false } : next;
 }

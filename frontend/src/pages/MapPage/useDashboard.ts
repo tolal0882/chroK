@@ -7,7 +7,8 @@ import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
 import type { Reports } from '../../lib/reportedStreets';
-import { loadReports } from '../../services/mapData';
+import type { AreaFile } from '../../lib/areas';
+import { loadAreas, loadReports } from '../../services/mapData';
 import { rainNowFrom, type RainNow } from '../../lib/rain';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
@@ -77,6 +78,10 @@ export function useDashboard() {
   const [reports, setReports] = useState<Reports>({ status: 'loading' });
   const reportsRef = useRef(reports);
   reportsRef.current = reports;
+  const [districts, setDistricts] = useState<AreaFile>({ status: 'idle' });
+  const [lostWater, setLostWater] = useState<AreaFile>({ status: 'idle' });
+  const areasRef = useRef({ districts, lostWater });
+  areasRef.current = { districts, lostWater };
   const [rain, setRain] = useState<RainNow>({ status: 'loading' });
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
@@ -122,6 +127,7 @@ export function useDashboard() {
       resolve: resolveRecord,
       routeService,
       getReports: () => reportsRef.current,
+      getAreas: () => areasRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
         drawerOpen: stateRef.current.drawerOpen,
@@ -142,7 +148,7 @@ export function useDashboard() {
             dispatch({ type: 'setFollow', follow: false });
           }
         },
-        mapClicked: (latLng, street) => {
+        mapClicked: (latLng, card) => {
           if (stateRef.current.showLay) {
             dispatch({ type: 'closeLayerPanel' });
             return;
@@ -152,12 +158,12 @@ export function useDashboard() {
             return;
           }
           if (stateRef.current.view === 'nav') return;
-          if (street !== null) {
-            dispatch({ type: 'openStreet', index: street });
+          if (card !== null) {
+            dispatch({ type: 'openCard', card });
             return;
           }
-          if (stateRef.current.street !== null) {
-            dispatch({ type: 'closeStreet' });
+          if (stateRef.current.card !== null) {
+            dispatch({ type: 'closeCard' });
             return;
           }
           trackUserAction('map_pin_drop', { lat: latLng[0], lng: latLng[1] }, HOME);
@@ -204,6 +210,17 @@ export function useDashboard() {
     window.addEventListener('online', refreshReports);
     return () => window.removeEventListener('online', refreshReports);
   }, [refreshReports]);
+
+  /* An area file loads the first time its layer is on. Turning a failed one off and on tries again. */
+  useEffect(() => {
+    const load = (file: AreaFile, name: 'districts' | 'lost-water', set: (next: AreaFile) => void) => {
+      if (file.status === 'ok' || file.status === 'loading') return;
+      set({ status: 'loading' });
+      void loadAreas(name).then((next) => mountedRef.current && set(next));
+    };
+    if (state.lay.districts) load(areasRef.current.districts, 'districts', setDistricts);
+    if (state.lay.lostWater) load(areasRef.current.lostWater, 'lost-water', setLostWater);
+  }, [state.lay.districts, state.lay.lostWater]);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
   const startCompassWatch = useCallback(() => {
@@ -500,7 +517,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme, reports]);
+  }, [state, theme.theme, reports, districts, lostWater]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -1079,7 +1096,7 @@ export function useDashboard() {
 
       closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),
 
-      closeStreet: () => dispatch({ type: 'closeStreet' }),
+      closeCard: () => dispatch({ type: 'closeCard' }),
 
       /** A street picked in the search list: show it on the map with its card. */
       openStreet(index: number) {
@@ -1087,7 +1104,7 @@ export function useDashboard() {
         if (current.status !== 'ok') return;
         const longest = [...current.streets[index].parts].sort((a, b) => b.length - a.length)[0];
         if (!stateRef.current.lay.reported) dispatch({ type: 'toggleLayer', name: 'reported' });
-        dispatch({ type: 'openStreet', index });
+        dispatch({ type: 'openCard', card: index });
         userMovedMapRef.current = true;
         afterCommit(() => map()?.flyTo(longest[Math.floor(longest.length / 2)]));
       },
@@ -1332,6 +1349,7 @@ export function useDashboard() {
     rain,
     reports,
     refreshReports,
+    areaStatus: { districts: districts.status, lostWater: lostWater.status },
     appRef,
     commands,
     dirTopRef,

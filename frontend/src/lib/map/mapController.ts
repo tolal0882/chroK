@@ -3,7 +3,7 @@ import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { iconSvg } from '../../components/icons';
 import type { Copy } from '../../i18n';
-import type { AppState, Layout, LatLng, NavRuntime, PlaceRecord, Ref, RouteKind, RouteModel } from '../../types';
+import type { AppState, Layout, LatLng, MapCard, NavRuntime, PlaceRecord, Ref, RouteKind, RouteModel } from '../../types';
 import type { RouteService } from '../routeService';
 import { ensureBuildings, setBuildingVisibility } from './buildings';
 import { createCamera } from './camera';
@@ -11,7 +11,9 @@ import { HOME_CAMERA, MAP_BOUNDS, supportsWebGL, type ThemeName } from './consta
 import { getChrokMapStyle, getKhmerFontFaces, MAP_LIGHTS, type MapStyleId } from './customStyle';
 import { createMarkerManager } from './markers';
 import { createNavigationSim, type Rider } from './navigationSim';
+import { ensureAreaLayers, lostWaterAt } from './areaLayers';
 import { ensureReportedLayers, reportedAt } from './reportedLayer';
+import type { AreaFile } from '../areas';
 import type { Reports } from '../reportedStreets';
 import { cancelRouteAnimation, ensureRouteLayers } from './routeLayer';
 import { createScene } from './scene';
@@ -37,6 +39,7 @@ export interface MapEnv {
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getReports: () => Reports;
+  getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   getLayout: () => Layout;
   onNavProgress: () => void;
   onFailed: () => void;
@@ -44,7 +47,7 @@ export interface MapEnv {
     openPlace: (ref: Ref) => void;
     selectRoute: (kind: RouteKind) => void;
     userPanned: () => void;
-    mapClicked: (latLng: LatLng, street: number | null) => void;
+    mapClicked: (latLng: LatLng, card: MapCard | null) => void;
   };
 }
 
@@ -85,6 +88,7 @@ export function createMapController(env: MapEnv) {
     rider,
     routeService: env.routeService,
     getReports: env.getReports,
+    getAreas: env.getAreas,
     copy: env.copy,
     nameOf: env.nameOf,
     resolve: env.resolve,
@@ -241,6 +245,7 @@ export function createMapController(env: MapEnv) {
     }
     ensureBuildings(map, baseTheme, lay.b3d);
     ensureReportedLayers(map, baseTheme);
+    ensureAreaLayers(map, baseTheme);
     ensureRouteLayers(map);
     ready = true;
     setBuildingVisibility(map, lay.b3d);
@@ -373,8 +378,13 @@ export function createMapController(env: MapEnv) {
       const targetEl = event.originalEvent?.target as HTMLElement | null;
       if (targetEl && targetEl.closest('.maplibregl-marker')) return;
       const latLng: LatLng = [event.lngLat.lat, event.lngLat.lng];
-      const street = ready && map && env.getState().lay.reported ? reportedAt(map, event.point, latLng, env.getReports()) : null;
-      env.callbacks.mapClicked(latLng, street);
+      const { lay } = env.getState();
+      let card: MapCard | null = null;
+      if (ready && map) {
+        if (lay.reported) card = reportedAt(map, event.point, latLng, env.getReports());
+        if (card === null && lay.lostWater && lostWaterAt(map, event.point)) card = 'lostWater';
+      }
+      env.callbacks.mapClicked(latLng, card);
     });
     instance.on('rotate', () => {
       updateCompass();

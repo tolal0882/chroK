@@ -119,3 +119,9 @@
 .navbot.has-demo>div,.navbot.has-demo>button{flex:1 1 100%;margin-left:0}
 :root[lang="km"] .trip-pick h1{font-size:23px;line-height:1.6}
 :root[lang="km"] .trip-opt b,:root[lang="km"] .trip-opt span,:root[lang="km"] .trip-pick p{line-height:1.6}
+
+/* About our data */
+.set-data p{margin:0;padding:10px 0;font:400 15px/1.5 var(--f-b);color:var(--ui-ink)}
+.set-data small{display:block;margin-top:2px;font-size:13px;color:var(--ui-mute)}
+.set-data a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ui-accent)}
+:root[lang="km"] .set-data p{line-height:1.7}

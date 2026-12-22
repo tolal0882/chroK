@@ -73,3 +73,19 @@ export const StreetCard = memo(function StreetCard({ street, onClose }: { street
     </section>
   );
 });
+
+/** What the lost water layer means, and what it does not. */
+export const LostWaterCard = memo(function LostWaterCard({ onClose }: { onClose: () => void }) {
+  const { copy } = useLocale();
+  return (
+    <section className="street-card glass" role="dialog" aria-label={copy.lLostWater}>
+      <header>
+        <h2>{copy.lLostWater}</h2>
+        <button type="button" aria-label={copy.closeCard} onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </header>
+      <p>{copy.lostWaterCard}</p>
+    </section>
+  );
+});

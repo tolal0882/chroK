@@ -4,11 +4,13 @@ import { HOME, SHICON, places, shelters } from '../../data/places';
 import type { Copy } from '../../i18n';
 import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } from '../../types';
 import { alongPath, routeMidpoint } from '../geometry';
+import type { AreaFile } from '../areas';
 import type { Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
 import { setBuildingVisibility } from './buildings';
 import type { MarkerManager } from './markers';
 import type { Rider } from './navigationSim';
+import { updateAreas } from './areaLayers';
 import { updateReported } from './reportedLayer';
 import { updateRoutes } from './routeLayer';
 
@@ -56,6 +58,7 @@ export interface SceneEnv {
   rider: Rider;
   routeService: RouteService;
   getReports: () => Reports;
+  getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
   resolve: (ref: Ref) => PlaceRecord;
@@ -83,6 +86,7 @@ export function createScene(env: SceneEnv) {
 
     if (env.isReady()) {
       setBuildingVisibility(map, state.lay.b3d);
+      updateAreas(map, { ...env.getAreas(), showDistricts: state.lay.districts, showLostWater: state.lay.lostWater, lang: state.lang });
       updateReported(map, env.getReports(), state.lay.reported, routesOn && !route?.placeholder);
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
       const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, state.mode, sel) : undefined;
