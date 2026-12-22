@@ -5,10 +5,14 @@ import { searchLivePlaces, type RemotePlace } from '../../../services/apiClient'
 import type { AuthResult, DepartureReminder, ReminderRepeat } from '../../../services/authTypes';
 import { useLocale } from '../ViewContext';
 
-export function DepartureReminders({ places }: { places: SavedPlaces }) {
+export function DepartureReminders({ places, presetDestination, onScheduled }: {
+  places: SavedPlaces;
+  presetDestination?: string;
+  onScheduled?: () => void;
+}) {
   const { copy, lang } = useLocale();
   const [schedule, setSchedule] = useState<DepartureReminder[] | null>(null);
-  const [destination, setDestination] = useState('');
+  const [destination, setDestination] = useState(presetDestination?.slice(0, 120) ?? '');
   const [searching, setSearching] = useState(false);
   const [options, setOptions] = useState<RemotePlace[]>([]);
   const [time, setTime] = useState('');
@@ -21,6 +25,7 @@ export function DepartureReminders({ places }: { places: SavedPlaces }) {
   const changing = useRef(false);
 
   useEffect(() => {
+    if (presetDestination) return;
     let active = true;
     const refresh = async () => {
       if (changing.current) return;
@@ -36,7 +41,7 @@ export function DepartureReminders({ places }: { places: SavedPlaces }) {
       active = false;
       window.removeEventListener('focus', refresh);
     };
-  }, [copy.reminderLoadError]);
+  }, [copy.reminderLoadError, presetDestination]);
 
   useEffect(() => {
     if (!searching || destination.trim().length < 2) return;
@@ -85,6 +90,7 @@ export function DepartureReminders({ places }: { places: SavedPlaces }) {
       choose('');
       setTime('');
       setDate('');
+      onScheduled?.();
     }
   };
   const repeats = { once: copy.reminderOnce, daily: copy.reminderDaily, weekdays: copy.reminderWeekdays };
@@ -96,27 +102,31 @@ export function DepartureReminders({ places }: { places: SavedPlaces }) {
   return (
     <div className="reminder-settings">
       <form className="reminder-form" onSubmit={(event) => void submit(event)}>
-        <label>
-          {copy.reminderDestination}
-          <input value={destination} maxLength={120} required onChange={(event) => {
-            setOptions([]);
-            setSearching(true);
-            setDestination(event.target.value);
-          }} placeholder={copy.reminderSearch} />
-        </label>
-        <div className="reminder-choices">
-          {SAVED_KINDS.map((kind) => {
-            const place = places[kind];
-            return place && <button key={kind} type="button" onClick={() => choose(lang === 'km' && place.k ? place.k : place.n)}>{labels[kind]}</button>;
-          })}
-        </div>
-        {options.length > 0 && (
-          <ul className="reminder-results">
-            {options.map((place) => {
-              const name = lang === 'km' && place.name_km ? place.name_km : place.name;
-              return <li key={place.id}><button type="button" onClick={() => choose(name)}>{name}{place.address && <small>{place.address}</small>}</button></li>;
-            })}
-          </ul>
+        {!presetDestination && (
+          <>
+            <label>
+              {copy.reminderDestination}
+              <input value={destination} maxLength={120} required onChange={(event) => {
+                setOptions([]);
+                setSearching(true);
+                setDestination(event.target.value);
+              }} placeholder={copy.reminderSearch} />
+            </label>
+            <div className="reminder-choices">
+              {SAVED_KINDS.map((kind) => {
+                const place = places[kind];
+                return place && <button key={kind} type="button" onClick={() => choose(lang === 'km' && place.k ? place.k : place.n)}>{labels[kind]}</button>;
+              })}
+            </div>
+            {options.length > 0 && (
+              <ul className="reminder-results">
+                {options.map((place) => {
+                  const name = lang === 'km' && place.name_km ? place.name_km : place.name;
+                  return <li key={place.id}><button type="button" onClick={() => choose(name)}>{name}{place.address && <small>{place.address}</small>}</button></li>;
+                })}
+              </ul>
+            )}
+          </>
         )}
         <label>{copy.reminderTime}<input type="time" value={time} required onChange={(event) => setTime(event.target.value)} /></label>
         <label>{copy.reminderRepeat}
@@ -134,8 +144,8 @@ export function DepartureReminders({ places }: { places: SavedPlaces }) {
         <button className="set-act" type="submit" disabled={busy}>{copy.reminderAdd}</button>
       </form>
       <p className="reminder-status" role="status">{notice}</p>
-      {schedule?.length === 0 && <p className="reminder-status">{copy.reminderNone}</p>}
-      {Boolean(schedule?.length) && (
+      {!presetDestination && schedule?.length === 0 && <p className="reminder-status">{copy.reminderNone}</p>}
+      {!presetDestination && Boolean(schedule?.length) && (
         <ul className="reminder-list" aria-label={copy.setReminder}>
           {schedule?.map((item) => (
             <li key={item.id} className="set-row">
@@ -152,7 +162,7 @@ export function DepartureReminders({ places }: { places: SavedPlaces }) {
           ))}
         </ul>
       )}
-      <small className="reminder-bot-help">{copy.reminderBotHelp}</small>
+      {!presetDestination && <small className="reminder-bot-help">{copy.reminderBotHelp}</small>}
     </div>
   );
 }

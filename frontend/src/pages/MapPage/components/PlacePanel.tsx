@@ -20,6 +20,8 @@ interface PlacePanelProps {
   onSave: () => void;
   onAlert: () => void;
   onShare: () => void;
+  onLabel: (record: PlaceRecord) => void;
+  onReminder: (record: PlaceRecord) => void;
   onSelectStep: (step: number) => void;
   onSelectMode: (mode: number) => void;
 }
@@ -39,7 +41,7 @@ function nearestSpot(record: PlaceRecord): FloodSpot | null {
 }
 
 /** Place detail: title, actions, water depth with the vehicle gauge, and the 5-step depth forecast. */
-export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, starting, onDirections, onStart, onSave, onAlert, onShare, onSelectStep, onSelectMode }: PlacePanelProps) {
+export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, starting, onDirections, onStart, onSave, onAlert, onShare, onLabel, onReminder, onSelectStep, onSelectMode }: PlacePanelProps) {
   const view = useView();
   const { copy, step } = view;
   const record = view.resolve(target);
@@ -95,6 +97,14 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, st
           onClick={onShare}
         >
           <Icon name="share" />
+        </button>
+      </div>
+      <div className="place-extra-actions">
+        <button type="button" className="act" onClick={() => onLabel(record)}>
+          <Icon name="pin" /> {copy.placeLabel}
+        </button>
+        <button type="button" className="act" onClick={() => onReminder(record)}>
+          <Icon name="clock" /> {copy.placeReminder}
         </button>
       </div>
       {spot && (

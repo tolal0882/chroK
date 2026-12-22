@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import type { MapStyleId } from '../../../lib/map/customStyle';
+import type { PlaceLabel, PlaceLabels } from '../../../lib/placeLabels';
 import { SAVED_KINDS, type SavedKind, type SavedPlaces } from '../../../lib/savedPlaces';
 import { authRequest } from '../../../services/adapters/apiAuth';
 import type { AccountProfile, Provider } from '../../../services/authTypes';
@@ -25,6 +26,8 @@ interface SettingsPageProps {
   mapStyle: MapStyleId;
   glassLevel: number;
   places: SavedPlaces;
+  placeLabels: PlaceLabels;
+  onOpenLabel: (place: PlaceLabel) => void;
   /** Starred places, keyed by kind + index ("p3"). */
   starred: Record<string, boolean>;
   onSelectLanguage: (lang: Lang) => void;
@@ -114,6 +117,8 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const [page, setPage] = useState<'main' | 'saved' | 'tutorial'>('main');
   const [providerAction, setProviderAction] = useState<{ provider: Provider; kind: 'link' | 'disconnect' } | null>(null);
   const [accountNotice, setAccountNotice] = useState('');
+  const [telegramOpen, setTelegramOpen] = useState(false);
+  const [remindersOpen, setRemindersOpen] = useState(false);
   const [testAlertStatus, setTestAlertStatus] = useState('');
   const [sendingTestAlert, setSendingTestAlert] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -126,8 +131,16 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const starredRefs = Object.keys(starred)
     .filter((key) => starred[key])
     .map((key) => ({ kind: key[0], i: Number(key.slice(1)) }) as Ref);
-  const count = SAVED_KINDS.filter((kind) => places[kind]).length + starredRefs.length;
+  const placeLabels = Object.entries(props.placeLabels);
+  const count = SAVED_KINDS.filter((kind) => places[kind]).length + starredRefs.length + placeLabels.length;
   const title = page === 'saved' ? copy.setSaved : copy.setTitle;
+
+  const setupTelegram = () => {
+    if (!member) props.onOpenLogin();
+    else if (account) setProviderAction({ provider: 'telegram', kind: 'link' });
+    else void onRefreshAccount();
+  };
+  const setupLabel = !member ? props.loginPendingLabel || copy.login : account ? copy.setLink('Telegram') : copy.accountLoad;
 
   const sendTestAlert = async () => {
     if (!telegramLinked || sendingTestAlert) return;
@@ -265,52 +278,50 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
 
           <Section title={copy.setAlerts}>
             <div>
-              <div className="set-row">
-                <span className="set-ic"><Icon name="plane" /></span>
-                <div className="set-txt">
-                  <b>{copy.setTelegram}</b>
-                  <small>{telegramLinked ? copy.setTelegramConnected : copy.setTelegramSetup}</small>
+              <Row icon="plane" title={copy.setTelegram}
+                sub={telegramLinked ? copy.setTelegramConnected : copy.setTelegramSetup}
+                expanded={telegramOpen} onClick={() => setTelegramOpen(!telegramOpen)} />
+              {telegramOpen && (
+                <div className="set-alert-detail">
                   <small>{savedForAlerts.length ? copy.setAlertPlaces(savedForAlerts.join(' · ')) : copy.setAlertPlacesEmpty}</small>
                   <small>{copy.setFloodAlertsUnavailable}</small>
+                  {telegramLinked ? (
+                    <button type="button" className="set-act" disabled={sendingTestAlert} onClick={() => void sendTestAlert()}>
+                      {sendingTestAlert ? copy.setTestAlertSending : copy.setTestAlert}
+                    </button>
+                  ) : (
+                    <button type="button" className="set-act" disabled={Boolean(props.loginPendingLabel)} onClick={setupTelegram}>
+                      {setupLabel}
+                    </button>
+                  )}
+                  <p className="set-alert-status" role="status">{props.loginError || testAlertStatus}</p>
                 </div>
-              </div>
-              <div className="set-alert-actions">
-                {!member ? (
-                  <button type="button" className="set-act" disabled={Boolean(props.loginPendingLabel)} onClick={props.onOpenLogin}>
-                    {props.loginPendingLabel || copy.login}
-                  </button>
-                ) : !account ? (
-                  <button type="button" className="set-act" onClick={() => void onRefreshAccount()}>{copy.accountLoad}</button>
-                ) : telegramLinked ? (
-                  <button type="button" className="set-act" disabled={sendingTestAlert} onClick={() => void sendTestAlert()}>
-                    {sendingTestAlert ? copy.setTestAlertSending : copy.setTestAlert}
-                  </button>
-                ) : (
-                  <button type="button" className="set-act" onClick={() => setProviderAction({ provider: 'telegram', kind: 'link' })}>
-                    {copy.setLink('Telegram')}
-                  </button>
-                )}
-              </div>
-              <p className="set-alert-status" role="status">{props.loginError || testAlertStatus}</p>
+              )}
             </div>
             <div>
-              <div className="set-row">
-                <span className="set-ic"><Icon name="bell" /></span>
-                <div className="set-txt">
-                  <b>{copy.setReminder}</b>
-                  <small>{copy.reminderSetup}</small>
-                </div>
-              </div>
-              {telegramLinked && <DepartureReminders places={places} />}
-              {SAVED_KINDS.some((kind) => !places[kind]) && (
-                <div className="set-alert-actions">
-                  {SAVED_KINDS.filter((kind) => !places[kind]).map((kind) => (
-                    <button key={kind} type="button" className="set-act" onClick={() => {
-                      props.onClose();
-                      props.onChangePlace(kind);
-                    }}>{addLabels[kind]}</button>
-                  ))}
-                </div>
+              <Row icon="bell" title={copy.setReminder} sub={copy.reminderSetup}
+                expanded={remindersOpen} onClick={() => setRemindersOpen(!remindersOpen)} />
+              {remindersOpen && (
+                <>
+                  {telegramLinked ? <DepartureReminders places={places} /> : (
+                    <div className="set-alert-actions">
+                      <button type="button" className="set-act" disabled={Boolean(props.loginPendingLabel)} onClick={setupTelegram}>
+                        {setupLabel}
+                      </button>
+                      {props.loginError && <p className="reminder-status" role="status">{props.loginError}</p>}
+                    </div>
+                  )}
+                  {SAVED_KINDS.some((kind) => !places[kind]) && (
+                    <div className="set-alert-actions">
+                      {SAVED_KINDS.filter((kind) => !places[kind]).map((kind) => (
+                        <button key={kind} type="button" className="set-act" onClick={() => {
+                          props.onClose();
+                          props.onChangePlace(kind);
+                        }}>{addLabels[kind]}</button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <Row icon="star" title={copy.setSaved} sub={copy.setPlaces(count)} onClick={() => setPage('saved')} />
@@ -382,6 +393,16 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
               );
             })}
           </Section>
+          {placeLabels.length > 0 && (
+            <Section title={copy.placeLabels}>
+              {placeLabels.map(([key, place]) => (
+                <Row key={key} icon="pin" title={place.label} sub={place.name} onClick={() => {
+                  props.onClose();
+                  props.onOpenLabel(place);
+                }} />
+              ))}
+            </Section>
+          )}
           {starredRefs.length > 0 && (
             <Section title={copy.setStarred}>
               {starredRefs.map((ref) => {
