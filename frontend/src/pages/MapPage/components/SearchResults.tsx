@@ -250,7 +250,7 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
               </>
             ) : null}
             <div className="sec">
-              {purpose === 'destination' ? copy.chooseDestination : purpose === 'home' ? copy.chooseHome : purpose === 'work' ? copy.chooseWork : copy.recents}
+              {purpose === 'destination' ? copy.chooseDestination : purpose === 'home' ? copy.chooseHome : purpose === 'work' ? copy.chooseWork : purpose === 'school' ? copy.chooseSchool : copy.recents}
             </div>
             {browseDestinations ? (
               <>

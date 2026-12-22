@@ -204,6 +204,8 @@ async def disconnect(request: Request, payload: DisconnectProvider):
             if not user["password"] and len(connected) == 1:
                 return fail("last_sign_in_method")
             await conn.execute("DELETE FROM auth_identities WHERE user_id=$1 AND provider=$2", uid, payload.provider)
+            if payload.provider == "telegram":
+                await conn.execute("DELETE FROM departure_reminders WHERE user_id=$1", uid)
         return {"ok": True, "account": await account_profile(conn, uid)}
 
 

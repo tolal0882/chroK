@@ -7,6 +7,18 @@ export interface AccountProfile {
   connections: Partial<Record<Provider, string>>;
 }
 
+export type ReminderRepeat = 'once' | 'daily' | 'weekdays';
+
+export interface DepartureReminder {
+  id: number;
+  destination: string;
+  time: string;
+  repeat: ReminderRepeat;
+  lead: number;
+  departure_at: string;
+  next_send_at: string;
+}
+
 export interface AuthResult {
   ok: boolean;
   challenge?: string;
@@ -14,6 +26,7 @@ export interface AuthResult {
   code?: string;
   session?: Session;
   account?: AccountProfile;
+  reminders?: DepartureReminder[];
   resetToken?: string;
   telegram?: { url: string; app_url?: string; verifier: string; code: string; expires_in: number };
 }

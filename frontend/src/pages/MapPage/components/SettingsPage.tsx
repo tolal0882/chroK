@@ -3,7 +3,7 @@ import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import type { MapStyleId } from '../../../lib/map/customStyle';
-import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
+import { SAVED_KINDS, type SavedKind, type SavedPlaces } from '../../../lib/savedPlaces';
 import { authRequest } from '../../../services/adapters/apiAuth';
 import type { AccountProfile, Provider } from '../../../services/authTypes';
 import type { Session } from '../../../services/session';
@@ -12,6 +12,7 @@ import { ProviderDialog } from '../../LoginPage/components/Accounts';
 import { GoogleIcon, TelegramIcon } from '../../LoginPage/components/SocialAuthRow';
 import { useLocale } from '../ViewContext';
 import { AccountConfirmation } from './AccountConfirmation';
+import { DepartureReminders } from './DepartureReminders';
 import { Tutorial } from './Tutorial';
 
 interface SettingsPageProps {
@@ -39,7 +40,7 @@ interface SettingsPageProps {
   onClose: () => void;
 }
 
-const KINDS: SavedKind[] = ['home', 'work'];
+const PLACE_ICONS = { home: 'home', work: 'work', school: 'pin' } as const;
 const PROVIDER_ICONS = { telegram: TelegramIcon, google: GoogleIcon };
 const PROVIDER_LABELS = { telegram: 'Telegram', google: 'Google' };
 const PROVIDERS: Provider[] = ['telegram', 'google'];
@@ -119,12 +120,13 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
   const backRef = useRef<HTMLButtonElement>(null);
   const member = session?.mode === 'user';
   const telegramLinked = member && account && Object.hasOwn(account.connections, 'telegram');
-  const savedForAlerts = KINDS.filter((kind) => places[kind]).map((kind) =>
-    kind === 'home' ? copy.placeHome : copy.placeWork);
+  const labels = { home: copy.placeHome, work: copy.placeWork, school: copy.placeSchool };
+  const addLabels = { home: copy.addHome, work: copy.addWork, school: copy.addSchool };
+  const savedForAlerts = SAVED_KINDS.filter((kind) => places[kind]).map((kind) => labels[kind]);
   const starredRefs = Object.keys(starred)
     .filter((key) => starred[key])
     .map((key) => ({ kind: key[0], i: Number(key.slice(1)) }) as Ref);
-  const count = KINDS.filter((kind) => places[kind]).length + starredRefs.length;
+  const count = SAVED_KINDS.filter((kind) => places[kind]).length + starredRefs.length;
   const title = page === 'saved' ? copy.setSaved : copy.setTitle;
 
   const sendTestAlert = async () => {
@@ -172,7 +174,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
       event.preventDefault();
       back();
     } else if (event.key === 'Tab' && !inSidebar) {
-      const items = rootRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input');
+      const items = rootRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input,select');
       if (!items?.length) return;
       const edge = event.shiftKey ? items[0] : items[items.length - 1];
       if (document.activeElement === edge) {
@@ -296,17 +298,17 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
                 <span className="set-ic"><Icon name="bell" /></span>
                 <div className="set-txt">
                   <b>{copy.setReminder}</b>
-                  <small>{places.home && places.work ? copy.setReminderPlacesReady : copy.setReminderPlacesNeeded}</small>
-                  <small>{copy.setRemindersUnavailable}</small>
+                  <small>{copy.reminderSetup}</small>
                 </div>
               </div>
-              {(!places.home || !places.work) && (
+              {telegramLinked && <DepartureReminders places={places} />}
+              {SAVED_KINDS.some((kind) => !places[kind]) && (
                 <div className="set-alert-actions">
-                  {KINDS.filter((kind) => !places[kind]).map((kind) => (
+                  {SAVED_KINDS.filter((kind) => !places[kind]).map((kind) => (
                     <button key={kind} type="button" className="set-act" onClick={() => {
                       props.onClose();
                       props.onChangePlace(kind);
-                    }}>{kind === 'home' ? copy.addHome : copy.addWork}</button>
+                    }}>{addLabels[kind]}</button>
                   ))}
                 </div>
               )}
@@ -345,18 +347,18 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
       ) : (
         <div className="set-body">
           <Section title={copy.yourPlaces}>
-            {KINDS.map((kind) => {
+            {SAVED_KINDS.map((kind) => {
               const place = places[kind];
-              const label = kind === 'home' ? copy.placeHome : copy.placeWork;
+              const label = labels[kind];
               const change = () => {
                 props.onClose();
                 props.onChangePlace(kind);
               };
-              if (!place) return <Row key={kind} icon={kind} title={kind === 'home' ? copy.addHome : copy.addWork} onClick={change} />;
+              if (!place) return <Row key={kind} icon={PLACE_ICONS[kind]} title={addLabels[kind]} onClick={change} />;
               return (
                 <div key={kind} className="set-row">
                   <span className="set-ic">
-                    <Icon name={kind} />
+                    <Icon name={PLACE_ICONS[kind]} />
                   </span>
                   <span className="set-txt">
                     <b>{label}</b>

@@ -82,6 +82,22 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                     consumed_at TIMESTAMPTZ,
                     expires_at TIMESTAMPTZ NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS departure_reminders (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    destination TEXT NOT NULL,
+                    telegram_subject TEXT NOT NULL,
+                    leave_time TIME NOT NULL,
+                    repeat TEXT NOT NULL,
+                    lead INTEGER NOT NULL,
+                    lang TEXT NOT NULL,
+                    departure_at TIMESTAMPTZ NOT NULL,
+                    next_send_at TIMESTAMPTZ NOT NULL,
+                    claim_until TIMESTAMPTZ NOT NULL DEFAULT '-infinity',
+                    attempts INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX IF NOT EXISTS departure_reminders_due ON departure_reminders(next_send_at);
+                CREATE INDEX IF NOT EXISTS departure_reminders_user ON departure_reminders(user_id);
                 CREATE INDEX IF NOT EXISTS telegram_signins_expiry ON telegram_signins(expires_at);
                 CREATE UNIQUE INDEX IF NOT EXISTS users_phone_unique ON users(phone) WHERE phone <> '';
                 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(lower(username));

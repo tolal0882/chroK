@@ -120,7 +120,7 @@ export interface AppState {
   query: string;
   /** Search either opens a place detail or chooses a route destination. */
   /** 'home' and 'work' pick a place to save instead of opening it. */
-  searchPurpose: 'place' | 'destination' | 'home' | 'work';
+  searchPurpose: 'place' | 'destination' | 'home' | 'work' | 'school';
   /** Destination editing can return to an existing directions view on Back. */
   searchReturn: 'explore' | 'dir';
   /** Directions opened from a place card: Back returns to that card. */

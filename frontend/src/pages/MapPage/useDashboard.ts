@@ -738,8 +738,9 @@ export function useDashboard() {
     const en = copyFor('en');
     const kmCopy = copyFor('km');
     /* "Home, Toul Kork" like the design: the label, then the saved place's own name. */
-    const enLabel = kind === 'home' ? en.placeHome : en.placeWork;
-    const kmLabel = kind === 'home' ? kmCopy.placeHome : kmCopy.placeWork;
+    const labelKey = { home: 'placeHome', work: 'placeWork', school: 'placeSchool' } as const;
+    const enLabel = en[labelKey[kind]];
+    const kmLabel = kmCopy[labelKey[kind]];
     return setCustomPin(place.p, `${enLabel}, ${place.n}`, `${kmLabel} ${place.k || place.n}`, place.n);
   };
   const savedPinRef = useRef(savedPin);
@@ -1418,13 +1419,13 @@ export function useDashboard() {
       /** A search result picked while choosing Home or Work. */
       saveSearchedPlace(ref: Ref) {
         const kind = stateRef.current.searchPurpose;
-        if (kind !== 'home' && kind !== 'work') return;
+        if (kind !== 'home' && kind !== 'work' && kind !== 'school') return;
         const rec = resolveRecord(ref);
         const next: SavedPlaces = { ...savedRef.current, [kind]: { n: rec.n, k: rec.k, p: [rec.p[0], rec.p[1]] } };
         writeSavedPlaces(next);
         setSavedPlaces(next);
         const t = copyFor(stateRef.current.lang);
-        showToast(kind === 'home' ? t.homeSaved : t.workSaved);
+        showToast({ home: t.homeSaved, work: t.workSaved, school: t.schoolSaved }[kind]);
         dispatch({ type: 'goHome' });
         afterCommit(() => {
           requestAnimationFrame(() => {
