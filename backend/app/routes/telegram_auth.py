@@ -18,6 +18,10 @@ from app.routes.auth import (
     session_key, telegram_label, verify_bearer_token,
 )
 
+from app.services.departure_reminders import (
+    ReminderInput, bot_reminder_reply, cancel_reminder, create_reminder, list_reminders,
+)
+
 router = APIRouter(prefix="/auth/telegram", tags=["auth"])
 COOKIE = "__Host-chrok-telegram"
 SITE = "https://chrok.vercel.app"
@@ -229,6 +233,39 @@ async def test_alert(request: Request, payload: TelegramLanguage):
     return {"ok": True} if sent else fail("telegram_test_failed")
 
 
+@router.get("/reminders", dependencies=[Depends(guard)])
+async def reminders(request: Request):
+    db = request.app.state.chrok.db
+    uid = await verify_bearer_token(request, db)
+    if uid is None:
+        return fail("not_signed_in")
+    return {"ok": True, "reminders": await list_reminders(db, uid)}
+
+
+@router.post("/reminders", dependencies=[Depends(guard)])
+async def add_reminder(request: Request, payload: ReminderInput):
+    db = request.app.state.chrok.db
+    uid = await verify_bearer_token(request, db)
+    if uid is None:
+        return fail("not_signed_in")
+    try:
+        await create_reminder(db, uid, payload)
+    except ValueError as exc:
+        return fail(str(exc))
+    return {"ok": True, "reminders": await list_reminders(db, uid)}
+
+
+@router.post("/reminders/{reminder_id}/cancel", dependencies=[Depends(guard)])
+async def remove_reminder(request: Request, reminder_id: int):
+    db = request.app.state.chrok.db
+    uid = await verify_bearer_token(request, db)
+    if uid is None:
+        return fail("not_signed_in")
+    if not 0 < reminder_id < 2**63 or not await cancel_reminder(db, uid, reminder_id):
+        return fail("reminder_missing")
+    return {"ok": True, "reminders": await list_reminders(db, uid)}
+
+
 async def telegram_owner(conn, telegram_id):
     return await conn.fetchval("""
         SELECT user_id FROM auth_identities WHERE provider='telegram' AND subject=$1
@@ -339,6 +376,16 @@ async def webhook(request: Request):
     match = re.fullmatch(rf"/start chrok_({ID_PATTERN})", message.get("text", ""))
     if match and private_sender(message, sender):
         await prompt(st, token, sender, match[1])
+
+    text = message.get("text", "")
+    command, _, argument = text.partition(" ")
+    command = command.split("@", 1)[0]
+    if command in {"/remind", "/reminders", "/cancelreminder"} and private_sender(message, sender):
+        uid = await telegram_owner(st.db, sender["id"])
+        if st.redis is not None and await limited(st.redis, f"reminder-bot:{sender['id']}", 10, 60):
+            return {"ok": True}
+        reply = await bot_reminder_reply(st.db, uid, command, argument.strip())
+        await send_message(token, sender["id"], reply)
 
     callback = update.get("callback_query", {})
     sender = callback.get("from", {})

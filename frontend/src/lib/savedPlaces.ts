@@ -1,10 +1,11 @@
 import type { LatLng } from '../types';
 
 /**
- * The rider's saved Home and Work, kept in localStorage.
+ * The rider's saved Home, Work, and School, kept in localStorage.
  * This is not `HOME` in data/places.ts: that is the start location, and GPS moves it.
  */
-export type SavedKind = 'home' | 'work';
+export const SAVED_KINDS = ['home', 'work', 'school'] as const;
+export type SavedKind = (typeof SAVED_KINDS)[number];
 
 export interface SavedPlace {
   /** English (or original) name. */
@@ -27,8 +28,7 @@ export function readSavedPlaces(): SavedPlaces {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}') as Record<string, unknown>;
     const out: SavedPlaces = {};
-    if (isPlace(raw.home)) out.home = raw.home;
-    if (isPlace(raw.work)) out.work = raw.work;
+    for (const kind of SAVED_KINDS) if (isPlace(raw[kind])) out[kind] = raw[kind];
     return out;
   } catch {
     return {};

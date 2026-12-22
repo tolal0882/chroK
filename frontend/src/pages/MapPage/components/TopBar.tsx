@@ -109,7 +109,7 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
 
   const searchActive = !settingsInSidebar && (searching || Boolean(place));
   const searchLabel =
-    searchPurpose === 'destination' ? copy.whereTo : searchPurpose === 'home' ? copy.chooseHome : searchPurpose === 'work' ? copy.chooseWork : copy.search;
+    searchPurpose === 'destination' ? copy.whereTo : searchPurpose === 'home' ? copy.chooseHome : searchPurpose === 'work' ? copy.chooseWork : searchPurpose === 'school' ? copy.chooseSchool : copy.search;
 
   return (
     <div

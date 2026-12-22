@@ -189,7 +189,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 ? state.searchReturn === 'dir'
                   ? commands.openDirections
                   : commands.openLeave
-                : state.searchPurpose === 'home' || state.searchPurpose === 'work'
+                : state.searchPurpose === 'home' || state.searchPurpose === 'work' || state.searchPurpose === 'school'
                   ? commands.saveSearchedPlace
                   : commands.openPlace
             }
