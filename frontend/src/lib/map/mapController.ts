@@ -505,6 +505,7 @@ export function createMapController(env: MapEnv) {
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
     home: (instant?: boolean) => camera.home(instant),
+    showPlace: (latLng: LatLng) => camera.showPlace(latLng),
     init,
     isFailed: () => failed,
     resetCompass(): void {

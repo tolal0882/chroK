@@ -13,6 +13,9 @@ import type { View } from '../types';
 const nearestSnap = (height: number, snaps: number[]): number =>
   snaps.reduce((best, snap) => (Math.abs(snap - height) < Math.abs(best - height) ? snap : best));
 
+/** Map height kept clear between the directions bar and the sheet, so the whole route and its flag fit. */
+const ROUTE_STRIP_PX = 180;
+
 interface SheetOptions {
   appRef: RefObject<HTMLElement | null>;
   wide: boolean;
@@ -152,14 +155,16 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       }
       if (targetView === 'dir') {
         const low = Math.min(cap, Math.round(height * 0.36));
-        return [low, Math.max(low, cap)];
+        /* Opens low enough to leave the map strip flyRoute() needs; swiping up shows every card. */
+        const open = Math.max(low, Math.min(cap, computeBelowTop(appHeight()) - ROUTE_STRIP_PX));
+        return open < cap ? [low, open, cap] : [low, open];
       }
       // Place drawer: low snap stops cleanly right below Directions / Start / Save / Share
       const placeLow = measurePlaceHeaderHeight() ?? 194;
       const low = Math.min(cap, placeLow);
       return [low, Math.max(low, cap)];
     },
-    [appRef, wide, maxAllowedHeight, measurePlaceHeaderHeight, measureHomeHeaderHeight],
+    [appHeight, appRef, computeBelowTop, wide, maxAllowedHeight, measurePlaceHeaderHeight, measureHomeHeaderHeight],
   );
 
   const setHeight = useCallback(

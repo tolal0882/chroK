@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { timeText } from '../../../i18n';
 import { FORECAST_STEPS, levelOf } from '../../../lib/floodRisk';
 import { spots } from '../../../services/floodData';
+import { nearbySpot } from '../../../lib/nearbyWater';
 import type { RouteRole } from '../../../lib/routeService';
 import type { RouteWater } from '../../../lib/routeWater';
 import type { RouteKind, RouteModel } from '../../../types';
@@ -126,6 +127,11 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, selected, floodRev, view.water],
   );
+  /* A dry road can still end near water: say so, instead of leaving "No water on the way" alone. */
+  const path = route[selected];
+  const stopSpot = !isInitialLoading && path?.length ? nearbySpot(path[path.length - 1], spots) : null;
+  const stopCm = stopSpot?.d[step] ?? 0;
+  const stopNote = stopSpot && stopCm > 0 && selectedFacts?.water.cm === 0 ? copy.nearStop(stopCm, view.nameOf(stopSpot)) : null;
   /* Still a placeholder with nothing loading: the planner gave no route, so nothing is known about the water. */
   if (isInitialLoading && !loading) {
     return (
@@ -151,6 +157,7 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
       <ForecastSegment depths={routeDepths} showDepths={false} onSelect={onSelectStep} />
       {!isInitialLoading &&
         shown.map((f) => <RouteCard key={f.kind} facts={f} selected={selected} loading={loading} onSelect={onSelectRoute} />)}
+      {stopNote ? <p className="dir-leave">{stopNote}</p> : null}
       <button className={`go${isBusy ? ' is-loading' : ''}`} id="go" disabled={isBusy} onClick={onStart}>
         {isBusy ? <span className="btn-spin" aria-hidden="true" /> : null}
         {isBusy ? copy.calculating : selectedFacts ? copy[START_LABEL[selectedFacts.role]] : copy.start}

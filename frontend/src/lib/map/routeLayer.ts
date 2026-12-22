@@ -146,10 +146,12 @@ interface RouteUpdate {
   step: number;
   colors: { brand: string; halo: string; alt: string; watch: string; avoid: string };
   maxWater: (route: RouteModel, kind: RouteKind, step: number) => number;
+  /** In directions: only the routes that have a card. */
+  kinds?: RouteKind[];
 }
 
 /** Selected route uses a single distinct blue color (#0063fc) with a smooth 60fps cross-fade when switching routes. */
-export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected, colors }: RouteUpdate): void {
+export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected, colors, kinds: carded }: RouteUpdate): void {
   const activeSrc = map.getSource('chrok-routes') as GeoJSONSource | undefined;
   const altSrc = map.getSource('chrok-routes-alt') as GeoJSONSource | undefined;
   if (!activeSrc || !altSrc) return;
@@ -162,8 +164,8 @@ export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected
 
   if (routesOn && route && !route.placeholder) {
     const available = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
-    const kinds: RouteKind[] = view === 'dir' ? available : [selected];
-    const stateKey = `${getRouteId(route)}|${view}|${selected}|${colors.brand}|${colors.halo}|${colors.alt}|${kinds.length}`;
+    const kinds: RouteKind[] = view === 'dir' ? (carded ?? available) : [selected];
+    const stateKey = `${getRouteId(route)}|${view}|${selected}|${colors.brand}|${colors.halo}|${colors.alt}|${kinds.join(',')}`;
     if (!state.isEmpty && state.key === stateKey) return;
 
     const activeFeatures: GeoJSON.Feature[] = [];

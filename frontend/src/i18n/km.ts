@@ -25,7 +25,7 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   lineNone:'គ្មានទឹកនៅទីនេះទេ',lineUnder:(part: string)=>`ក្រោម${part}របស់អ្នក`,lineOver:(part: string)=>`លើស${part}របស់អ្នក`,lineBetween:(over: string,under: string,close: boolean)=>`លើស${over}របស់អ្នក ${close?'ជិតដល់':'ក្រោម'}${under}`,
   waterNearNow:'ទឹកនៅជិតទីនេះឥឡូវ',waterNearAt:(time: string)=>`ទឹកនៅជិតទីនេះនៅម៉ោង ${time}`,clearSearch:'សម្អាតការស្វែងរក',vehicle:'យានជំនិះ',
   leaveNow:'ចេញឥឡូវ',leaveAt:(time: string)=>`ចេញនៅម៉ោង ${time}`,routeDry:'ផ្លូវជ្រក',routeLeastWater:'ទឹកតិចបំផុត',routeShortest:'ខ្លីបំផុត',routeOther:'ផ្លូវផ្សេង',
-  noWaterRoute:'គ្មានទឹកតាមផ្លូវ',waterAt:(cm: number,place: string)=>`ទឹក ${cm} cm នៅ${place}`,waterOnWay:(cm: number)=>`ទឹក ${cm} cm តាមផ្លូវ`,
+  noWaterRoute:'គ្មានទឹកតាមផ្លូវ',nearStop:(cm: number,place: string)=>`មានទឹកនៅជិតគោលដៅ៖ ${cm} cm នៅ${place}។`,waterAt:(cm: number,place: string)=>`ទឹក ${cm} cm នៅ${place}`,waterOnWay:(cm: number)=>`ទឹក ${cm} cm តាមផ្លូវ`,
   routeMeta:(distance: string,time: string)=>`${distance}, មកដល់ម៉ោង ${time}`,startDry:'ចាប់ផ្តើមផ្លូវជ្រក',startLeastWater:'ចាប់ផ្តើមផ្លូវទឹកតិចបំផុត',startShortest:'ចាប់ផ្តើមផ្លូវខ្លីបំផុត',startOther:'ចាប់ផ្តើមផ្លូវផ្សេង',from:'ពី',to:'ទៅ',
   noWaterNav:'គ្មានទឹកលើផ្លូវនេះទេ',aheadOver:(cm: number,part: string)=>`ទឹក ${cm} cm ខាងមុខ លើស${part}របស់អ្នក`,aheadUnder:(cm: number,part: string)=>`ទឹក ${cm} cm ខាងមុខ ក្រោម${part}របស់អ្នក`,end:'បញ្ចប់',
   notLoggedIn:'មិនទាន់ចូលគណនី',theme:'រូបរាង',
