@@ -46,7 +46,8 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                     lat DOUBLE PRECISION,
                     lng DOUBLE PRECISION,
                     payload TEXT NOT NULL DEFAULT '{}'
-                )
+                );
+                CREATE INDEX IF NOT EXISTS user_events_flood_reports ON user_events(occurred_at) WHERE action = 'flood_report';
                 """
             )
             await conn.execute(

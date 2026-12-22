@@ -34,7 +34,7 @@ The backend loads a road graph of Greater Phnom Penh (about 142k nodes) and
 small neural models for rainfall, flood depth, traffic, flood impact, and
 route cost. It refreshes live weather from Open-Meteo and serves flood,
 traffic, place, routing, and auth endpoints. Postgres and Redis are optional;
-without them the backend uses built-in fallbacks.
+without them the backend uses built-in fallbacks. Rider road reports need both.
 
 The training and data-building scripts live in `backend/pipeline/`.
 
@@ -72,6 +72,14 @@ cd rust_core && VIRTUAL_ENV=../.venv ../.venv/bin/maturin develop --release --uv
 ```
 
 Check it at http://localhost:8000/health.
+
+Run the backend tests (they need no database):
+
+```bash
+cd backend
+uv pip install -p .venv pytest
+.venv/bin/python -m pytest
+```
 
 To run the backend with Postgres and Redis instead, use Docker:
 
