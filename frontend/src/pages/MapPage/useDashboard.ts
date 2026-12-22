@@ -135,7 +135,11 @@ export function useDashboard() {
         dirTopBottom: dirTopRef.current?.getBoundingClientRect().bottom || 160,
       }),
       onNavProgress: () => setNavTick((tick) => tick + 1),
-      onFailed: () => setMapFailed(true),
+      onFailed: () => {
+        setMapFailed(true);
+        void loadRouteWater(true);
+      },
+      onBasemapReady: () => void loadRouteWater(true),
       callbacks: {
         openPlace: (ref) => commandsRef.current.openPlace(ref),
         selectRoute: (kind) => commandsRef.current.selectRoute(kind),
@@ -222,7 +226,6 @@ export function useDashboard() {
       setFloodRev((r) => r + 1);
       map()?.draw();
     });
-    void loadRouteWater();
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1001,6 +1004,7 @@ export function useDashboard() {
           { dest: destRec.n, vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[stateRef.current.mode] ?? 'moto', step },
           destRec.p,
         );
+        void loadRouteWater();
         setStartingNav(false);
         const route: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };
         if (step !== stateRef.current.T) dispatch({ type: 'setStep', step });
@@ -1068,6 +1072,7 @@ export function useDashboard() {
           return;
         }
         /* Request compass permission synchronously inside the user tap gesture (required on iOS Safari). */
+        void loadRouteWater();
         startCompassWatch();
         if (routeDebounceRef.current !== null) {
           window.clearTimeout(routeDebounceRef.current);
@@ -1368,6 +1373,7 @@ export function useDashboard() {
           showToast(copyFor(stateRef.current.lang).yourLoc);
           return;
         }
+        void loadRouteWater();
         const req = ++leaveReqRef.current;
         leaveFlownRef.current = false;
         const base: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };

@@ -49,10 +49,11 @@ const readyListeners = new Set<() => void>();
 const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const relDepth = (a: number) => Math.min(1, Math.max(0, (a - 95) / 140));
 
-function loadAlpha(url: string): Promise<{ data: Uint8Array; width: number; height: number }> {
+function loadAlpha(url: string, background: boolean): Promise<{ data: Uint8Array; width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = 'async';
+    if (background) img.fetchPriority = 'low';
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
@@ -70,10 +71,10 @@ function loadAlpha(url: string): Promise<{ data: Uint8Array; width: number; heig
   });
 }
 
-async function loadGrid(set: FloodImageSet): Promise<Grid> {
+async function loadGrid(set: FloodImageSet, background: boolean): Promise<Grid> {
   const layers = await Promise.all(
     Array.from({ length: STEPS }, (_, step) =>
-      loadAlpha(new URL(`${import.meta.env.BASE_URL}${set.folder}/day-${step}.webp`, window.location.href).href),
+      loadAlpha(new URL(`${import.meta.env.BASE_URL}${set.folder}/day-${step}.webp`, window.location.href).href, background),
     ),
   );
   const [[west, north], [east], , [, south]] = set.coordinates;
@@ -95,9 +96,9 @@ async function loadGrid(set: FloodImageSet): Promise<Grid> {
 }
 
 /** Starts reading the flood images once. Resolves when route water can be measured. */
-export function loadRouteWater(): Promise<void> {
+export function loadRouteWater(background = false): Promise<void> {
   if (!loading) {
-    loading = Promise.all(FLOOD_IMAGE_SETS.map(loadGrid))
+    loading = Promise.all(FLOOD_IMAGE_SETS.map((set) => loadGrid(set, background)))
       .then((loaded) => {
         grids = loaded;
         routeCache = new WeakMap();

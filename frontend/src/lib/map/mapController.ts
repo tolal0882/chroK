@@ -42,6 +42,7 @@ export interface MapEnv {
   getLayout: () => Layout;
   onNavProgress: () => void;
   onFailed: () => void;
+  onBasemapReady: () => void;
   callbacks: {
     openPlace: (ref: Ref) => void;
     selectRoute: (kind: RouteKind) => void;
@@ -62,6 +63,7 @@ export function createMapController(env: MapEnv) {
   let baseMapStyle: MapStyleId | null = null;
   let styleRequestId = 0;
   let watchdog = 0;
+  let backgroundLoadTimer = 0;
   let frameHandle = 0;
   let idleTimer = 0;
   let resizeObserver: ResizeObserver | null = null;
@@ -195,6 +197,7 @@ export function createMapController(env: MapEnv) {
     failed = true;
     ready = false;
     clearTimeout(watchdog);
+    clearTimeout(backgroundLoadTimer);
     stopLoop();
     stopLiveTrafficPolling();
     stopRippleAnimation();
@@ -348,6 +351,14 @@ export function createMapController(env: MapEnv) {
     }
     const instance = map;
     instance.on('style.load', onStyleLoad);
+    const afterBasemap = () => {
+      // The first style is only a background. Wait for the actual vector map.
+      if (!ready || !instance.isSourceLoaded('openmaptiles')) return;
+      instance.off('render', afterBasemap);
+      // Leave the browser time to present the map before decoding analysis images.
+      backgroundLoadTimer = window.setTimeout(env.onBasemapReady, 300);
+    };
+    instance.on('render', afterBasemap);
     applyThemeStyle(baseMapStyle, baseTheme);
     instance.on('error', (event) => {
       if (event?.error) console.warn('[Chrok] MapLibre:', event.error.message || event.error);
@@ -454,6 +465,7 @@ export function createMapController(env: MapEnv) {
 
   function destroy(): void {
     clearTimeout(watchdog);
+    clearTimeout(backgroundLoadTimer);
     stopLoop();
     stopLiveTrafficPolling();
     stopRippleAnimation();
