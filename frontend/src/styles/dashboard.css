@@ -443,3 +443,9 @@
 .place-extra-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .place-extra-actions .act{min-width:0;min-height:44px;padding:6px;gap:6px;justify-content:center;color:var(--ui-accent);font-size:13px;text-align:center}
 .place-extra-actions .act svg{width:17px;height:17px}
+
+.map-place-label{display:flex;gap:5px;align-items:center;padding:6px 9px;max-width:180px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-panel);color:var(--ui-ink);box-shadow:0 2px 7px #08142a35;font:700 12px/1.3 var(--f-b);white-space:nowrap}
+.map-place-label svg.i{width:17px;height:17px;color:var(--ui-accent)}
+.map-place-label span{overflow:hidden;text-overflow:ellipsis}
+.bot-place-hint{position:absolute;z-index:8;top:calc(80px + var(--app-safe-top));left:50%;transform:translateX(-50%);margin:0;padding:8px 12px;max-width:min(420px,calc(100% - 28px));width:max-content;box-sizing:border-box;border-radius:14px;color:var(--ui-ink);font:600 13px/1.4 var(--f-b);text-align:center;pointer-events:none}
+.bot-place-hint button{display:block;margin:auto;pointer-events:auto}

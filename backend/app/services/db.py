@@ -82,6 +82,17 @@ async def init_postgres(database_url: str | None) -> asyncpg.Pool | None:
                     consumed_at TIMESTAMPTZ,
                     expires_at TIMESTAMPTZ NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS place_labels (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    place_key TEXT NOT NULL,
+                    label TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    type TEXT NOT NULL,
+                    latitude DOUBLE PRECISION NOT NULL,
+                    longitude DOUBLE PRECISION NOT NULL,
+                    UNIQUE(user_id, place_key)
+                );
                 CREATE TABLE IF NOT EXISTS departure_reminders (
                     id BIGSERIAL PRIMARY KEY,
                     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

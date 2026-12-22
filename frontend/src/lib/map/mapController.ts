@@ -1,3 +1,4 @@
+import { PLACE_LABEL_ICONS, type PlaceLabel, type PlaceLabels } from '../placeLabels';
 import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { iconSvg } from '../../components/icons';
@@ -75,6 +76,7 @@ export function createMapController(env: MapEnv) {
 
   const radar = createRadar(RAIN_CELLS);
   const markers = createMarkerManager(getMap);
+  const placeMarkers = createMarkerManager(getMap);
   const camera = createCamera({ getMap, getLayout: env.getLayout });
   const sim = createNavigationSim({ getState: env.getState, getNav: env.getNav, getMap, rider, onProgress: env.onNavProgress });
   const scene = createScene({
@@ -212,6 +214,7 @@ export function createMapController(env: MapEnv) {
       map = null;
     }
     markers.clear();
+    placeMarkers.clear();
     rider.marker = null;
     showFallback();
     env.onFailed();
@@ -462,6 +465,7 @@ export function createMapController(env: MapEnv) {
     resizeObserver?.disconnect();
     resizeObserver = null;
     markers.clear();
+    placeMarkers.clear();
     if (map) {
       try {
         map.remove();
@@ -501,6 +505,18 @@ export function createMapController(env: MapEnv) {
       map?.easeTo({ bearing: 0, pitch: 0, duration: 650, essential: true });
     },
     resize: () => map?.resize(),
+    syncPlaceLabels(labels: PlaceLabels, open: (label: PlaceLabel) => void) {
+      placeMarkers.beginSync();
+      for (const [key, place] of Object.entries(labels)) {
+        const text = document.createElement('span');
+        text.textContent = place.label;
+        const icon = PLACE_LABEL_ICONS[place.type] ?? PLACE_LABEL_ICONS.other;
+        placeMarkers.sync(key, place.point,
+          `<div class="map-place-label">${iconSvg(icon)}${text.outerHTML}</div>`,
+          { title: place.label, click: () => open(place), offset: [0, -14], z: 7 });
+      }
+      placeMarkers.endSync();
+    },
     syncTheme,
     updateCompass,
   };

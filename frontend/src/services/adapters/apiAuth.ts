@@ -31,6 +31,8 @@ export async function authRequest(path: string, body?: unknown, signal?: AbortSi
     if (data.reset_token) return { ok: true, resetToken: data.reset_token };
     if (data.challenge) return { ok: true, challenge: data.challenge };
     if (path === 'telegram/start') return { ok: true, telegram: data.telegram };
+    if (Array.isArray(data.placeLabels)) return { ok: true, placeLabels: data.placeLabels };
+    if (typeof data.botPrompted === 'boolean') return { ok: true, botPrompted: data.botPrompted };
     if (Array.isArray(data.reminders)) return { ok: true, reminders: data.reminders };
     if (data.account) return { ok: true, account: data.account };
     if (['login', 'verify', 'social', 'telegram/finish', 'telegram/mini-app'].includes(path)) {

@@ -40,6 +40,8 @@ export const ICONS = {
  placeStadium:'<path d="M3 9c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4zM3 9v6c0 2.2 4 4 9 4s9-1.8 9-4V9M8.5 13v5.5M15.5 13v5.5"/>',
  placeTraffic:'<path d="M8 3h8v14H8zM12 17v4M12 7h.01M12 10h.01M12 13h.01"/>',
  placeStreet:'<path d="M8 4L4 20M16 4l4 16M12 4v3M12 10.5v3M12 17v3"/>',
+ school:'<path d="M3 21h18M5 21V9l7-4 7 4v12M9 21v-5h6v5M12 5V2h5"/>',
+ university:'<path d="M2 9l10-5 10 5-10 5L2 9zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',
  work:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18"/>',
  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',

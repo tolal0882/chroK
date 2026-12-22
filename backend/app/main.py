@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.config import Config
-from app.routes import auth, events, flood, health, places, routes, telegram_auth, traffic
+from app.routes import auth, events, flood, health, place_labels, places, routes, telegram_auth, traffic
 from app.services.cache import CachedPayload, TTLCache, make_cached_payload
 from app.services.db import init_postgres, init_redis
 from app.services.departure_reminders import reminder_loop
@@ -157,5 +157,6 @@ app.include_router(telegram_auth.router)
 app.include_router(events.router)
 app.include_router(flood.router)
 app.include_router(places.router)
+app.include_router(place_labels.router)
 app.include_router(routes.router)
 app.include_router(traffic.router)

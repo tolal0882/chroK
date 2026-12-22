@@ -3,7 +3,7 @@ import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import type { ThemePref } from '../../../hooks/useTheme';
 import type { MapStyleId } from '../../../lib/map/customStyle';
-import type { PlaceLabel, PlaceLabels } from '../../../lib/placeLabels';
+import { PLACE_LABEL_ICONS, type PlaceLabel, type PlaceLabels } from '../../../lib/placeLabels';
 import { SAVED_KINDS, type SavedKind, type SavedPlaces } from '../../../lib/savedPlaces';
 import { authRequest } from '../../../services/adapters/apiAuth';
 import type { AccountProfile, Provider } from '../../../services/authTypes';
@@ -396,7 +396,7 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
           {placeLabels.length > 0 && (
             <Section title={copy.placeLabels}>
               {placeLabels.map(([key, place]) => (
-                <Row key={key} icon="pin" title={place.label} sub={place.name} onClick={() => {
+                <Row key={key} icon={PLACE_LABEL_ICONS[place.type]} title={place.label} sub={place.name} onClick={() => {
                   props.onClose();
                   props.onOpenLabel(place);
                 }} />

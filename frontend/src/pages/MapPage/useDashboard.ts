@@ -1,3 +1,4 @@
+import type { PlaceLabel, PlaceLabels } from '../../lib/placeLabels';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { stormMessage } from '../../components/stormMessage';
 import { clockText, copyFor, formatDistance, nameOf as nameInLanguage } from '../../i18n';
@@ -1520,8 +1521,13 @@ export function useDashboard() {
     return () => removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const syncPlaceLabels = useCallback((labels: PlaceLabels, open: (label: PlaceLabel) => void) => {
+    mapController.current?.syncPlaceLabels(labels, open);
+  }, []);
+
   return {
     accountMode,
+    syncPlaceLabels,
     accountOpen: accountMode !== null,
     home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
     forecast: { big: forecastBig, homeRouteDry },
