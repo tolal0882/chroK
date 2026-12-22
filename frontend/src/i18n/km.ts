@@ -82,6 +82,12 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   reminderSaveError:'មិនអាចកែប្រែការរំលឹកបានទេ។ សូមសាកល្បងម្ដងទៀត។',
   reminderBotHelp:'ក្នុងបូត Chrok ប្រើ /remind ដើម្បីបន្ថែមការរំលឹក ឬ /reminders ដើម្បីមើលកាលវិភាគ។',
   setSaved:'កន្លែងដែលបានរក្សាទុក',setPlaces:(n: number)=>`${n} កន្លែង`,setRemove:'លុប',setStarred:'កន្លែងដាក់ផ្កាយ',setLink:(name: string)=>`ភ្ជាប់ ${name}`,
+  tripSummary:'សង្ខេបដំណើរ',tripComplete:'ដំណើរបានបញ្ចប់',tripArrived:'អ្នកមកដល់ហើយ!',tripDone:'រួចរាល់',tripSimulate:'សាកល្បងមកដល់',tripEnd:'បញ្ចប់ការនាំផ្លូវ',
+  repOpen:'រាយការណ៍ស្ថានភាពផ្លូវ',repTitle:'របាយការណ៍ផ្លូវ',repAsk:'តើអ្នកឃើញអ្វី?',repSafe:'រាយការណ៍តែពេលអ្នកឈប់នៅកន្លែងមានសុវត្ថិភាព។',
+  repKinds:{water:['មានទឹកលើផ្លូវ','ឃើញទឹកលិច'],blocked:['ផ្លូវត្រូវបិទ','មិនអាចឆ្លងកាត់បាន'],receded:['ទឹកស្រកហើយ','គ្មានទឹកដក់']},
+  repHowDeep:'ទឹកជ្រៅប៉ុណ្ណា?',repDepths:{ankle:'កជើង',hub:'ស្នូលកង់',knee:'ជង្គង់'},repDepthFirst:'សូមជ្រើសរើសជម្រៅទឹក។',
+  repSubmit:'ផ្ញើរបាយការណ៍',repSending:'កំពុងផ្ញើ…',repFailed:'របាយការណ៍មិនត្រូវបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកល្បងម្ដងទៀត។',
+  repSent:'បានផ្ញើរបាយការណ៍',repThanks:'អរគុណសម្រាប់ជំនួយ!',repThanksBody:(place: string)=>`របាយការណ៍សម្រាប់ ${place} ត្រូវបានរក្សាទុក។ វាជួយ Chrok ឱ្យដឹងថាផ្លូវណាលិចទឹក។`,repBackToMap:'ត្រឡប់ទៅផែនទី',
   setTutorial:'មេរៀនណែនាំ',setTutorialSub:'របៀបប្រើ CHROK ក្នុង ៣ ជំហាន',tutSkip:'រំលង',tutPrev:'ជំហានមុន',tutNext:'ជំហានបន្ទាប់',tutFinish:'បញ្ចប់',tutStep:(n: number)=>`ជំហានទី ${n} ក្នុង 3`,
   tutSteps:[
     {title:'ដឹងមុនពេលចេញដំណើរ',body:'ទទួលដំណឹងទឹកលិច មុនពេលទឹកមកដល់ផ្លូវដែលអ្នកធ្លាប់ទៅ។'},

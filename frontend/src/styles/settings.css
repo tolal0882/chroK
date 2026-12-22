@@ -92,3 +92,30 @@
 .reminder-results small{display:block;color:var(--ui-mute)}
 .reminder-status,.reminder-bot-help{margin:6px 0;color:var(--ui-mute);font:500 13px/1.55 var(--f-b)}
 .reminder-list li+li{border-top:1px solid var(--ui-line)}
+
+/* ---------- After a ride: trip summary and road report (Figma "Journey complete") ---------- */
+.trip-dim{z-index:19}
+.trip h1:focus{outline:none}
+.trip-tag{font:600 14px/1.5 var(--f-b);color:var(--ui-ink)}
+.trip .trip-status{margin:0 0 12px;font:600 14px/1.5 var(--f-b);color:var(--ui-accent)}
+.trip .trip-facts{margin-top:8px;font:700 18px/1.5 var(--f-b);color:var(--ui-ink)}
+.trip-acts{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px 24px 0}
+.go.trip-quiet{background:var(--ui-quiet);color:var(--ui-ink)}
+.trip-pick{flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 24px}
+.trip-pick h1{margin:0 0 8px;font:700 26px/1.3 var(--f-d)}
+.trip-pick h2{margin:18px 0 10px;font:700 17px/1.4 var(--f-b)}
+.trip-pick p{margin:0 0 6px;font:400 15px/1.5 var(--f-b);color:var(--ui-mute)}
+.trip-pick .trip-place{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ui-ink)}
+.trip-place svg.i{width:18px;height:18px;flex:none}
+.trip-opts{display:grid;gap:10px;margin-top:14px}
+.trip-depths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.trip-opt{display:flex;flex-direction:column;justify-content:center;min-height:60px;padding:10px 14px;text-align:left;border-radius:12px;border:1.5px solid var(--ui-line);color:var(--ui-ink);background:transparent}
+.trip-opt b{font:600 15px/1.4 var(--f-b)}
+.trip-opt span{font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
+.trip-depths .trip-opt{align-items:center;min-height:52px;padding:8px;text-align:center}
+.trip-opt[aria-pressed="true"]{border-color:var(--ui-accent);background:color-mix(in srgb,var(--ui-accent) 10%,transparent)}
+.trip-error{margin:0;text-align:center;font:600 14px/1.5 var(--f-b);color:var(--ui-danger)}
+.navbot.has-demo{flex-wrap:wrap;gap:10px}
+.navbot.has-demo>div,.navbot.has-demo>button{flex:1 1 100%;margin-left:0}
+:root[lang="km"] .trip-pick h1{font-size:23px;line-height:1.6}
+:root[lang="km"] .trip-opt b,:root[lang="km"] .trip-opt span,:root[lang="km"] .trip-pick p{line-height:1.6}
