@@ -157,6 +157,8 @@
 :root[lang="km"] .route .rn,:root[lang="km"] .route .rw,:root[lang="km"] .route .m{line-height:1.6}
 .go{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;padding:0 16px;min-height:52px;font:600 16px/20px var(--f-b);background:var(--ui-primary);color:#fff}
 .go:disabled,.act:disabled{opacity:.78;cursor:wait}
+/* Directions: Start stays in reach when the route cards are taller than the sheet. */
+#pane > #go{position:sticky;bottom:0;z-index:2;flex:none}
 .btn-spin{width:16px;height:16px;border-radius:50%;border:2.2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:chrokSpin .75s linear infinite;flex:none}
 .btn-spin.dark{border-color:color-mix(in srgb,var(--brand) 25%,transparent);border-top-color:var(--brand)}
 @keyframes chrokSpin{to{transform:rotate(360deg)}}

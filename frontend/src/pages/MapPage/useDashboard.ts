@@ -17,6 +17,7 @@ import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } f
 import { authService } from '../../services/authService';
 import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, startVisibilityPolling, trackUserAction } from '../../services/apiClient';
 import { setLiveWeather } from '../../lib/map/constants';
+import { forecastFocus } from '../../lib/forecastPanel';
 import { HOME, LIVE_HEADING, ROUTES, isInPhnomPenh, resolveRecord, setCustomPin, setHomeLocation, setLiveHeading, setLiveMotion, spots } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
 import { useLiquidGlass } from '../../hooks/useLiquidGlass';
@@ -710,7 +711,12 @@ export function useDashboard() {
     if (state.R !== option.route || state.sel !== option.kind) dispatch({ type: 'setLeaveRoute', route: option.route, sel: option.kind });
     if (!leaveFlownRef.current) {
       leaveFlownRef.current = true;
-      afterCommit(() => map()?.flyRoute(option.route));
+      afterCommit(() =>
+        requestAnimationFrame(() => {
+          if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('leave')[0]);
+          map()?.flyRoute(option.route);
+        }),
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.view, state.T, leaveOptions]);
@@ -919,10 +925,11 @@ export function useDashboard() {
             const nextRoute = mergeLiveRoute(currentBase, liveOptions, origin, dest, modeIndex, stepIndex);
             dispatch({ type: 'updateRoute', route: nextRoute });
             afterCommit(() => {
+              /* Size the sheet first: the camera frames the route above the sheet's final height. */
               requestAnimationFrame(() => {
                 if (!wideNow()) sheet.setHeight(snap('dir', 1));
+                if (refit) map()?.flyRoute(nextRoute);
               });
-              if (refit) map()?.flyRoute(nextRoute);
             });
           };
           if (remaining > 0) {
@@ -1126,8 +1133,8 @@ export function useDashboard() {
         afterCommit(() => {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('dir')[1]);
+            map()?.flyRoute(stateRef.current.R);
           });
-          map()?.flyRoute(stateRef.current.R);
         });
       },
 
@@ -1153,8 +1160,8 @@ export function useDashboard() {
           afterCommit(() => {
             requestAnimationFrame(() => {
               if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('dir')[1]);
+              map()?.flyRoute(R);
             });
-            map()?.flyRoute(R);
           });
           return;
         }
@@ -1219,6 +1226,10 @@ export function useDashboard() {
 
       selectPanelStep(step: number) {
         commandsRef.current.selectStep(step, false);
+        if (stateRef.current.view !== 'explore') return;
+        /* The card names one flood place: keep that place on the map while its water rises. */
+        const { spot } = forecastFocus(homeAnswerRef.current.header, spots);
+        if (spot !== null) map()?.showPlace(spots[spot].p);
       },
 
       selectCategory(index: number) {

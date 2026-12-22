@@ -39,6 +39,21 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     });
   }
 
+  /** Moves to a flood place only when it is off screen or behind the sheet, top bar or drawer. */
+  function showPlace(latLng: LatLng): void {
+    const map = getMap();
+    if (!map) return;
+    const layout = getLayout();
+    const pad = framePadding();
+    const box = map.getContainer();
+    const at = map.project([latLng[1], latLng[0]]);
+    const top = layout.wide ? 24 : 96;
+    const visible =
+      at.x > pad.left + 24 && at.x < box.clientWidth - 24 && at.y > top && at.y < box.clientHeight - pad.bottom - 24;
+    if (visible && map.getZoom() >= 13.5) return;
+    flyTo(latLng, 1);
+  }
+
   /* cameraForBounds with large asymmetric padding is unreliable (it can pick a
      wildly zoomed-out camera on tall tablets). Fit the route at padding 0, measure
      its projected box, scale that to the visible map rectangle, then let flyTo's
@@ -87,9 +102,10 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     const appHeight = layout.appHeight || innerHeight;
     /* Wide layouts frame the route in the strip right of the drawer. */
     const left = layout.wide ? Math.max(24, (layout.drawerOpen ? layout.drawerPx : 0) + 28) : 34;
-    const right = layout.wide ? 100 : 34;
+    /* Phone: keep the flag clear of the round map buttons on the right. */
+    const right = layout.wide ? 100 : 76;
     const top = layout.wide ? 32 : Math.max(150, (layout.dirTopBottom || 160) + 20);
-    const bottom = layout.wide ? 72 : Math.min(appHeight * 0.56, Math.max(180, (layout.sheetPx || appHeight * 0.4) + 30));
+    const bottom = layout.wide ? 72 : Math.min(Math.max(180, appHeight - top - 140), Math.max(180, (layout.sheetPx || appHeight * 0.4) + 30));
     const bounds = coordinates.reduce<[[number, number], [number, number]]>(
       (box, [lng, lat]) => [
         [Math.min(box[0][0], lng), Math.min(box[0][1], lat)],
@@ -104,5 +120,5 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     map.flyTo({ center: fit.center, zoom: fit.zoom, padding: { top, left, right, bottom }, pitch, bearing, duration: 850, essential: true });
   }
 
-  return { flyRoute, flyTo, home };
+  return { flyRoute, flyTo, home, showPlace };
 }

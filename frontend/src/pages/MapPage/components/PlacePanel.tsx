@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { Icon } from '../../../components/Icon';
 import { levelOf } from '../../../lib/floodRisk';
 import { placeLabelIcon, type PlaceLabel } from '../../../lib/placeLabels';
-import { distanceMeters } from '../../../lib/geometry';
+import { nearbySpot } from '../../../lib/nearbyWater';
 import { spots } from '../../../services/floodData';
 import type { FloodSpot, Place, PlaceRecord, Ref, Shelter } from '../../../types';
 import { UI_LEVEL_COLOR } from '../uiLevel';
@@ -30,27 +30,13 @@ interface PlacePanelProps {
   onSelectMode: (mode: number) => void;
 }
 
-function nearestSpot(record: PlaceRecord): FloodSpot | null {
-  if (!spots.length) return null;
-  let best = spots[0];
-  let bestDistance = Infinity;
-  spots.forEach((spot) => {
-    const distance = distanceMeters(spot.p, record.p);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = spot;
-    }
-  });
-  return best;
-}
-
 /** Place detail: title, actions, water depth with the vehicle gauge, and the 5-step depth forecast. */
 export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, starting, onDirections, onStart, onSave, onAlert, onShare, label, onLabel, onReminder, reminderLabel, reminderDisabled, onSelectStep, onSelectMode }: PlacePanelProps) {
   const view = useView();
   const { copy, step } = view;
   const record = view.resolve(target);
   const kind = target.kind;
-  const spot = useMemo(() => (kind === 's' ? (record as FloodSpot) : nearestSpot(record)), [kind, record]);
+  const spot = useMemo(() => (kind === 's' ? (record as FloodSpot) : nearbySpot(record.p, spots)), [kind, record]);
   const currentDepth = spot ? (spot.d[step] ?? 0) : 0;
   const level = levelOf(currentDepth);
   const subtitle =

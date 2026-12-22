@@ -103,7 +103,9 @@ export function createScene(env: SceneEnv) {
       updateFlood(map, { show: showFlood, colors, spots, step, selectedIndex: cur && cur.kind === 's' ? cur.i : -1 });
       updateFloodImages(map, showFlood, spots, step);
       setBuildingVisibility(map, state.lay.b3d);
-      updateRoutes(map, { routesOn, route, view, selected: sel, step, colors: palette, maxWater: routeService.maxWater });
+      /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
+      const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, step, state.mode, sel) : undefined;
+      updateRoutes(map, { routesOn, route, view, selected: sel, step, colors: palette, maxWater: routeService.maxWater, kinds: drawn });
     }
 
     markers.beginSync();
@@ -151,12 +153,11 @@ export function createScene(env: SceneEnv) {
     }
 
     if (routesOn && route) {
-      const available = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
       if (view === 'dir' && !route.placeholder) {
         const cards = routeService.cardKinds(route, step, state.mode, sel);
         const roles = routeService.roles(route, cards, step);
         const ROLE_LABEL = { dry: copy.routeDry, leastWater: copy.routeLeastWater, shortest: copy.routeShortest, other: copy.routeOther };
-        available.forEach((kind, idx) => {
+        cards.forEach((kind, idx) => {
           const pts = route[kind];
           if (!pts || pts.length < 2) return;
           const water = routeService.maxWater(route, kind, step);
@@ -164,11 +165,14 @@ export function createScene(env: SceneEnv) {
           const fallbackTone = kind === 'dry' ? brand : water >= 25 ? avoid : water >= 10 ? watch : alt;
           const tone = routeTrafficTone(congs, fallbackTone);
           const minutes = routeService.eta(route, kind, step, state.mode);
-          const label = ROLE_LABEL[roles.get(kind) ?? 'other'];
+          const role = roles.get(kind) ?? 'other';
+          const label = ROLE_LABEL[role];
+          /* "Plov Chrok" goes to one route only; another dry route just says it has no water. */
+          const note = water > 0 ? `${water} cm` : role === 'dry' ? copy.safe : copy.noWaterRoute;
           markers.sync(
             `route:${kind}`,
             cachedMidpoint(pts),
-            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}, ${water > 0 ? `${water} cm` : copy.safe}"><b>${minutes} ${copy.min}</b><small>${water > 0 ? `${water} cm` : copy.safe}</small></button>`,
+            `<button class="route-bub${kind === sel ? ' on' : ''}" style="--c:${tone}" aria-pressed="${kind === sel}" aria-label="${label}, ${minutes} ${copy.min}, ${note}"><b>${minutes} ${copy.min}</b><small>${note}</small></button>`,
             { click: () => env.callbacks.selectRoute(kind), title: label, offset: [0, -12 - idx * 4], z: kind === sel ? 560 : 520 + idx },
           );
         });
