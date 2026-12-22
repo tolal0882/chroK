@@ -11,7 +11,9 @@ covered shelter nearby, and guides riders turn by turn, in English and Khmer.
 - **Reported flooding:** streets from a survey and the news, coloured by the
   depth people reported. A street with no report may still be flooded.
 - **Live rain:** rain now, from Open-Meteo.
-- **Routing:** up to three ways to a place, with the time and distance of each.
+- **Routing:** up to three ways to a place. The one with at least 100 m less on
+  reported streets than the shortest is called "Plov Chrok". Each route names
+  the reported streets it avoids or uses.
 - **Navigation:** turn-by-turn guidance from your live GPS position.
 - **Places:** search across about 7,500 Phnom Penh places, plus nearby
   shelters, petrol stations, and markets.
@@ -54,7 +56,7 @@ cd frontend
 VITE_API_URL=http://localhost:8000 pnpm dev
 ```
 
-Other useful commands: `pnpm typecheck`, `pnpm build`, `pnpm preview`.
+Other useful commands: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm preview`.
 
 ### Backend
 

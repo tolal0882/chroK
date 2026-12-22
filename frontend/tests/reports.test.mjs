@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { after, test } from 'node:test';
+import { createServer } from 'vite';
+
+/* Vite reads the TypeScript, so the tests need no other package. */
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+after(() => server.close());
+const { compareRoutes, streetsOnRoute } = await server.ssrLoadModule('/src/lib/routeReports.ts');
+const { metersToStreet, parseReportedStreets } = await server.ssrLoadModule('/src/lib/reportedStreets.ts');
+const { rainNowFrom } = await server.ssrLoadModule('/src/lib/rain.ts');
+
+/** A point so many metres east and north of a corner in Phnom Penh. */
+const at = (east, north) => [11.55 + north / 110600, 104.9 + east / 109080];
+const street = (name, ...parts) => ({ street: name, area: 'x', when: 'x', depth: 'hub', verified: false, source: 'x', parts });
+const main = street('Main', [at(0, 0), at(500, 0)]);
+const meters = (path, streets = [main]) => streetsOnRoute(path, streets).map((use) => use.meters);
+const near = (value, want) => assert.ok(Math.abs(value - want) <= 6, `${value} is not about ${want}`);
+
+test('a route along the street counts its metres, in both directions', () => {
+  near(meters([at(100, 0), at(400, 0)])[0], 300);
+  near(meters([at(400, 0), at(100, 0)])[0], 300);
+});
+
+test('a route that crosses at a junction does not count', () => {
+  assert.deepEqual(meters([at(250, -300), at(250, 300)]), []);
+});
+
+test('20 m away counts, more does not', () => {
+  near(meters([at(100, 19), at(400, 19)])[0], 300);
+  assert.deepEqual(meters([at(100, 21), at(400, 21)]), []);
+});
+
+test('30 degrees or less counts, more does not', () => {
+  const slanted = (degrees) => {
+    const [dx, dy] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    return [at(250 - 200 * dx, -200 * dy), at(250 + 200 * dx, 200 * dy)];
+  };
+  assert.equal(meters(slanted(28)).length, 1);
+  assert.deepEqual(meters(slanted(32)), []);
+});
+
+test('under 40 m does not count, and short touches do not add up', () => {
+  assert.deepEqual(meters([at(485, 0), at(600, 0)]), []); // 15 m on it, and 20 m past its end is still "near"
+  assert.equal(meters([at(450, 0), at(600, 0)]).length, 1);
+  assert.deepEqual(meters([at(0, 0), at(30, 0), at(30, 60), at(200, 60), at(200, 0), at(230, 0), at(230, 60)]), []);
+});
+
+test('a street with more than one part is one street', () => {
+  const split = street('Split', [at(0, 0), at(200, 0)], [at(300, 0), at(500, 0)]);
+  const uses = streetsOnRoute([at(0, 0), at(500, 0)], [split]);
+  assert.equal(uses.length, 1);
+  near(uses[0].meters, 440); // 20 m past each inner end is still "near"
+});
+
+const direct = { kind: 'fast', path: [at(0, 0), at(500, 0)], km: 0.5 };
+const around = { kind: 'dry', path: [at(0, 0), at(0, 200), at(500, 200), at(500, 0)], km: 0.9 };
+
+test('Plov Chrok avoids the reported street of the shortest route, by name', () => {
+  const { plovChrok, reports } = compareRoutes([direct, around], [main]);
+  assert.equal(plovChrok, 'dry');
+  assert.deepEqual(reports.get('dry').avoids, ['Main']);
+  assert.equal(reports.get('dry').meters, 0);
+  assert.equal(reports.get('fast').uses[0].street.street, 'Main');
+});
+
+test('a street with two reports is not "avoided" while the route still uses one of them', () => {
+  const again = street('Main', [at(0, 200), at(100, 200)]);
+  const { plovChrok, reports } = compareRoutes([direct, around], [main, again]);
+  assert.equal(plovChrok, 'dry');
+  assert.deepEqual(reports.get('dry').avoids, []);
+});
+
+test('no Plov Chrok when the routes are about the same, or nothing is reported', () => {
+  assert.equal(compareRoutes([direct, around], []).plovChrok, null);
+  const short = street('Short', [at(0, 0), at(70, 0)]); // about 90 m, under the 100 m difference
+  assert.equal(compareRoutes([direct, around], [short]).plovChrok, null);
+});
+
+test('no Plov Chrok when the shortest route already has the fewest reported metres', () => {
+  const north = street('North', [at(0, 200), at(500, 200)]);
+  assert.equal(compareRoutes([direct, around], [north]).plovChrok, null);
+});
+
+const file = () => JSON.parse(readFileSync(new URL('../public/map-data/flooded-streets.geojson', import.meta.url), 'utf8'));
+
+test('the real file reads in full, and distance to a street works', () => {
+  const json = file();
+  const { streets } = parseReportedStreets(json);
+  assert.equal(streets.length, json.features.length);
+  for (const one of streets) assert.ok(metersToStreet(one.parts[0][0], one) < 1);
+});
+
+test('a broken file fails, it is never an empty list', () => {
+  for (const bad of [null, {}, [], { type: 'FeatureCollection', features: [] }]) assert.throws(() => parseReportedStreets(bad));
+  const oneBad = file();
+  oneBad.features[0].geometry.coordinates = [];
+  assert.throws(() => parseReportedStreets(oneBad));
+});
+
+test('an unknown depth word becomes "not known", never a guess', () => {
+  const json = file();
+  json.features[0].properties.depth = 'waist';
+  assert.equal(parseReportedStreets(json).streets[0].depth, 'unknown');
+});
+
+test('rain counts only when it is live and fresh', () => {
+  const now = Date.parse('2026-12-22T17:50:00+07:00');
+  const live = { mm_per_hr: 1.2, source: 'open-meteo-live-15m+rainfall-mlp-15s', observed_at: '2026-12-22T17:45' };
+  assert.deepEqual(rainNowFrom(live, now), { status: 'ok', mmPerHour: 1.2 });
+  assert.equal(rainNowFrom({ ...live, source: 'climatology-2015-2026-fallback' }, now).status, 'none');
+  assert.equal(rainNowFrom({ ...live, observed_at: '2026-12-22T15:00' }, now).status, 'none');
+  assert.equal(rainNowFrom(null, now).status, 'none');
+});

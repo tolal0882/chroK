@@ -24,6 +24,14 @@ export const km: Copy = {
   dataJica:'JICA បានរាប់ផ្លូវលិចទឹក ១,៦៩២ ក្នុង ២៧ តំបន់ នៅក្នុង និងជុំវិញភ្នំពេញ។', // TODO: team check
   dataJicaNote:'ចំនួននេះមកពីមុនពេលលូថ្មីសាងសង់រួចនៅឆ្នាំ ២០២១។', // TODO: team check
   dataOpen:'បើកប្រភព', // TODO: team check
+  nearTitle:(street: string,depth: string,when: string)=>`មានគេរាយការណ៍ទឹកលិចនៅជិតអ្នក៖ ${street}, ${depth}, ${when}`, // TODO: team check
+  nearMore:(count: number)=>`មាន ${count} កន្លែងទៀតក្នុងចម្ងាយ ៥០០ ម៉ែត្រ។`, // TODO: team check
+  nearNone:'គ្មានរបាយការណ៍ទឹកលិចនៅជិតអ្នកទេ', // TODO: team check
+  nearNoGps:'សូមបើកទីតាំង ដើម្បីមើលរបាយការណ៍ទឹកលិចនៅជិតអ្នក។', // TODO: team check
+  notDry:'នេះមិនមែនមានន័យថាផ្លូវស្ងួតទេ', // TODO: team check
+  routeAvoids:(streets: string)=>`ចៀសវាង ${streets}`, // TODO: team check
+  routeNoReports:'គ្មានផ្លូវដែលមានគេរាយការណ៍នៅតាមផ្លូវនេះទេ', // TODO: team check
+  routeCrosses:(street: string,depth: string,distance: string)=>`កាត់តាម ${street}, គេរាយការណ៍ថា ${depth}, ${distance}`, // TODO: team check
   legendTitle:'ជម្រៅទឹកដែលមានគេរាយការណ៍', // TODO: team check
   legendNote:'ផ្លូវដែលគ្មានខ្សែពណ៌ គឺគ្មានរបាយការណ៍ទេ។ នេះមិនមែនមានន័យថាផ្លូវស្ងួតទេ។', // TODO: team check
   depthWord:{ankle:'កជើង',hub:'ស្នូលកង់',exhaust:'បំពង់ផ្សែង',knee:'ជង្គង់',unknown:'មិនដឹងជម្រៅ'}, // TODO: team check
@@ -53,8 +61,8 @@ export const km: Copy = {
   steps:['ទៅខាងជើងតាមផ្លូវ ២៨៩','បត់ស្តាំចូលមហាវិថីសហព័ន្ធរុស្ស៊ី','ទៅឆ្វេងហួសផ្សារធំថ្មី','បត់ស្តាំចូលមហាវិថីនរោត្តម','ដល់'],m:'ម',km:'គម',
   mapUnavailable:'ផែនទីមិនអាចប្រើបាន',profile:'ប្រវត្តិរូប',demoSession:'វគ្គសាកល្បង',demoAccess:'ការចូលប្រើសាកល្បង',login:'ចូលគណនី',signedIn:'បានចូលគណនី',accountSession:'គណនីកំពុងដំណើរការ',logout:'ចាកចេញ',
   clearSearch:'សម្អាតការស្វែងរក',vehicle:'យានជំនិះ',
-  routeDry:'ផ្លូវច្រក',routeShortest:'ខ្លីបំផុត',routeOther:'ផ្លូវផ្សេង',
-  routeMeta:(distance: string,time: string)=>`${distance}, មកដល់ម៉ោង ${time}`,startDry:'ចាប់ផ្តើមផ្លូវច្រក',startShortest:'ចាប់ផ្តើមផ្លូវខ្លីបំផុត',startOther:'ចាប់ផ្តើមផ្លូវផ្សេង',from:'ពី',to:'ទៅ',
+  routePlov:'ផ្លូវច្រក',routeShortest:'ខ្លីបំផុត',routeOther:'ផ្លូវផ្សេង',
+  routeMeta:(distance: string,time: string)=>`${distance}, មកដល់ម៉ោង ${time}`,startPlov:'ចាប់ផ្តើមផ្លូវច្រក',startShortest:'ចាប់ផ្តើមផ្លូវខ្លីបំផុត',startOther:'ចាប់ផ្តើមផ្លូវផ្សេង',from:'ពី',to:'ទៅ',
   end:'បញ្ចប់',
   notLoggedIn:'មិនទាន់ចូលគណនី',theme:'រូបរាង',
   goHome:'ទៅផ្ទះ',

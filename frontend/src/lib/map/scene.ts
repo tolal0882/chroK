@@ -126,7 +126,7 @@ export function createScene(env: SceneEnv) {
       if (view === 'dir' && !route.placeholder) {
         const cards = routeService.cardKinds(route, state.mode, sel);
         const roles = routeService.roles(route, cards);
-        const ROLE_LABEL = { shortest: copy.routeShortest, other: copy.routeOther };
+        const ROLE_LABEL = { plovChrok: copy.routePlov, shortest: copy.routeShortest, other: copy.routeOther };
         cards.forEach((kind, idx) => {
           const pts = route[kind];
           if (!pts || pts.length < 2) return;

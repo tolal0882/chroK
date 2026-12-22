@@ -9,6 +9,9 @@ interface Padding {
   left: number;
 }
 
+/** Phone: the closed legend sits on the sheet, and must not cover the end of the route. */
+const LEGEND_PX = 44;
+
 /** Camera framing. `getLayout()` reports the current drawer/sheet geometry. */
 export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap | null; getLayout: () => Layout }) {
   /* MapLibre applies padding after the target zoom, so the same left/bottom
@@ -105,7 +108,7 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     /* Phone: keep the flag clear of the round map buttons on the right. */
     const right = layout.wide ? 100 : 76;
     const top = layout.wide ? 32 : Math.max(150, (layout.dirTopBottom || 160) + 20);
-    const bottom = layout.wide ? 72 : Math.min(Math.max(180, appHeight - top - 140), Math.max(180, (layout.sheetPx || appHeight * 0.4) + 30));
+    const bottom = layout.wide ? 72 : Math.min(Math.max(180, appHeight - top - 140), Math.max(180, (layout.sheetPx || appHeight * 0.4) + LEGEND_PX + 30));
     const bounds = coordinates.reduce<[[number, number], [number, number]]>(
       (box, [lng, lat]) => [
         [Math.min(box[0][0], lng), Math.min(box[0][1], lat)],

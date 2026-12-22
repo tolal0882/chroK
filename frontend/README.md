@@ -11,6 +11,7 @@ Run these from `frontend/`:
 pnpm install
 pnpm dev
 pnpm typecheck
+pnpm test
 pnpm build
 pnpm preview
 ```

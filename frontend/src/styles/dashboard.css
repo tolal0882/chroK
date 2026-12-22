@@ -305,3 +305,8 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 @media (min-width:768px) and (min-height:600px){
   .legend,.street-card{left:calc(var(--mapLeft) + 24px);right:auto;bottom:calc(64px + var(--app-safe-bottom))}
 }
+.route .rw{overflow:visible;white-space:normal;margin-top:2px}
+.route .rw-report{display:flex;align-items:center;gap:8px}
+.route .eta{grid-row:1/span 9;align-self:start}
+.dir-note{margin:0;font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
+.home-body b{font-weight:600}

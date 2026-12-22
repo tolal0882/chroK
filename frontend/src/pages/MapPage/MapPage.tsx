@@ -277,7 +277,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onOpenStreet={commands.openStreet}
           />
 
-          {state.lay.reported && !searching && !navigating && !state.showLay && !settingsOpen && state.card === null && (
+          {state.lay.reported && !searching && !navigating && !state.showLay && !settingsOpen && !sheet.hideMapCard && state.card === null && (
             <ReportLegend key={view} status={dash.reports.status} startOpen={view === 'explore'} onRetry={dash.refreshReports} />
           )}
           {street && !settingsOpen && <StreetCard street={street} onClose={commands.closeCard} />}
@@ -307,7 +307,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <HomePanel rain={dash.rain} onWhereTo={commands.openDestinationSearch} />
+              <HomePanel rain={dash.rain} reportStatus={dash.reports.status} nearby={dash.nearby} onWhereTo={commands.openDestinationSearch} />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel
@@ -334,6 +334,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 route={state.R}
                 selected={state.sel}
                 loading={dash.routeLoading}
+                reportStatus={dash.reports.status}
                 onSelectRoute={commands.selectRoute}
                 onStart={commands.startCurrentNavigation}
                 onRetry={commands.retryDirections}

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Copy } from '../../i18n';
+import type { RouteReport } from '../../lib/routeReports';
 import type { RouteRole } from '../../lib/routeService';
 import type { Lang, PlaceRecord, Ref, RouteKind, RouteModel } from '../../types';
 
@@ -23,6 +24,8 @@ export interface ViewContextValue extends LocaleContextValue {
   eta: (route: RouteModel, kind: RouteKind, mode?: number) => number;
   roles: (route: RouteModel, kinds: RouteKind[]) => Map<RouteKind, RouteRole>;
   /** The routes that get a card, given the selected one. */
+  /** What people reported along a route. Null when the reports are not loaded. */
+  reportFor: (route: RouteModel, kind: RouteKind) => RouteReport | null;
   cardKinds: (route: RouteModel, selected: RouteKind) => RouteKind[];
 }
 

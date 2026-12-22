@@ -1,21 +1,25 @@
 import type { LatLng, PlaceRecord, Ref, RouteKind, RouteModel } from '../types';
 import { distanceMeters, pathLengthKm } from './geometry';
+import type { ReportedStreet } from './reportedStreets';
+import { compareRoutes, type RouteReport } from './routeReports';
 
 /** What a route card calls a route. */
-export type RouteRole = 'shortest' | 'other';
+export type RouteRole = 'plovChrok' | 'shortest' | 'other';
 
 const MODE_MULTIPLIER = [1, 1.3, 1.2, 3.6];
 
 interface RouteServiceOptions {
   home: LatLng;
   resolve: (ref: Ref) => PlaceRecord;
+  /** The reported streets, or null while they are not loaded. */
+  getStreets: () => ReportedStreet[] | null;
 }
 
 export const kmOf = (route: RouteModel, kind: RouteKind): number =>
   kind === 'fast' ? route.fk : kind === 'alt' ? route.ak : route.dk;
 
 /** Names and times the routes the server returns. Never reads the server's flood depths. */
-export function createRouteService({ home, resolve }: RouteServiceOptions) {
+export function createRouteService({ home, resolve, getStreets }: RouteServiceOptions) {
   function buildRoute(reference: Ref): RouteModel {
     const target = resolve(reference).p;
     const origin: LatLng = [home[0], home[1]];
@@ -51,18 +55,35 @@ export function createRouteService({ home, resolve }: RouteServiceOptions) {
   const shortestOf = (route: RouteModel, kinds: RouteKind[]): RouteKind | undefined =>
     [...kinds].sort((a, b) => kmOf(route, a) - kmOf(route, b))[0];
 
+  type Comparison = ReturnType<typeof compareRoutes>;
+  const compared = new WeakMap<RouteModel, { streets: ReportedStreet[]; result: Comparison }>();
+
+  /** What people reported along each route the server returned, or null when the reports are not loaded. */
+  function compare(route: RouteModel): Comparison | null {
+    const streets = getStreets();
+    if (!streets || route.placeholder) return null;
+    const cached = compared.get(route);
+    if (cached?.streets === streets) return cached.result;
+    const result = compareRoutes(route.availableKinds.map((kind) => ({ kind, path: route[kind], km: kmOf(route, kind) })), streets);
+    compared.set(route, { streets, result });
+    return result;
+  }
+
+  const reportFor = (route: RouteModel, kind: RouteKind): RouteReport | null => compare(route)?.reports.get(kind) ?? null;
+
   function roles(route: RouteModel, kinds: RouteKind[]): Map<RouteKind, RouteRole> {
     const shortest = shortestOf(route, kinds);
-    return new Map(kinds.map((kind) => [kind, kind === shortest ? 'shortest' : 'other']));
+    const plovChrok = compare(route)?.plovChrok;
+    return new Map(kinds.map((kind) => [kind, kind === plovChrok ? 'plovChrok' : kind === shortest ? 'shortest' : 'other']));
   }
 
   /** The route chosen until the rider picks a card. */
-  const bestKind = (route: RouteModel, kinds: RouteKind[]): RouteKind => shortestOf(route, kinds) ?? 'dry';
+  const bestKind = (route: RouteModel, kinds: RouteKind[]): RouteKind => compare(route)?.plovChrok ?? shortestOf(route, kinds) ?? 'dry';
 
-  /** The routes that get a card: the third ("alt") only when it is quicker or shorter than both others. */
+  /** The routes that get a card: the third ("alt") only when it is Plov Chrok, or quicker or shorter than both others. */
   function cardKinds(route: RouteModel, mode: number, selected: RouteKind): RouteKind[] {
     const kinds = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
-    if (!kinds.includes('alt') || selected === 'alt') return kinds;
+    if (!kinds.includes('alt') || selected === 'alt' || compare(route)?.plovChrok === 'alt') return kinds;
     const others = kinds.filter((k) => k !== 'alt');
     if (!others.length) return kinds;
     const altMin = eta(route, 'alt', mode);
@@ -71,7 +92,7 @@ export function createRouteService({ home, resolve }: RouteServiceOptions) {
     return beats ? kinds : others;
   }
 
-  return { bestKind, buildRoute, cardKinds, eta, roles };
+  return { bestKind, buildRoute, cardKinds, eta, reportFor, roles };
 }
 
 export type RouteService = ReturnType<typeof createRouteService>;

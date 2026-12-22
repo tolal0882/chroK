@@ -6,7 +6,7 @@ import { createMapController, type MapController } from '../../lib/map/mapContro
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
-import type { Reports } from '../../lib/reportedStreets';
+import { metersToStreet, type Reports } from '../../lib/reportedStreets';
 import type { AreaFile } from '../../lib/areas';
 import { loadAreas, loadReports } from '../../services/mapData';
 import { rainNowFrom, type RainNow } from '../../lib/rain';
@@ -33,6 +33,9 @@ const DEFAULT_TARGET: Ref = { kind: 'p', i: 1 };
  */
 /** Phone landscape: the side panel opens at start, so the main button is in reach. */
 const isLandscapePhone = () => typeof window !== 'undefined' && innerHeight < 600 && innerWidth > innerHeight;
+
+/** How close a reported street must be to count as "near you". */
+const NEAR_REPORT_M = 500;
 
 export function useDashboard() {
   const appRef = useRef<HTMLDivElement>(null);
@@ -99,7 +102,11 @@ export function useDashboard() {
   mapStyleRef.current = mapStyle.style;
   const viewport = useViewport(appRef, topRef);
   const routeService = useMemo(
-    () => createRouteService({ home: HOME, resolve: resolveRecord }),
+    () => createRouteService({
+      home: HOME,
+      resolve: resolveRecord,
+      getStreets: () => (reportsRef.current.status === 'ok' ? reportsRef.current.streets : null),
+    }),
     [],
   );
 
@@ -598,9 +605,12 @@ export function useDashboard() {
       mode: state.mode,
       eta: (route, kind, mode = state.mode) => routeService.eta(route, kind, mode),
       roles: (route, kinds) => routeService.roles(route, kinds),
+      reportFor: (route, kind) => routeService.reportFor(route, kind),
       cardKinds: (route, selected) => routeService.cardKinds(route, state.mode, selected),
     }),
-    [localeContext, state.mode, routeService],
+    /* The reports change what the routes are called. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [localeContext, state.mode, routeService, reports],
   );
 
   /* ---------- routes: the best route is chosen until the rider picks a card ---------- */
@@ -609,18 +619,30 @@ export function useDashboard() {
     if (view !== 'dir' || selPicked || !R || R.placeholder) return;
     const best = routeService.bestKind(R, R.availableKinds);
     if (best !== sel) dispatch({ type: 'setRoute', kind: best, auto: true });
-  }, [state, routeService]);
+  }, [state, routeService, reports]);
 
   /* ---------- saved places ---------- */
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaces>(readSavedPlaces);
   const savedRef = useRef(savedPlaces);
   savedRef.current = savedPlaces;
+  /** Reported streets within 500 m, nearest first. Null without a real position: "near you" must be true. */
+  const nearby = useMemo(() => {
+    if (!hasLiveGpsRef.current || reports.status !== 'ok') return null;
+    return reports.streets
+      .map((street) => ({ street, meters: metersToStreet(HOME, street) }))
+      .filter(({ meters }) => meters <= NEAR_REPORT_M)
+      .sort((a, b) => a.meters - b.meters)
+      .map(({ street }) => street);
+    // homeRev: HOME is updated in place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reports, homeRev]);
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
-    if (stateRef.current.view !== 'explore' || viewport.isWide()) return;
-    afterCommit(() => requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0])));
+    if (stateRef.current.view !== 'explore' || viewport.isWide()) return undefined;
+    const frame = requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0]));
+    return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rain.status, state.lang]);
+  }, [rain.status, state.lang, reports.status, nearby?.[0], nearby?.length]);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -1348,6 +1370,7 @@ export function useDashboard() {
     home: { saved: savedPlaces },
     rain,
     reports,
+    nearby,
     refreshReports,
     areaStatus: { districts: districts.status, lostWater: lostWater.status },
     appRef,
