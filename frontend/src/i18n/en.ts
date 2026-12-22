@@ -80,6 +80,12 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   reminderSaveError:'Could not update your reminders. Try again.',
   reminderBotHelp:'In the Chrok bot, use /remind to add a reminder or /reminders to see your schedule.',
   setSaved:'Saved locations',setPlaces:(n: number)=>n===1?'1 place':`${n} places`,setRemove:'Remove',setStarred:'Starred',setLink:(name: string)=>`Link ${name}`,
+  tripSummary:'Trip summary',tripComplete:'Journey complete',tripArrived:'You’ve arrived!',tripDone:'Done',tripSimulate:'Simulate arrival',tripEnd:'End navigation',
+  repOpen:'Report road conditions',repTitle:'Road report',repAsk:'What do you see?',repSafe:'Only report when you’re stopped somewhere safe.',
+  repKinds:{water:['Water on the road','Visible flooding'],blocked:['Road blocked','Traffic cannot get through'],receded:['Water has receded','No standing water']},
+  repHowDeep:'How deep is it?',repDepths:{ankle:'Ankle',hub:'Wheel hub',knee:'Knee'},repDepthFirst:'Choose how deep the water is.',
+  repSubmit:'Submit report',repSending:'Sending…',repFailed:'Your report was not saved. Check your connection and try again.',
+  repSent:'Report submitted',repThanks:'Thanks for helping!',repThanksBody:(place: string)=>`Your report for ${place} is saved. It helps Chrok learn where streets flood.`,repBackToMap:'Back to map',
   setTutorial:'Tutorial',setTutorialSub:'How to use CHROK in 3 steps',tutSkip:'Skip',tutPrev:'Previous step',tutNext:'Next step',tutFinish:'Finish',tutStep:(n: number)=>`Step ${n} of 3`,
   tutSteps:[
     {title:'Know before you go',body:'Get flood alerts before water reaches your usual route.'},

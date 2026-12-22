@@ -28,6 +28,8 @@ interface NavHudProps {
   /** Changes about six times a second while navigating, to refresh the readouts. */
   tick: number;
   onExit: () => void;
+  /** Set in demo mode only: ends the ride without GPS. */
+  onSimulateArrival?: () => void;
   onRecenter: () => void;
 }
 
@@ -35,7 +37,7 @@ interface NavHudProps {
  * Turn panel (next turn and what water is ahead on this route) plus the trip bar.
  * The panel is solid green, amber or red by water level, even at 100% glass.
  */
-export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel, mode, follow, nav, onExit, onRecenter }: NavHudProps) {
+export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel, mode, follow, nav, onExit, onSimulateArrival, onRecenter }: NavHudProps) {
   const view = useView();
   const { copy, step } = view;
   const path = nav.current.path;
@@ -132,13 +134,18 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
         <Icon name="nav" />
         {copy.recenter}
       </button>
-      <div className="navbot glass" id="navBot" hidden={!isNavView}>
+      <div className={`navbot glass${onSimulateArrival ? ' has-demo' : ''}`} id="navBot" hidden={!isNavView}>
         <div>
           <div className="big">{summary?.big}</div>
           <div className="m">{summary?.meta}</div>
         </div>
+        {onSimulateArrival && (
+          <button type="button" className="go" onClick={onSimulateArrival}>
+            {copy.tripSimulate}
+          </button>
+        )}
         <button className="exit" id="exitNav" onClick={onExit}>
-          {copy.end}
+          {onSimulateArrival ? copy.tripEnd : copy.end}
         </button>
       </div>
     </>

@@ -15,8 +15,9 @@ import type { RouteWater } from '../../lib/routeWater';
 import { isTooDeep } from './waterline';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
-import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, startVisibilityPolling, trackUserAction } from '../../services/apiClient';
+import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, sendFloodReport, startVisibilityPolling, trackUserAction, type FloodReport } from '../../services/apiClient';
 import { setLiveWeather } from '../../lib/map/constants';
+import { DEMO_MODE } from '../../config';
 import { forecastFocus } from '../../lib/forecastPanel';
 import { HOME, LIVE_HEADING, ROUTES, isInPhnomPenh, resolveRecord, setCustomPin, setHomeLocation, setLiveHeading, setLiveMotion, spots } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
@@ -400,6 +401,7 @@ export function useDashboard() {
                   !mountedRef.current ||
                   !opts?.length ||
                   curState.view !== 'nav' ||
+                  nav.current.arrived ||
                   !curState.R ||
                   !curState.cur ||
                   curState.cur.kind !== destRef.kind ||
@@ -1125,6 +1127,22 @@ export function useDashboard() {
             commandsRef.current.startNavigation(finalRoute, initialKind);
           });
         });
+      },
+
+      /** Demo mode only: ends the ride without GPS, so the arrival screens can be shown indoors. */
+      simulateArrival() {
+        if (!DEMO_MODE || stateRef.current.view !== 'nav') return;
+        nav.current.progress = 1;
+        nav.current.arrived = true;
+        setNavTick((tick) => tick + 1);
+      },
+
+      /** Saves a road report for the place where this trip ended. */
+      reportRoad(report: FloodReport): Promise<boolean> {
+        const { cur } = stateRef.current;
+        if (!cur) return Promise.resolve(false);
+        const place = resolveRecord(cur);
+        return sendFloodReport(report, place.n, place.p);
       },
 
       exitNavigation() {

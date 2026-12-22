@@ -19,6 +19,8 @@ import type { Session } from '../../services/session';
 import type { AccountProfile } from '../../services/authTypes';
 import { TelegramMiniAppConsent } from '../LoginPage/components/Accounts';
 import { AccountConfirmation } from './components/AccountConfirmation';
+import { DEMO_MODE } from '../../config';
+import { ArrivalPanel } from './components/ArrivalPanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { ForecastPanel } from './components/ForecastPanel';
 import { LeavePanel } from './components/LeavePanel';
@@ -127,6 +129,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const [confirmLogout, setConfirmLogout] = useState(false);
   const settingsInSidebar = settingsOpen && viewport.wide;
   const navigating = view === 'nav';
+  /* The ride keeps its progress in a ref; navTick re-renders this page when it ends. */
+  const arrived = navigating && dash.nav.current.arrived;
   const closeSettings = () => {
     setSettingsOpen(false);
     commands.closeAccountMenu(true);
@@ -138,6 +142,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     [confirmLogout, () => setConfirmLogout(false)],
     [placeAction !== null, () => setPlaceAction(null)],
     [view === 'dir' && Boolean(dash.tooDeep), commands.closeTooDeep],
+    [arrived, commands.goHome],
     [settingsOpen, closeSettings],
     [state.showLay, commands.closeLayerPanel],
     [dash.accountMode === 'press', commands.closeAccount],
@@ -446,8 +451,18 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             nav={dash.nav}
             tick={navigating ? dash.navTick : 0}
             onExit={commands.exitNavigation}
+            onSimulateArrival={DEMO_MODE ? commands.simulateArrival : undefined}
             onRecenter={commands.recenter}
           />
+          {arrived && state.cur && state.R && (
+            <ArrivalPanel
+              place={locale.nameOf(locale.resolve(state.cur))}
+              minutes={viewContext.eta(state.R, state.sel)}
+              km={state.sel === 'fast' ? state.R.fk : state.sel === 'alt' ? state.R.ak : state.R.dk}
+              onReport={commands.reportRoad}
+              onDone={commands.goHome}
+            />
+          )}
           <Toast message={dash.toast.message} hidden={dash.toast.hidden} visible={dash.toast.visible} />
         </div>
       </ViewProvider>
