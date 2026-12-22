@@ -7,6 +7,9 @@ import responsiveCss from '../../styles/responsive.css?inline';
 import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
+import { placeLabelKey, readPlaceLabels, writePlaceLabels } from '../../lib/placeLabels';
+import { setCustomPin } from '../../services/floodData';
+import type { PlaceRecord } from '../../types';
 import { STORM_TINT } from '../../lib/floodRisk';
 import { notifyTelegramMapReady, telegramInsetsChanged } from '../../lib/platform/telegramMiniApp';
 import type { Session } from '../../services/session';
@@ -20,6 +23,8 @@ import { TooDeepDialog } from './components/TooDeepDialog';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
+import { PlaceLabelDialog } from './components/PlaceLabelDialog';
+import { PlaceScheduleDialog } from './components/PlaceScheduleDialog';
 import { SearchResults } from './components/SearchResults';
 import { SettingsPage } from './components/SettingsPage';
 import { Sheet } from './components/Sheet';
@@ -46,6 +51,23 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const { state, commands, sheet, viewport } = dash;
   const { view } = state;
   const { copy } = dash.localeContext;
+  const [placeLabels, setPlaceLabels] = useState(readPlaceLabels);
+  const [placeAction, setPlaceAction] = useState<{ kind: 'label' | 'reminder'; record: PlaceRecord } | null>(null);
+  const locale = useMemo(() => ({
+    ...dash.localeContext,
+    nameOf: (record: PlaceRecord) => placeLabels[placeLabelKey(record.p)]?.label || dash.localeContext.nameOf(record),
+  }), [dash.localeContext, placeLabels]);
+  const viewContext = useMemo(() => ({ ...dash.viewContext, nameOf: locale.nameOf }), [dash.viewContext, locale.nameOf]);
+
+  const savePlaceLabel = (record: PlaceRecord, label: string) => {
+    const next = { ...placeLabels };
+    const key = placeLabelKey(record.p);
+    if (label) next[key] = { label, point: record.p, name: dash.localeContext.nameOf(record) };
+    else delete next[key];
+    writePlaceLabels(next);
+    setPlaceLabels(next);
+    setPlaceAction(null);
+  };
   const telegramSignIn = useTelegramSignIn(state.lang, restoringSession, onOpenLogin, dash.toast.show);
 
   useEffect(() => {
@@ -104,8 +126,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   );
 
   return (
-    <LocaleProvider value={dash.localeContext}>
-      <ViewProvider value={dash.viewContext}>
+    <LocaleProvider value={locale}>
+      <ViewProvider value={viewContext}>
         {/* The login page has its own stylesheet with clashing rules, so each page owns its CSS while mounted. */}
         <style>{MAP_PAGE_STYLES}</style>
         <div
@@ -252,6 +274,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onSave={commands.toggleSaved}
                 onAlert={commands.toggleAlert}
                 onShare={commands.share}
+                onLabel={(record) => setPlaceAction({ kind: 'label', record })}
+                onReminder={(record) => setPlaceAction({ kind: 'reminder', record })}
                 onSelectStep={commands.selectPanelStep}
                 onSelectMode={commands.selectMode}
               />
@@ -299,8 +323,30 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               onOpenPlace={commands.openPlace}
               onChangePlace={commands.addSaved}
               onRemovePlace={commands.removeSaved}
+              placeLabels={placeLabels}
+              onOpenLabel={(place) => commands.openPlace(setCustomPin(place.point, place.name))}
               onClose={closeSettings}
             />
+          )}
+
+          {placeAction?.kind === 'label' && (
+            <PlaceLabelDialog name={dash.localeContext.nameOf(placeAction.record)}
+              label={placeLabels[placeLabelKey(placeAction.record.p)]?.label ?? ''}
+              onSave={(label) => savePlaceLabel(placeAction.record, label)} onClose={() => setPlaceAction(null)} />
+          )}
+          {placeAction?.kind === 'reminder' && (
+            <PlaceScheduleDialog destination={locale.nameOf(placeAction.record)}
+              places={dash.home.saved} member={session?.mode === 'user'} account={account}
+              onClose={() => setPlaceAction(null)}
+              onSignIn={() => {
+                setPlaceAction(null);
+                void telegramSignIn.signIn();
+              }}
+              onLinked={(profile) => profile ? onUpdateAccount(profile) : void onRefreshAccount()}
+              onScheduled={() => {
+                setPlaceAction(null);
+                dash.toast.show(copy.reminderSaved);
+              }} />
           )}
 
           {!session && telegramSignIn.needsConsent && (

@@ -59,6 +59,8 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   setTestAlert:'Send a test alert',setTestAlertSending:'Sending test alert…',setTestAlertSent:'Test alert sent. Check the Chrok chat in Telegram.',
   setTestAlertFailed:'Could not send the test alert. Try again.',setTestAlertRate:'Wait 30 seconds between test alerts.',
   setTestAlertStartBot:'Could not deliver. Open the Chrok bot in Telegram, tap Start, and try again.',
+  placeLabels:'Labeled places',placeLabel:'Label place',placeLabelName:'Label name',placeLabelSave:'Save label',
+  placeLabelRemove:'Remove label',placeReminder:'Set reminder',
   placeSchool:'School',addSchool:'Add school',chooseSchool:'Choose your school',schoolSaved:'School saved',
   setReminder:'Departure reminders',reminderSetup:'Schedule a Telegram reminder for any destination.',
   reminderDestination:'Destination',reminderSearch:'Search or enter a place',reminderTime:'Departure time (Cambodia)',

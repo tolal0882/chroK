@@ -61,6 +61,8 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   setTestAlert:'ផ្ញើដំណឹងសាកល្បង',setTestAlertSending:'កំពុងផ្ញើដំណឹងសាកល្បង…',setTestAlertSent:'បានផ្ញើដំណឹងសាកល្បង។ សូមមើលការជជែក Chrok ក្នុង Telegram។',
   setTestAlertFailed:'មិនអាចផ្ញើដំណឹងសាកល្បងបានទេ។ សូមសាកល្បងម្ដងទៀត។',setTestAlertRate:'សូមរង់ចាំ ៣០ វិនាទី មុនផ្ញើដំណឹងសាកល្បងម្ដងទៀត។',
   setTestAlertStartBot:'មិនអាចផ្ញើដំណឹងបានទេ។ សូមបើកបូត Chrok ក្នុង Telegram ចុច Start រួចសាកល្បងម្ដងទៀត។',
+  placeLabels:'ទីតាំងដែលមានស្លាក',placeLabel:'ដាក់ស្លាកទីតាំង',placeLabelName:'ឈ្មោះស្លាក',placeLabelSave:'រក្សាទុកស្លាក',
+  placeLabelRemove:'លុបស្លាក',placeReminder:'កំណត់ការរំលឹក',
   placeSchool:'សាលារៀន',addSchool:'បន្ថែមសាលារៀន',chooseSchool:'ជ្រើសរើសសាលារៀនរបស់អ្នក',schoolSaved:'បានរក្សាទុកសាលារៀន',
   setReminder:'រំលឹកម៉ោងចេញ',reminderSetup:'កំណត់ការរំលឹកតាម Telegram សម្រាប់គោលដៅណាមួយ។',
   reminderDestination:'គោលដៅ',reminderSearch:'ស្វែងរក ឬបញ្ចូលទីតាំង',reminderTime:'ម៉ោងចេញ (ម៉ោងកម្ពុជា)',
