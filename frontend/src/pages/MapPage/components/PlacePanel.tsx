@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Icon } from '../../../components/Icon';
 import { levelOf } from '../../../lib/floodRisk';
+import { placeLabelIcon, type PlaceLabel } from '../../../lib/placeLabels';
 import { distanceMeters } from '../../../lib/geometry';
 import { spots } from '../../../services/floodData';
 import type { FloodSpot, Place, PlaceRecord, Ref, Shelter } from '../../../types';
@@ -20,6 +21,7 @@ interface PlacePanelProps {
   onSave: () => void;
   onAlert: () => void;
   onShare: () => void;
+  label?: PlaceLabel;
   onLabel: (record: PlaceRecord) => void;
   onReminder: (record: PlaceRecord) => void;
   reminderLabel?: string;
@@ -43,7 +45,7 @@ function nearestSpot(record: PlaceRecord): FloodSpot | null {
 }
 
 /** Place detail: title, actions, water depth with the vehicle gauge, and the 5-step depth forecast. */
-export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, starting, onDirections, onStart, onSave, onAlert, onShare, onLabel, onReminder, reminderLabel, reminderDisabled, onSelectStep, onSelectMode }: PlacePanelProps) {
+export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, starting, onDirections, onStart, onSave, onAlert, onShare, label, onLabel, onReminder, reminderLabel, reminderDisabled, onSelectStep, onSelectMode }: PlacePanelProps) {
   const view = useView();
   const { copy, step } = view;
   const record = view.resolve(target);
@@ -54,6 +56,7 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, st
   const subtitle =
     kind === 'h' ? `${copy.type[(record as Shelter).ty]}, ${copy.open}` : kind === 's' ? copy.type.s : (record as Place).sub || copy.type.p;
   const isSaved = Boolean(saved[kind + target.i]);
+  const labelIcon = label ? placeLabelIcon(label.type) : 'pin';
   const alertOn = Boolean(alertsOn[target.i]);
 
   return (
@@ -103,7 +106,7 @@ export const PlacePanel = memo(function PlacePanel({ target, saved, alertsOn, st
       </div>
       <div className="place-extra-actions">
         <button type="button" className="act" onClick={() => onLabel(record)}>
-          <Icon name="pin" /> {copy.placeLabel}
+          {labelIcon && <Icon name={labelIcon} />} {label ? copy.placeLabelEdit : copy.placeLabel}
         </button>
         <button type="button" className="act" disabled={reminderDisabled} onClick={() => onReminder(record)}>
           <Icon name="clock" /> {reminderLabel || copy.placeReminder}

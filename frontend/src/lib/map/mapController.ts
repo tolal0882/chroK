@@ -1,4 +1,4 @@
-import { PLACE_LABEL_ICONS, type PlaceLabel, type PlaceLabels } from '../placeLabels';
+import { placeLabelIcon, type PlaceLabel, type PlaceLabels } from '../placeLabels';
 import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { iconSvg } from '../../components/icons';
@@ -522,9 +522,9 @@ export function createMapController(env: MapEnv) {
       for (const [key, place] of Object.entries(labels)) {
         const text = document.createElement('span');
         text.textContent = place.label;
-        const icon = PLACE_LABEL_ICONS[place.type] ?? PLACE_LABEL_ICONS.other;
+        const icon = placeLabelIcon(place.type);
         placeMarkers.sync(key, place.point,
-          `<div class="map-place-label">${iconSvg(icon)}${text.outerHTML}</div>`,
+          `<div class="map-place-label">${icon ? iconSvg(icon) : ''}${text.outerHTML}</div>`,
           { title: place.label, click: () => open(place), offset: [0, -14], z: 7 });
       }
       placeMarkers.endSync();

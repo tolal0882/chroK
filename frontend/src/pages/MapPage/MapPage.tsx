@@ -7,11 +7,11 @@ import responsiveCss from '../../styles/responsive.css?inline';
 import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
-import { placeLabelKey, type PlaceLabel, type PlaceLabelType } from '../../lib/placeLabels';
+import { placeLabelKey, type PlaceLabel, type PlaceLabelDetails } from '../../lib/placeLabels';
 import { usePlaceLabels } from '../../hooks/usePlaceLabels';
 import { authRequest } from '../../services/adapters/apiAuth';
 import { setCustomPin } from '../../services/floodData';
-import type { PlaceRecord } from '../../types';
+import type { LatLng, PlaceRecord } from '../../types';
 import { STORM_TINT } from '../../lib/floodRisk';
 import { closeTelegramMiniApp, isTelegramMiniApp, notifyTelegramMapReady, telegramInsetsChanged, telegramMiniAppData } from '../../lib/platform/telegramMiniApp';
 import type { Session } from '../../services/session';
@@ -58,17 +58,17 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const [pickStatus, setPickStatus] = useState('');
   const [sendingPick, setSendingPick] = useState(false);
   const [picked, setPicked] = useState(false);
-  const [placeAction, setPlaceAction] = useState<{ kind: 'label' | 'reminder'; record: PlaceRecord } | null>(null);
+  const [placeAction, setPlaceAction] = useState<
+    { kind: 'label'; point: LatLng; name: string } | { kind: 'reminder'; record: PlaceRecord } | null
+  >(null);
   const locale = useMemo(() => ({
     ...dash.localeContext,
     nameOf: (record: PlaceRecord) => placeLabels[placeLabelKey(record.p)]?.label || dash.localeContext.nameOf(record),
   }), [dash.localeContext, placeLabels]);
   const viewContext = useMemo(() => ({ ...dash.viewContext, nameOf: locale.nameOf }), [dash.viewContext, locale.nameOf]);
 
-  const savePlaceLabel = async (record: PlaceRecord, label: string, type: PlaceLabelType) => {
-    const saved = await changePlaceLabel(record.p, label ? {
-      label, type, point: record.p, name: dash.localeContext.nameOf(record).slice(0, 160),
-    } : null);
+  const savePlaceLabel = async (point: LatLng, name: string, details: PlaceLabelDetails | null) => {
+    const saved = await changePlaceLabel(point, details ? { ...details, point, name: name.slice(0, 160) } : null);
     if (saved) setPlaceAction(null);
     return saved;
   };
@@ -307,7 +307,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onSave={commands.toggleSaved}
                 onAlert={commands.toggleAlert}
                 onShare={commands.share}
-                onLabel={(record) => setPlaceAction({ kind: 'label', record })}
+                label={placeLabels[placeLabelKey(locale.resolve(state.cur).p)]}
+                onLabel={(record) => {
+                  const existing = placeLabels[placeLabelKey(record.p)];
+                  setPlaceAction({ kind: 'label', point: existing?.point ?? record.p,
+                    name: existing?.name ?? dash.localeContext.nameOf(record) });
+                }}
                 onReminder={(record) => void openReminder(record)}
                 reminderLabel={pickTicket ? copy.botPickSelect : undefined}
                 reminderDisabled={sendingPick || picked}
@@ -360,14 +365,16 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               onRemovePlace={commands.removeSaved}
               placeLabels={placeLabels}
               onOpenLabel={openLabel}
+              onEditLabel={(place) => setPlaceAction({ kind: 'label', point: place.point, name: place.name })}
               onClose={closeSettings}
             />
           )}
 
           {placeAction?.kind === 'label' && (
-            <PlaceLabelDialog name={dash.localeContext.nameOf(placeAction.record)}
-              label={placeLabels[placeLabelKey(placeAction.record.p)]}
-              onSave={(label, type) => savePlaceLabel(placeAction.record, label, type)} onClose={() => setPlaceAction(null)} />
+            <PlaceLabelDialog name={placeAction.name}
+              label={placeLabels[placeLabelKey(placeAction.point)]}
+              onSave={(details) => savePlaceLabel(placeAction.point, placeAction.name, details)}
+              onClose={() => setPlaceAction(null)} />
           )}
           {placeAction?.kind === 'reminder' && (
             <PlaceScheduleDialog destination={locale.nameOf(placeAction.record)}

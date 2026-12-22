@@ -59,7 +59,7 @@ export const en = {search:'Search Phnom Penh',whereTo:'Where to?',chooseDestinat
   setTestAlert:'Send a test alert',setTestAlertSending:'Sending test alert…',setTestAlertSent:'Test alert sent. Check the Chrok chat in Telegram.',
   setTestAlertFailed:'Could not send the test alert. Try again.',setTestAlertRate:'Wait 30 seconds between test alerts.',
   setTestAlertStartBot:'Could not deliver. Open the Chrok bot in Telegram, tap Start, and try again.',
-  placeLabels:'Labeled places',placeLabel:'Label place',placeLabelName:'Label name',placeLabelSave:'Save label',
+  placeLabels:'Labeled places',placeLabel:'Label place',placeLabelEdit:'Edit label',placeLabelCustomType:'Custom place type (optional)',placeLabelName:'Label name',placeLabelSave:'Save label',
   placeLabelRemove:'Remove label',placeReminder:'Set reminder',
   placeLabelType:'Place type',placeLabelError:'Could not save this change. Try again.',
   placeUniversity:'University',placeShop:'Shop',placeOther:'Other',

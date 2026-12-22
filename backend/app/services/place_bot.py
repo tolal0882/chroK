@@ -8,7 +8,7 @@ from app.services.departure_reminders import ReminderInput, create_reminder
 PAGE_SIZE = 8
 PICK_TTL = 900
 DRAFT_TTL = 900
-ICONS = {"home": "🏠", "school": "🏫", "university": "🎓", "work": "💼", "shop": "🛍", "other": "📍"}
+ICONS = {"home": "🏠", "school": "🏫", "university": "🎓", "work": "💼", "shop": "🛍"}
 SCHEDULE_PROMPT = ("Reply with a departure time in Cambodia time, for example 07:30. "
                    "For a recurring reminder, use 07:30 | weekdays | 30. The last number is minutes before departure.")
 
@@ -17,27 +17,23 @@ def draft_key(telegram_id):
     return f"reminder-draft:{telegram_id}"
 
 
-async def start_menu(cache, telegram_id, site, linked):
-    if not linked:
+async def start_menu(db, cache, telegram_id, site, uid, page=0):
+    if uid is None:
         return "Sign in to Chrok with this Telegram account to sync your labels and schedule reminders.", [
             [{"text": "Open Chrok", "web_app": {"url": site}}],
         ]
-    pick = secrets.token_urlsafe(18)
-    await cache.set(f"reminder-pick:{pick}", str(telegram_id), ex=PICK_TTL)
-    return "Choose a place for your departure reminder.", [
-        [{"text": "Choose a labeled place", "callback_data": "chrok:labels:0"}],
-        [{"text": "Pick a point on the map", "web_app": {"url": f"{site}/?pickReminder={pick}"}}],
-        [{"text": "View my reminders", "callback_data": "chrok:schedule:list"}],
-    ]
 
-
-async def label_page(db, uid, page):
     rows = await db.fetch("""
         SELECT id, label, type FROM place_labels WHERE user_id=$1
         ORDER BY id DESC OFFSET $2 LIMIT $3
     """, uid, page * PAGE_SIZE, PAGE_SIZE + 1)
-    keys = [[{"text": f"{ICONS.get(row['type'], '📍')} {row['label'][:56]}",
-              "callback_data": f"chrok:label:{row['id']}"}] for row in rows[:PAGE_SIZE]]
+    keys = []
+    for row in rows[:PAGE_SIZE]:
+        icon = ICONS.get(row["type"])
+        label = row["label"][:56]
+        keys.append([{"text": f"{icon} {label}" if icon else label,
+                      "callback_data": f"chrok:label:{row['id']}"}])
+
     navigation = []
     if page > 0:
         navigation.append({"text": "Previous", "callback_data": f"chrok:labels:{page - 1}"})
@@ -45,9 +41,18 @@ async def label_page(db, uid, page):
         navigation.append({"text": "Next", "callback_data": f"chrok:labels:{page + 1}"})
     if navigation:
         keys.append(navigation)
-    keys.append([{"text": "Back to menu", "callback_data": "chrok:menu:open"}])
-    return ("Choose one of your labeled places." if rows else
-            "There are no synced labels on this page. Add a label in Chrok while signed in or pick a point from the menu."), keys
+
+    pick = secrets.token_urlsafe(18)
+    await cache.set(f"reminder-pick:{pick}", str(telegram_id), ex=PICK_TTL)
+    keys.extend([
+        [{"text": "Pick a point on the map", "web_app": {"url": f"{site}/?pickReminder={pick}"}}],
+        [{"text": "View my reminders", "callback_data": "chrok:schedule:list"}],
+    ])
+    if rows:
+        return "Choose a saved label or pick a point on the map for your departure reminder.", keys
+    if page > 0:
+        return "There are no saved labels on this page.", keys
+    return "Save a label in Chrok to use it here, or pick a point on the map.", keys
 
 
 async def accept_map_pick(cache, pick, telegram_id, destination):

@@ -61,7 +61,7 @@ export const km: Copy = {search:'ស្វែងរកក្នុងភ្ន�
   setTestAlert:'ផ្ញើដំណឹងសាកល្បង',setTestAlertSending:'កំពុងផ្ញើដំណឹងសាកល្បង…',setTestAlertSent:'បានផ្ញើដំណឹងសាកល្បង។ សូមមើលការជជែក Chrok ក្នុង Telegram។',
   setTestAlertFailed:'មិនអាចផ្ញើដំណឹងសាកល្បងបានទេ។ សូមសាកល្បងម្ដងទៀត។',setTestAlertRate:'សូមរង់ចាំ ៣០ វិនាទី មុនផ្ញើដំណឹងសាកល្បងម្ដងទៀត។',
   setTestAlertStartBot:'មិនអាចផ្ញើដំណឹងបានទេ។ សូមបើកបូត Chrok ក្នុង Telegram ចុច Start រួចសាកល្បងម្ដងទៀត។',
-  placeLabels:'ទីតាំងដែលមានស្លាក',placeLabel:'ដាក់ស្លាកទីតាំង',placeLabelName:'ឈ្មោះស្លាក',placeLabelSave:'រក្សាទុកស្លាក',
+  placeLabels:'ទីតាំងដែលមានស្លាក',placeLabel:'ដាក់ស្លាកទីតាំង',placeLabelEdit:'កែស្លាក',placeLabelCustomType:'ប្រភេទទីតាំងផ្ទាល់ខ្លួន (មិនចាំបាច់)',placeLabelName:'ឈ្មោះស្លាក',placeLabelSave:'រក្សាទុកស្លាក',
   placeLabelRemove:'លុបស្លាក',placeReminder:'កំណត់ការរំលឹក',
   placeLabelType:'ប្រភេទទីតាំង',placeLabelError:'មិនអាចរក្សាទុកការកែប្រែនេះបានទេ។ សូមសាកម្ដងទៀត។',
   placeUniversity:'សាកលវិទ្យាល័យ',placeShop:'ហាង',placeOther:'ផ្សេងទៀត',
