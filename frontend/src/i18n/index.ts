@@ -45,3 +45,11 @@ export function whenInLanguage(lang: Lang, when: string): string {
     .replace('(date of the news)', '(ថ្ងៃចេញព័ត៌មាន)') // TODO: team check
     .replace(/[A-Z][a-z]+/g, (word) => KM_MONTHS[word] ?? word);
 }
+
+/** A clock time in Phnom Penh, whatever the phone's own time zone is. */
+export function phnomPenhTime(lang: Lang, ms: number): string {
+  const inPhnomPenh = new Date(ms + 7 * 3_600_000);
+  const hours = inPhnomPenh.getUTCHours();
+  const copy = copyFor(lang);
+  return `${hours % 12 || 12}:${String(inPhnomPenh.getUTCMinutes()).padStart(2, '0')} ${hours < 12 ? copy.am : copy.pm}`;
+}

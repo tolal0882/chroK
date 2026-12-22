@@ -310,3 +310,17 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .route .eta{grid-row:1/span 9;align-self:start}
 .dir-note{margin:0;font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
 .home-body b{font-weight:600}
+
+/* Rain forecast: a slider with four steps, each a clock time */
+.rain-fc{display:flex;flex-direction:column;gap:4px}
+.rain-fc h2{margin:0;font:600 16px/1.4 var(--f-d);color:var(--ui-ink)}
+.rain-fc p{margin:0;font:500 15px/1.4 var(--f-b);color:var(--ui-ink);font-variant-numeric:tabular-nums}
+.rain-fc .glass-range{height:32px;touch-action:pan-y}
+.rain-fc-steps{display:flex;justify-content:space-between}
+.rain-fc-steps button{min-height:44px;min-width:44px;padding:0;text-align:center;font:500 13px/1.35 var(--f-b);color:var(--ui-mute)}
+.rain-fc-steps button:first-child{text-align:left}.rain-fc-steps button:last-child{text-align:right}
+.rain-fc-steps b,.rain-fc-steps span{display:block}
+.rain-fc-steps b{font-weight:600}
+.rain-fc-steps button[aria-pressed=true]{color:var(--ui-accent)}
+.rain-fc small{font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}
+:root[lang="km"] .rain-fc :is(h2,p,small,button){line-height:1.55}

@@ -18,7 +18,7 @@ export const km: Copy = {
   dataDistricts:'ព្រំប្រទល់ខណ្ឌ៖ Open Development Cambodia តាមរយៈ geoBoundaries, ២០១៤, CC BY 4.0', // TODO: team check
   dataOldBorders:'ព្រំប្រទល់ទាំងនេះចាស់ជាងការកែប្រែឆ្នាំ ២០១៩ ដូច្នេះគ្មានបឹងកេងកង និងកំបូលទេ។', // TODO: team check
   dataLost:'បឹង និងដីសើមដែលបាត់បង់៖ JRC Global Surface Water, ១៩៨៤ ដល់ ២០២០ ផ្សាយដោយ Open Development Cambodia។ ប្រើបានដោយត្រូវបញ្ជាក់ប្រភព។', // TODO: team check
-  dataRain:'ភ្លៀងឥឡូវ៖ Open-Meteo, CC BY 4.0។', // TODO: team check
+  dataRain:'ភ្លៀងឥឡូវ និងការព្យាករណ៍ភ្លៀង៖ Open-Meteo, CC BY 4.0។', // TODO: team check
   dataHarm:'ទឹកជំនន់ប៉ះពាល់ដោយផ្ទាល់ ៣២៤,៤៤៤ នាក់នៅភ្នំពេញ ពីឆ្នាំ ១៩៩៦ ដល់ ២០២១ (Open Development Cambodia, NCDM)។', // TODO: team check
   dataHarmNote:'ចំនួននេះរាប់ទាំងទឹកជំនន់ទន្លេ ហើយមនុស្សម្នាក់អាចត្រូវបានរាប់ច្រើនដង។ អាជ្ញាបណ្ណ៖ CC BY-SA។', // TODO: team check
   dataJica:'JICA បានរាប់ផ្លូវលិចទឹក ១,៦៩២ ក្នុង ២៧ តំបន់ នៅក្នុង និងជុំវិញភ្នំពេញ។', // TODO: team check
@@ -44,6 +44,12 @@ export const km: Copy = {
   closeCard:'បិទ', // TODO: team check
   rainLive:(mm: number)=>`ភ្លៀងឥឡូវ៖ ${mm.toFixed(1)} មីលីម៉ែត្រក្នុងមួយម៉ោង (Open-Meteo)`, // TODO: team check
   rainLoading:'កំពុងពិនិត្យភ្លៀង…', // TODO: team check
+  rainTitle:'ការព្យាករណ៍ភ្លៀង', // TODO: team check
+  rainFcSteps:['ឥឡូវ','+១ ម៉ោង','+២ ម៉ោង','+៣ ម៉ោង'], // TODO: team check
+  rainFcStep:(mm: string,from: string,to: string)=>`${mm} មីលីម៉ែត្រ ពីម៉ោង ${from} ដល់ ${to}`, // TODO: team check
+  rainFcLoading:'កំពុងផ្ទុកការព្យាករណ៍ភ្លៀង…', // TODO: team check
+  rainFcFailed:'មិនអាចផ្ទុកការព្យាករណ៍ភ្លៀងបានទេ', // TODO: team check
+  rainFcNote:'ភ្លៀងសម្រាប់ទីក្រុងទាំងមូល។ វាអាចខកខានព្យុះតូចៗក្នុងតំបន់។ វាមិនបង្ហាញថាផ្លូវណាលិចទឹកទេ។', // TODO: team check
   rainNone:'មិនមានទិន្នន័យភ្លៀងផ្ទាល់ទេ។', // TODO: team check
   calculating:'កំពុងស្វែងរកផ្លូវ…', // TODO: team check
   lvFail:'មិនអាចផ្ទុកផ្លូវនេះបានទេ។ យើងមិនដឹងពីស្ថានភាពផ្លូវទេ។', // TODO: team check

@@ -278,7 +278,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
           />
 
           {state.lay.reported && !searching && !navigating && !state.showLay && !settingsOpen && !sheet.hideMapCard && state.card === null && (
-            <ReportLegend key={view} status={dash.reports.status} startOpen={view === 'explore'} onRetry={dash.refreshReports} />
+            <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore'} onRetry={dash.refreshReports} />
           )}
           {street && !settingsOpen && <StreetCard street={street} onClose={commands.closeCard} />}
           {state.card === 'lostWater' && !settingsOpen && <LostWaterCard onClose={commands.closeCard} />}
@@ -307,7 +307,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <HomePanel rain={dash.rain} reportStatus={dash.reports.status} nearby={dash.nearby} onWhereTo={commands.openDestinationSearch} />
+              <HomePanel rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} onWhereTo={commands.openDestinationSearch} />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel

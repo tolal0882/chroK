@@ -9,6 +9,7 @@ import { createRouteService } from '../../lib/routeService';
 import { metersToStreet, type Reports } from '../../lib/reportedStreets';
 import type { AreaFile } from '../../lib/areas';
 import { loadAreas, loadReports } from '../../services/mapData';
+import { useRainForecast } from '../../hooks/useRainForecast';
 import { rainNowFrom, type RainNow } from '../../lib/rain';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
@@ -85,6 +86,7 @@ export function useDashboard() {
   const [lostWater, setLostWater] = useState<AreaFile>({ status: 'idle' });
   const areasRef = useRef({ districts, lostWater });
   areasRef.current = { districts, lostWater };
+  const rainForecast = useRainForecast();
   const [rain, setRain] = useState<RainNow>({ status: 'loading' });
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
@@ -642,7 +644,7 @@ export function useDashboard() {
     const frame = requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0]));
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rain.status, state.lang, reports.status, nearby?.[0], nearby?.length]);
+  }, [rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length]);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -1369,6 +1371,7 @@ export function useDashboard() {
     accountOpen: accountMode !== null,
     home: { saved: savedPlaces },
     rain,
+    rainForecast,
     reports,
     nearby,
     refreshReports,

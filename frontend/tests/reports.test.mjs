@@ -8,6 +8,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false, 
 after(() => server.close());
 const { compareRoutes, streetsOnRoute } = await server.ssrLoadModule('/src/lib/routeReports.ts');
 const { metersToStreet, parseReportedStreets } = await server.ssrLoadModule('/src/lib/reportedStreets.ts');
+const { forecastAt, parseHourlyRain } = await server.ssrLoadModule('/src/lib/rainForecast.ts');
 const { rainNowFrom } = await server.ssrLoadModule('/src/lib/rain.ts');
 
 /** A point so many metres east and north of a corner in Phnom Penh. */
@@ -111,4 +112,28 @@ test('rain counts only when it is live and fresh', () => {
   assert.equal(rainNowFrom({ ...live, source: 'climatology-2015-2026-fallback' }, now).status, 'none');
   assert.equal(rainNowFrom({ ...live, observed_at: '2026-12-22T15:00' }, now).status, 'none');
   assert.equal(rainNowFrom(null, now).status, 'none');
+});
+
+const time = (text) => Date.parse(`${text}:00+07:00`);
+const reply = (precipitation, more = {}) => ({
+  utc_offset_seconds: 25200,
+  hourly_units: { precipitation: 'mm' },
+  hourly: { time: ['2026-12-22T22:00', '2026-12-22T23:00', '2026-12-23T00:00', '2026-12-23T01:00', '2026-12-23T02:00'], precipitation },
+  ...more,
+});
+
+test('the rain slider reads the hour each step falls in, over midnight', () => {
+  const now = time('2026-12-22T21:35');
+  const { steps } = forecastAt(parseHourlyRain(reply([0.4, 1.5, 0, 7, 9])), now, now);
+  assert.deepEqual(steps.map((step) => step.mm), [0.4, 1.5, 0, 7]); // 22:00 holds the rain from 21:00 to 22:00
+  assert.equal(steps[3].at, time('2026-12-23T00:35'));
+  assert.equal(steps[0].from, time('2026-12-22T21:00'));
+});
+
+test('missing or old rain is "failed", never 0 mm', () => {
+  const now = time('2026-12-22T21:35');
+  assert.equal(forecastAt(parseHourlyRain(reply([0.4, null, 0, 7, 9])), now, now).status, 'failed');
+  assert.equal(forecastAt(parseHourlyRain(reply([0, 0, 0, 0, 0])), now, now + 2 * 3_600_000).status, 'failed');
+  assert.equal(forecastAt(new Map(), now, now).status, 'failed');
+  for (const bad of [null, {}, reply([1]), reply([0, 0, 0, 0, 0], { utc_offset_seconds: 0 })]) assert.throws(() => parseHourlyRain(bad));
 });
