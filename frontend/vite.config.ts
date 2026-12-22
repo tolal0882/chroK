@@ -4,13 +4,32 @@ import { defineConfig } from 'vite';
 // Relative base keeps the build working from any hosting path.
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'preload-map-entry',
+      transformIndexHtml: {
+        order: 'post',
+        handler(_html, { bundle }) {
+          if (!bundle) return;
+          // The map is the initial view, including for guests.
+          return Object.values(bundle)
+            .filter((entry) => entry.type === 'chunk' && (entry.name === 'MapPage' || entry.name === 'maplibre'))
+            .map((entry) => ({
+              tag: 'link',
+              attrs: { rel: 'modulepreload', href: './' + entry.fileName, crossorigin: true },
+              injectTo: 'head',
+            }));
+        },
+      },
+    },
+  ],
   build: {
     sourcemap: false,
     target: 'es2022',
     chunkSizeWarningLimit: 900,
     modulePreload: {
-      // Never preload MapPage, MapLibre, or secondary auth screens in the initial HTML so signed-out loads stay lean.
+      // Keep secondary auth screens outside the map startup path.
       resolveDependencies: (filename, deps) =>
         filename.endsWith('.html')
           ? deps.filter((dep) => !dep.includes('maplibre') && !dep.includes('MapPage') && !dep.includes('auth-screens'))

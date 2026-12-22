@@ -36,34 +36,31 @@ export function hasFloodImage(spot: FloodSpot): boolean {
 
 interface ImageLayerState {
   theme: ThemeName;
+  beforeId?: string;
   url: Record<string, string>;
   visible: Record<string, boolean>;
 }
 
 const stateByMap = new WeakMap<MapLibreMap, ImageLayerState>();
 
-/** Adds the image layers below the flood shapes. Call after every style load, with that style's theme. */
+/** Record the style and layer order. Dry hotspots do not need an image source. */
 export function ensureFloodImageLayers(map: MapLibreMap, theme: ThemeName, beforeId?: string): void {
-  const state: ImageLayerState = { theme, url: {}, visible: {} };
-  stateByMap.set(map, state);
-  for (const set of IMAGE_SETS) {
-    const id = sourceId(set);
-    if (map.getSource(id)) continue;
-    const url = imageUrl(set, theme, 0);
-    map.addSource(id, { type: 'image', url, coordinates: set.coordinates });
-    map.addLayer(
-      {
-        id,
-        type: 'raster',
-        source: id,
-        layout: { visibility: 'none' },
-        paint: { 'raster-opacity': 0.92, 'raster-fade-duration': 0, 'raster-resampling': 'linear' },
-      },
-      beforeId && map.getLayer(beforeId) ? beforeId : undefined,
-    );
-    state.url[id] = url;
-    state.visible[id] = false;
-  }
+  stateByMap.set(map, { theme, beforeId, url: {}, visible: {} });
+}
+
+function addFloodImage(map: MapLibreMap, state: ImageLayerState, set: FloodImageSet, id: string, url: string): void {
+  map.addSource(id, { type: 'image', url, coordinates: set.coordinates });
+  map.addLayer(
+    {
+      id,
+      type: 'raster',
+      source: id,
+      paint: { 'raster-opacity': 0.92, 'raster-fade-duration': 0, 'raster-resampling': 'linear' },
+    },
+    state.beforeId && map.getLayer(state.beforeId) ? state.beforeId : undefined,
+  );
+  state.url[id] = url;
+  state.visible[id] = true;
 }
 
 const preloaded = new Map<string, Promise<void>>();
@@ -99,9 +96,12 @@ export function updateFloodImages(map: MapLibreMap, show: boolean, spots: FloodS
   for (const set of IMAGE_SETS) {
     const id = sourceId(set);
     const source = map.getSource(id) as ImageSource | undefined;
-    if (!source || !map.getLayer(id)) continue;
     const spot = spots.find((s) => s.n === set.spotName);
     const visible = show && Boolean(spot && (spot.d[step] ?? 0) > 0);
+    if (!source) {
+      if (visible) addFloodImage(map, state, set, id, imageUrl(set, state.theme, step));
+      continue;
+    }
     if (visible) {
       const url = imageUrl(set, state.theme, step);
       if (state.url[id] !== url) {
