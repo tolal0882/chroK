@@ -12,8 +12,9 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     R: null,
     follow: true,
     saved: {},
-    lay: { places: true, shelters: true, b3d: true },
+    lay: { reported: true, places: true, shelters: true, b3d: true },
     showLay: false,
+    street: null,
     drawerOpen: defaultDrawerOpen,
     query: '',
     searchPurpose: 'place',
@@ -29,6 +30,8 @@ export type Action =
   | { type: 'setMode'; mode: number }
   | { type: 'toggleLayer'; name: LayerName }
   | { type: 'toggleLayerPanel' }
+  | { type: 'openStreet'; index: number }
+  | { type: 'closeStreet' }
   | { type: 'closeLayerPanel' }
   | { type: 'setDrawer'; open: boolean }
   | { type: 'openPlace'; ref: Ref; wide: boolean }
@@ -81,7 +84,12 @@ function apply(state: AppState, action: Action): AppState {
     case 'toggleLayer':
       return { ...state, lay: { ...state.lay, [action.name]: !state.lay[action.name] } };
     case 'toggleLayerPanel':
-      return { ...state, showLay: !state.showLay };
+      return { ...state, showLay: !state.showLay, street: null };
+    case 'openStreet':
+      /* From the search list the card opens on the map. */
+      return { ...state, view: state.view === 'search' ? 'explore' : state.view, query: '', showLay: false, street: action.index };
+    case 'closeStreet':
+      return { ...state, street: null };
     case 'closeLayerPanel':
       return { ...state, showLay: false };
     case 'setDrawer':
@@ -176,6 +184,8 @@ function apply(state: AppState, action: Action): AppState {
 
 /** Search and navigation hide the layer button, so an open panel would have no way to close. */
 export function reducer(state: AppState, action: Action): AppState {
-  const next = apply(state, action);
+  let next = apply(state, action);
+  /* A street card belongs to the screen it opened on, and to its layer. */
+  if (next.street !== null && ((next.view !== state.view && action.type !== 'openStreet') || !next.lay.reported)) next = { ...next, street: null };
   return (next.view === 'search' || next.view === 'nav') && next.showLay ? { ...next, showLay: false } : next;
 }

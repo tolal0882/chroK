@@ -1,6 +1,19 @@
 import type { Copy } from './en';
 
 export const km: Copy = {
+  lReported:'ផ្លូវលិចទឹកដែលមានគេរាយការណ៍', // TODO: team check
+  reportsFailed:'មិនអាចផ្ទុករបាយការណ៍ទឹកលិចបានទេ', // TODO: team check
+  reportsLoading:'កំពុងផ្ទុករបាយការណ៍ទឹកលិច…', // TODO: team check
+  legendTitle:'ជម្រៅទឹកដែលមានគេរាយការណ៍', // TODO: team check
+  legendNote:'ផ្លូវដែលគ្មានខ្សែពណ៌ គឺគ្មានរបាយការណ៍ទេ។ នេះមិនមែនមានន័យថាផ្លូវស្ងួតទេ។', // TODO: team check
+  depthWord:{ankle:'កជើង',hub:'ស្នូលកង់',exhaust:'បំពង់ផ្សែង',knee:'ជង្គង់',unknown:'មិនដឹងជម្រៅ'}, // TODO: team check
+  reportedWhen:'ពេលណា', // TODO: team check
+  reportedSource:'ប្រភព', // TODO: team check
+  alsoReported:'រាយការណ៍ដោយ', // TODO: team check
+  notChecked:'មិនទាន់បានពិនិត្យ', // TODO: team check
+  exactPart:'មិនដឹងកន្លែងលិចទឹកពិតប្រាកដទេ។', // TODO: team check
+  reportedFloods:'កន្លែងលិចដែលមានគេរាយការណ៍', // TODO: team check
+  closeCard:'បិទ', // TODO: team check
   rainLive:(mm: number)=>`ភ្លៀងឥឡូវ៖ ${mm.toFixed(1)} មីលីម៉ែត្រក្នុងមួយម៉ោង (Open-Meteo)`, // TODO: team check
   rainLoading:'កំពុងពិនិត្យភ្លៀង…', // TODO: team check
   rainNone:'មិនមានទិន្នន័យភ្លៀងផ្ទាល់ទេ។', // TODO: team check

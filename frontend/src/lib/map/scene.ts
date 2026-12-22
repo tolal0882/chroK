@@ -4,10 +4,12 @@ import { HOME, SHICON, places, shelters } from '../../data/places';
 import type { Copy } from '../../i18n';
 import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } from '../../types';
 import { alongPath, routeMidpoint } from '../geometry';
+import type { Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
 import { setBuildingVisibility } from './buildings';
 import type { MarkerManager } from './markers';
 import type { Rider } from './navigationSim';
+import { updateReported } from './reportedLayer';
 import { updateRoutes } from './routeLayer';
 
 import type { LatLng } from '../../types';
@@ -16,7 +18,6 @@ const SHELTER_COLORS: Record<ShelterType, string> = { P: '#1A73E8', K: '#E37400'
 
 interface ScenePalette {
   brand: string;
-  halo: string;
   alt: string;
 }
 
@@ -32,7 +33,6 @@ function getPalette(): ScenePalette {
   cachedThemeAttr = themeAttr;
   cachedPalette = {
     brand: read('--brand'),
-    halo: read('--route-halo'),
     alt: read('--mute'),
   };
   return cachedPalette;
@@ -55,6 +55,7 @@ export interface SceneEnv {
   markers: MarkerManager;
   rider: Rider;
   routeService: RouteService;
+  getReports: () => Reports;
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
   resolve: (ref: Ref) => PlaceRecord;
@@ -82,6 +83,7 @@ export function createScene(env: SceneEnv) {
 
     if (env.isReady()) {
       setBuildingVisibility(map, state.lay.b3d);
+      updateReported(map, env.getReports(), state.lay.reported, routesOn && !route?.placeholder);
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
       const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, state.mode, sel) : undefined;
       updateRoutes(map, { routesOn, route, view, selected: sel, colors: palette, kinds: drawn });

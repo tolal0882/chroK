@@ -4,7 +4,7 @@ export type LatLng = [number, number];
 export type Lang = 'en' | 'km';
 export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav';
 export type RouteKind = 'fast' | 'dry' | 'alt';
-export type LayerName = 'places' | 'shelters' | 'b3d';
+export type LayerName = 'reported' | 'places' | 'shelters' | 'b3d';
 export type ShelterType = 'M' | 'P' | 'K';
 
 /** Anything with an English and a Khmer name. */
@@ -94,6 +94,8 @@ export interface AppState {
   saved: Record<string, boolean>;
   lay: Record<LayerName, boolean>;
   showLay: boolean;
+  /** The reported street whose card is open, or null. */
+  street: number | null;
   drawerOpen: boolean;
   query: string;
   /** Search either opens a place detail or chooses a route destination. */

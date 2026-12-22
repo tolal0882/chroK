@@ -6,6 +6,8 @@ import { createMapController, type MapController } from '../../lib/map/mapContro
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
+import type { Reports } from '../../lib/reportedStreets';
+import { loadReports } from '../../services/mapData';
 import { rainNowFrom, type RainNow } from '../../lib/rain';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
@@ -72,6 +74,9 @@ export function useDashboard() {
   const routeHoldTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const [homeRev, setHomeRev] = useState(0);
+  const [reports, setReports] = useState<Reports>({ status: 'loading' });
+  const reportsRef = useRef(reports);
+  reportsRef.current = reports;
   const [rain, setRain] = useState<RainNow>({ status: 'loading' });
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
@@ -116,6 +121,7 @@ export function useDashboard() {
       nameOf,
       resolve: resolveRecord,
       routeService,
+      getReports: () => reportsRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
         drawerOpen: stateRef.current.drawerOpen,
@@ -136,7 +142,7 @@ export function useDashboard() {
             dispatch({ type: 'setFollow', follow: false });
           }
         },
-        mapClicked: (latLng) => {
+        mapClicked: (latLng, street) => {
           if (stateRef.current.showLay) {
             dispatch({ type: 'closeLayerPanel' });
             return;
@@ -145,7 +151,15 @@ export function useDashboard() {
             commandsRef.current.back();
             return;
           }
-          if (stateRef.current.view === 'nav' || !latLng) return;
+          if (stateRef.current.view === 'nav') return;
+          if (street !== null) {
+            dispatch({ type: 'openStreet', index: street });
+            return;
+          }
+          if (stateRef.current.street !== null) {
+            dispatch({ type: 'closeStreet' });
+            return;
+          }
           trackUserAction('map_pin_drop', { lat: latLng[0], lng: latLng[1] }, HOME);
           const pinRef = setCustomPin(latLng);
           commandsRef.current.openPlace(pinRef);
@@ -177,6 +191,19 @@ export function useDashboard() {
       stopPolling();
     };
   }, []);
+
+  const refreshReports = useCallback(() => {
+    if (reportsRef.current.status === 'ok') return;
+    setReports({ status: 'loading' });
+    void loadReports().then((next) => mountedRef.current && setReports(next));
+  }, []);
+
+  /* A failed load is tried again when the phone is back online. */
+  useEffect(() => {
+    refreshReports();
+    window.addEventListener('online', refreshReports);
+    return () => window.removeEventListener('online', refreshReports);
+  }, [refreshReports]);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
   const startCompassWatch = useCallback(() => {
@@ -473,7 +500,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme]);
+  }, [state, theme.theme, reports]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -1052,6 +1079,19 @@ export function useDashboard() {
 
       closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),
 
+      closeStreet: () => dispatch({ type: 'closeStreet' }),
+
+      /** A street picked in the search list: show it on the map with its card. */
+      openStreet(index: number) {
+        const current = reportsRef.current;
+        if (current.status !== 'ok') return;
+        const longest = [...current.streets[index].parts].sort((a, b) => b.length - a.length)[0];
+        if (!stateRef.current.lay.reported) dispatch({ type: 'toggleLayer', name: 'reported' });
+        dispatch({ type: 'openStreet', index });
+        userMovedMapRef.current = true;
+        afterCommit(() => map()?.flyTo(longest[Math.floor(longest.length / 2)]));
+      },
+
       toggleLayersShortcut() {
         const { view, showLay } = stateRef.current;
         if (view !== 'nav' && view !== 'search') {
@@ -1290,6 +1330,8 @@ export function useDashboard() {
     accountOpen: accountMode !== null,
     home: { saved: savedPlaces },
     rain,
+    reports,
+    refreshReports,
     appRef,
     commands,
     dirTopRef,

@@ -45,6 +45,13 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
 
       <div className="layers glass" id="layers" hidden={!showLay}>
         <h3>{copy.layers}</h3>
+        <button className="lay trow" aria-pressed={lay.reported} onClick={() => props.onToggleLayer('reported')}>
+          <span className="sq">
+            <Icon name="drop" />
+          </span>
+          <span className="tx">{copy.lReported}</span>
+          <span className="sw" aria-hidden="true" />
+        </button>
         {LAYER_ROWS.map(([name, icon, label]) => (
           <button key={name} className="lay" aria-pressed={lay[name]} aria-label={copy[label]} onClick={() => props.onToggleLayer(name)}>
             <span className="sq">

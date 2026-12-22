@@ -27,6 +27,7 @@ import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
 import { PlaceLabelDialog } from './components/PlaceLabelDialog';
 import { PlaceScheduleDialog } from './components/PlaceScheduleDialog';
+import { ReportLegend, StreetCard } from './components/ReportedStreets';
 import { SearchResults } from './components/SearchResults';
 import { SettingsPage } from './components/SettingsPage';
 import { Sheet } from './components/Sheet';
@@ -129,6 +130,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const [confirmLogout, setConfirmLogout] = useState(false);
   const settingsInSidebar = settingsOpen && viewport.wide;
   const navigating = view === 'nav';
+  const street = dash.reports.status === 'ok' && state.street !== null ? dash.reports.streets[state.street] : undefined;
   /* The ride keeps its progress in a ref; navTick re-renders this page when it ends. */
   const arrived = navigating && dash.nav.current.arrived;
   const closeSettings = () => {
@@ -144,6 +146,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     [arrived, commands.goHome],
     [settingsOpen, closeSettings],
     [state.showLay, commands.closeLayerPanel],
+    [state.street !== null, commands.closeStreet],
     [dash.accountMode === 'press', commands.closeAccount],
   ];
   const openOverlays = overlays.filter(([open]) => open);
@@ -270,7 +273,14 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             saved={dash.home.saved}
             onOpenSaved={commands.openSaved}
             onAddSaved={commands.addSaved}
+            reports={dash.reports}
+            onOpenStreet={commands.openStreet}
           />
+
+          {state.lay.reported && !searching && !navigating && !state.showLay && !settingsOpen && !street && (
+            <ReportLegend key={view} status={dash.reports.status} startOpen={view === 'explore'} onRetry={dash.refreshReports} />
+          )}
+          {street && !settingsOpen && <StreetCard street={street} onClose={commands.closeStreet} />}
 
           <MapControls
             hidden={searching || navigating}

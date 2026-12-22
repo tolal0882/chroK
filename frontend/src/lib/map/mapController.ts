@@ -11,6 +11,8 @@ import { HOME_CAMERA, MAP_BOUNDS, supportsWebGL, type ThemeName } from './consta
 import { getChrokMapStyle, getKhmerFontFaces, MAP_LIGHTS, type MapStyleId } from './customStyle';
 import { createMarkerManager } from './markers';
 import { createNavigationSim, type Rider } from './navigationSim';
+import { ensureReportedLayers, reportedAt } from './reportedLayer';
+import type { Reports } from '../reportedStreets';
 import { cancelRouteAnimation, ensureRouteLayers } from './routeLayer';
 import { createScene } from './scene';
 
@@ -34,6 +36,7 @@ export interface MapEnv {
   nameOf: (record: PlaceRecord) => string;
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
+  getReports: () => Reports;
   getLayout: () => Layout;
   onNavProgress: () => void;
   onFailed: () => void;
@@ -41,7 +44,7 @@ export interface MapEnv {
     openPlace: (ref: Ref) => void;
     selectRoute: (kind: RouteKind) => void;
     userPanned: () => void;
-    mapClicked: (latLng?: LatLng) => void;
+    mapClicked: (latLng: LatLng, street: number | null) => void;
   };
 }
 
@@ -81,6 +84,7 @@ export function createMapController(env: MapEnv) {
     markers,
     rider,
     routeService: env.routeService,
+    getReports: env.getReports,
     copy: env.copy,
     nameOf: env.nameOf,
     resolve: env.resolve,
@@ -236,6 +240,7 @@ export function createMapController(env: MapEnv) {
       }
     }
     ensureBuildings(map, baseTheme, lay.b3d);
+    ensureReportedLayers(map, baseTheme);
     ensureRouteLayers(map);
     ready = true;
     setBuildingVisibility(map, lay.b3d);
@@ -367,7 +372,9 @@ export function createMapController(env: MapEnv) {
     instance.on('click', (event) => {
       const targetEl = event.originalEvent?.target as HTMLElement | null;
       if (targetEl && targetEl.closest('.maplibregl-marker')) return;
-      env.callbacks.mapClicked([event.lngLat.lat, event.lngLat.lng]);
+      const latLng: LatLng = [event.lngLat.lat, event.lngLat.lng];
+      const street = ready && map && env.getState().lay.reported ? reportedAt(map, event.point, latLng, env.getReports()) : null;
+      env.callbacks.mapClicked(latLng, street);
     });
     instance.on('rotate', () => {
       updateCompass();
