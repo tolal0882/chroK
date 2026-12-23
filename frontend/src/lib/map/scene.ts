@@ -5,7 +5,8 @@ import type { Copy } from '../../i18n';
 import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } from '../../types';
 import { alongPath, routeMidpoint } from '../geometry';
 import type { AreaFile } from '../areas';
-import { liveTitle, type LiveReports } from '../liveReports';
+import type { DemoSpot } from '../demoReports';
+import { liveTitle, type LiveReports, type LiveSpot } from '../liveReports';
 import { DEPTH_COLORS, type Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
 import { setBuildingVisibility } from './buildings';
@@ -50,6 +51,10 @@ function cachedMidpoint(pts: LatLng[]): LatLng {
   return mid;
 }
 
+/** The round marker of a rider report. With a tag it is simulated: a dashed outline and the word under it. */
+const livePin = (spot: LiveSpot, tag?: string): string =>
+  `<span class="live-pin${spot.depth === 'ankle' ? ' pale' : ''}${tag ? ' simulated' : ''}" style="--c:${DEPTH_COLORS[spot.depth ?? 'unknown']}">${iconSvg(spot.blocked && !spot.depth ? 'close' : 'drop')}<b>${spot.riders}</b>${tag ? `<em>${tag}</em>` : ''}</span>`;
+
 export interface SceneEnv {
   getState: () => AppState;
   getNav: () => NavRuntime;
@@ -60,13 +65,14 @@ export interface SceneEnv {
   routeService: RouteService;
   getReports: () => Reports;
   getLive: () => LiveReports;
+  getDemo: () => DemoSpot | null;
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
   /** "Your location", or the example start when location is off. */
   startName: () => string;
   resolve: (ref: Ref) => PlaceRecord;
-  callbacks: { openPlace: (ref: Ref) => void; openLive: (at: LatLng) => void; selectRoute: (kind: RouteKind) => void };
+  callbacks: { openPlace: (ref: Ref) => void; openLive: (at: LatLng) => void; openDemo: () => void; selectRoute: (kind: RouteKind) => void };
 }
 
 /**
@@ -132,10 +138,18 @@ export function createScene(env: SceneEnv) {
         markers.sync(
           `live:${spot.at}`,
           spot.at,
-          `<span class="live-pin${spot.depth === 'ankle' ? ' pale' : ''}" style="--c:${DEPTH_COLORS[spot.depth ?? 'unknown']}">${iconSvg(spot.blocked && !spot.depth ? 'close' : 'drop')}<b>${spot.riders}</b></span>`,
+          livePin(spot),
           { click: view === 'nav' ? undefined : () => env.callbacks.openLive(spot.at), title: liveTitle(copy, spot, Date.now()), z: 480 },
         );
       });
+      const demo = env.getDemo();
+      if (demo) {
+        markers.sync('demo', demo.at, livePin(demo, copy.demoTag), {
+          click: view === 'nav' ? undefined : env.callbacks.openDemo,
+          title: `${copy.demoTag}: ${liveTitle(copy, demo, Date.now())}`,
+          z: 490,
+        });
+      }
     }
 
     if (routesOn && route) {

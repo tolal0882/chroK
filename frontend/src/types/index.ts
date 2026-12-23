@@ -4,7 +4,7 @@ export type LatLng = [number, number];
 export type Lang = 'en' | 'km';
 export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav';
 export type RouteKind = 'fast' | 'dry' | 'alt';
-export type MapCard = number | 'lostWater' | { live: LatLng };
+export type MapCard = number | 'lostWater' | 'demo' | { live: LatLng };
 export type LayerName = 'reported' | 'districts' | 'lostWater' | 'places' | 'shelters' | 'b3d';
 export type ShelterType = 'M' | 'P' | 'K';
 
@@ -95,7 +95,7 @@ export interface AppState {
   saved: Record<string, boolean>;
   lay: Record<LayerName, boolean>;
   showLay: boolean;
-  /** The open map card: a reported street by its index, the lost water note, a live report by its place, or none. */
+  /** The open map card: a reported street by its index, the lost water note, a live report by its place, the simulated report, or none. */
   card: MapCard | null;
   drawerOpen: boolean;
   query: string;

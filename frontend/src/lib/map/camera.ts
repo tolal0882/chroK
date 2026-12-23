@@ -64,6 +64,16 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     flyTo(latLng, 1);
   }
 
+  /** Phone: puts a place in the free strip between the top bar and the card, which covers `cardPx` above the sheet. */
+  function showAboveCard(latLng: LatLng, top: number, cardPx: number): void {
+    const map = getMap();
+    if (!map) return;
+    const layout = getLayout();
+    if (layout.wide) return showPlace(latLng);
+    const bottom = Math.min(framePadding().bottom + cardPx + 10, map.getContainer().clientHeight - top - 20);
+    map.easeTo({ center: [latLng[1], latLng[0]], padding: { top, right: 0, bottom, left: 0 }, duration: 600, essential: true });
+  }
+
   /* cameraForBounds with large asymmetric padding is unreliable (it can pick a
      wildly zoomed-out camera on tall tablets). Fit the route at padding 0, measure
      its projected box, scale that to the visible map rectangle, then let flyTo's
@@ -130,5 +140,5 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     map.flyTo({ center: fit.center, zoom: fit.zoom, padding: { top, left, right, bottom }, pitch, bearing, duration: 850, essential: true });
   }
 
-  return { flyRoute, flyTo, home, showPlace };
+  return { flyRoute, flyTo, home, showAboveCard, showPlace };
 }

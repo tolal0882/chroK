@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { DemoSpot } from '../../../lib/demoReports';
 import type { FloodReport, ReportResult } from '../../../services/apiClient';
 import { useLocale } from '../ViewContext';
 
@@ -12,6 +13,8 @@ const picture = (name: string) => `${import.meta.env.BASE_URL}tutorial/${name}.s
 interface ArrivalPanelProps {
   /** Set after a ride: the summary comes first. Without it the report opens at once. */
   trip?: { place: string; minutes: number; km: number };
+  /** Set in Demo mode: nothing is sent. `spot` is the simulated marker, if there is one. */
+  demo?: { spot: DemoSpot | null };
   /** Out of the way while the rider moves the pin. The answers stay. */
   hidden: boolean;
   /** Waiting for GPS. */
@@ -22,7 +25,7 @@ interface ArrivalPanelProps {
 }
 
 /** A report of the road here. After a ride the trip summary comes first. */
-export function ArrivalPanel({ trip, hidden, locating, onReport, onDone }: ArrivalPanelProps) {
+export function ArrivalPanel({ trip, demo, hidden, locating, onReport, onDone }: ArrivalPanelProps) {
   const { copy } = useLocale();
   const [screen, setScreen] = useState<'arrived' | 'pick' | 'sent'>(trip ? 'arrived' : 'pick');
   const [kind, setKind] = useState<Kind>('water');
@@ -79,11 +82,12 @@ export function ArrivalPanel({ trip, hidden, locating, onReport, onDone }: Arriv
               <img className="on" src={picture(screen === 'arrived' ? 'find-a-drier-way' : 'help-your-community')} alt="" draggable={false} />
             </div>
             <div className="tut-text">
-              <p className="trip-status">{screen === 'arrived' ? copy.tripComplete : copy.repSent}</p>
+              <p className="trip-status">{screen === 'arrived' ? copy.tripComplete : demo ? copy.demoSentStatus : copy.repSent}</p>
               <h1 id="tripTitle" ref={headingRef} tabIndex={-1}>
-                {screen === 'arrived' ? copy.tripArrived : copy.repThanks}
+                {screen === 'arrived' ? copy.tripArrived : demo ? copy.demoSentTitle : copy.repThanks}
               </h1>
-              <p>{screen === 'arrived' ? trip?.place : copy.repThanksBody}</p>
+              <p>{screen === 'arrived' ? trip?.place : !demo ? copy.repThanksBody : demo.spot ? copy.demoSentBody : copy.demoNoMarker}</p>
+              {screen === 'sent' && demo?.spot?.example && <p>{copy.demoExample}</p>}
               {screen === 'arrived' && trip && <p className="trip-facts">{`${trip.minutes} ${copy.min}, ${trip.km.toFixed(1)} ${copy.km}`}</p>}
             </div>
             <div className="trip-acts">
@@ -128,7 +132,7 @@ export function ArrivalPanel({ trip, hidden, locating, onReport, onDone }: Arriv
               )}
             </div>
             <div className="trip-acts">
-              <p className="trip-privacy">{copy.repPrivacy}</p>
+              <p className="trip-privacy">{demo ? copy.demoPrivacy : copy.repPrivacy}</p>
               {error && <p className="trip-error" role="alert">{error}</p>}
               <button type="button" className={`go${sending ? ' is-loading' : ''}`} disabled={sending} onClick={() => void submit()}>
                 {locating ? copy.repFinding : sending ? copy.repSending : copy.repSubmit}

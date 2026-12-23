@@ -16,6 +16,7 @@ import { ensureReportedLayers, reportedAt } from './reportedLayer';
 import type { AreaFile } from '../areas';
 import type { Reports } from '../reportedStreets';
 import { cancelRouteAnimation, ensureRouteLayers } from './routeLayer';
+import type { DemoSpot } from '../demoReports';
 import type { LiveReports } from '../liveReports';
 import { createScene } from './scene';
 
@@ -42,6 +43,7 @@ export interface MapEnv {
   routeService: RouteService;
   getReports: () => Reports;
   getLive: () => LiveReports;
+  getDemo: () => DemoSpot | null;
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   getLayout: () => Layout;
   onNavProgress: () => void;
@@ -49,6 +51,7 @@ export interface MapEnv {
   callbacks: {
     openPlace: (ref: Ref) => void;
     openLive: (at: LatLng) => void;
+    openDemo: () => void;
     selectRoute: (kind: RouteKind) => void;
     userPanned: () => void;
     mapClicked: (latLng: LatLng, card: MapCard | null) => void;
@@ -93,6 +96,7 @@ export function createMapController(env: MapEnv) {
     routeService: env.routeService,
     getReports: env.getReports,
     getLive: env.getLive,
+    getDemo: env.getDemo,
     getAreas: env.getAreas,
     copy: env.copy,
     nameOf: env.nameOf,
@@ -482,6 +486,7 @@ export function createMapController(env: MapEnv) {
       const { lat, lng } = map.unproject([box.clientWidth / 2, box.clientHeight / 2]);
       return [lat, lng];
     },
+    showAboveCard: (latLng: LatLng, topPx: number, cardPx: number) => camera.showAboveCard(latLng, topPx, cardPx),
     showPlace: (latLng: LatLng) => camera.showPlace(latLng),
     init,
     isFailed: () => failed,

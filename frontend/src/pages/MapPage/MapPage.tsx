@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import tokensCss from '../../styles/tokens.css?inline';
@@ -8,6 +9,7 @@ import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { useBackButton } from '../../hooks/useBackButton';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
+import { SECOND_RIDER_MS } from '../../lib/demoReports';
 import { nearestSpot } from '../../lib/liveReports';
 import { placeLabelKey, type PlaceLabel, type PlaceLabelDetails } from '../../lib/placeLabels';
 import { usePlaceLabels } from '../../hooks/usePlaceLabels';
@@ -143,6 +145,23 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const pinning = dash.reportStep === 'pin';
   /* The ride keeps its progress in a ref; navTick re-renders this page when it ends. */
   const arrived = navigating && dash.nav.current.arrived;
+  /* Demo mode: back on the map, the card of the new report opens. The simulated second rider comes a little later. */
+  const { demoOn, demoSpot } = dash;
+  const demo = demoOn ? { spot: demoSpot } : undefined;
+  const reportOpen = reporting || arrived;
+  useEffect(() => {
+    if (reportOpen || demoSpot?.riders !== 1) return undefined;
+    if (!navigating) commands.openDemoCard();
+    const timer = window.setTimeout(commands.addSecondDemoRider, SECOND_RIDER_MS);
+    return () => window.clearTimeout(timer);
+    // Only a new report or closing the report screen starts it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportOpen, demoSpot]);
+  /* The banner takes its own space at the top, so it covers nothing. */
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-demo-mode', demoOn);
+    return () => document.documentElement.removeAttribute('data-demo-mode');
+  }, [demoOn]);
   const closeSettings = () => {
     setSettingsOpen(false);
     commands.closeAccountMenu(true);
@@ -199,6 +218,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
       <ViewProvider value={viewContext}>
         {/* The login page has its own stylesheet with clashing rules, so each page owns its CSS while mounted. */}
         <style>{MAP_PAGE_STYLES}</style>
+        {demoOn && createPortal(<p className="demo-banner" role="status">{copy.demoBanner}</p>, document.body)}
         <div
           className={`app${sheet.dragging ? ' sheet-dragging' : ''}`}
           id="app"
@@ -242,6 +262,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             session={session}
             account={account}
             themePref={dash.theme.pref}
+            demoOn={demoOn}
+            onToggleDemo={commands.toggleDemo}
             onBack={commands.back}
             onGoHome={() => {
               if (settingsInSidebar) closeSettings();
@@ -298,6 +320,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               )}
             </div>
           )}
+          {state.card === 'demo' && demoSpot && !settingsOpen && <LiveCard spot={demoSpot} simulated example={demoSpot.example} onClose={commands.closeCard} />}
           {liveSpot && !settingsOpen && <LiveCard spot={liveSpot} onClose={commands.closeCard} />}
           {street && !settingsOpen && <StreetCard street={street} onClose={commands.closeCard} />}
           {state.card === 'lostWater' && !settingsOpen && <LostWaterCard onClose={commands.closeCard} />}
@@ -457,7 +480,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onRecenter={commands.recenter}
           />
           {reporting ? (
-            <ArrivalPanel hidden={pinning} locating={dash.reportStep === 'locating'} onReport={commands.reportRoad} onDone={() => setReporting(false)} />
+            <ArrivalPanel demo={demo} hidden={pinning} locating={dash.reportStep === 'locating'} onReport={commands.reportRoad} onDone={() => setReporting(false)} />
           ) : arrived && state.cur && state.R && (
             <ArrivalPanel
               trip={{
@@ -465,6 +488,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 minutes: viewContext.eta(state.R, state.sel),
                 km: state.sel === 'fast' ? state.R.fk : state.sel === 'alt' ? state.R.ak : state.R.dk,
               }}
+              demo={demo}
               hidden={pinning}
               locating={dash.reportStep === 'locating'}
               onReport={commands.reportRoad}

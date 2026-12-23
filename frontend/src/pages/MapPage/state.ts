@@ -187,7 +187,7 @@ export function reducer(state: AppState, action: Action): AppState {
   let next = apply(state, action);
   /* A map card belongs to the screen it opened on, and to its layer. */
   if (next.card !== null) {
-    const layerOn = typeof next.card === 'object' || (next.card === 'lostWater' ? next.lay.lostWater : next.lay.reported);
+    const layerOn = typeof next.card === 'object' || next.card === 'demo' || (next.card === 'lostWater' ? next.lay.lostWater : next.lay.reported);
     if ((next.view !== state.view && action.type !== 'openCard') || !layerOn) next = { ...next, card: null };
   }
   return (next.view === 'search' || next.view === 'nav') && next.showLay ? { ...next, showLay: false } : next;

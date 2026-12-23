@@ -41,6 +41,8 @@ interface TopBarProps {
   onQueryChange: (query: string) => void;
   onToggleLanguage: () => void;
   onSelectThemeMode: (mode: ThemePref) => void;
+  demoOn: boolean;
+  onToggleDemo: () => void;
   onOpenSettings: () => void;
   onCloseSettings: () => void;
   onToggleAccount: (trigger: 'hover' | 'press') => void;
@@ -298,6 +300,14 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
             ))}
           </div>
         </div>
+
+        <button type="button" className="menu-row demo-row" id="menuDemo" role="menuitemcheckbox" aria-checked={props.demoOn} onClick={props.onToggleDemo}>
+          <span>
+            {copy.demoMode}
+            <small>{copy.demoModeSub}</small>
+          </span>
+          <i className="sw" aria-hidden="true" />
+        </button>
 
         {session && (
           <button type="button" id="profileLogout" role="menuitem" onClick={props.onLogout}>

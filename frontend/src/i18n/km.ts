@@ -116,6 +116,17 @@ export const km: Copy = {
   repKinds:{water:['មានទឹកលើផ្លូវ','ឃើញទឹកលិច'],blocked:['ផ្លូវត្រូវបិទ','មិនអាចឆ្លងកាត់បាន'],receded:['ទឹកស្រកហើយ','គ្មានទឹកដក់'],dry:['ផ្លូវស្ងួត','គ្មានទឹកនៅទីនេះទេ']}, // TODO: team check
   repDepths:{ankle:'កជើង',hub:'ស្នូលកង់',exhaust:'បំពង់ផ្សែង',knee:'ជង្គង់'}, // TODO: team check
   repHowDeep:'ទឹកជ្រៅប៉ុណ្ណា?',repDepthFirst:'សូមជ្រើសរើសជម្រៅទឹក។',
+  demoMode:'របៀបសាកល្បង', // TODO: team check
+  demoModeSub:'របាយការណ៍អ្នកជិះក្លែងធ្វើ', // TODO: team check
+  demoBanner:'សាកល្បង៖ របាយការណ៍ក្លែងធ្វើ មិនមែនការពិតទេ', // TODO: team check
+  demoPrivacy:'សាកល្បង៖ គ្មានអ្វីត្រូវបានផ្ញើ ឬរក្សាទុកទេ។', // TODO: team check
+  demoSentStatus:'របាយការណ៍ក្លែងធ្វើ', // TODO: team check
+  demoSentTitle:'នេះជាការសាកល្បង', // TODO: team check
+  demoSentBody:'គ្មានអ្វីត្រូវបានផ្ញើ ឬរក្សាទុកទេ។ សូមមើលសញ្ញា «ក្លែងធ្វើ» នៅលើផែនទី។', // TODO: team check
+  demoNoMarker:'គ្មានអ្វីត្រូវបានផ្ញើ ឬរក្សាទុកទេ។ របាយការណ៍ផ្លូវស្ងួតមិនបង្ហាញសញ្ញាទេ។', // TODO: team check
+  demoTag:'ក្លែងធ្វើ', // TODO: team check
+  demoNote:'គ្មានអ្នកជិះពិតប្រាកដផ្ញើរបាយការណ៍នេះទេ។', // TODO: team check
+  demoExample:'ទីកន្លែងគំរូ', // TODO: team check
   repPrivacy:'យើងរក្សាទុកទីកន្លែង ពេលវេលា និងអ្វីដែលអ្នកបានឃើញ។', // TODO: team check
   repFinding:'កំពុងរកទីកន្លែងរបស់អ្នក…', // TODO: team check
   repLimit:'មានរបាយការណ៍ច្រើនពេកពីទូរសព្ទ ឬបណ្ដាញនេះ។ សូមសាកល្បងម្ដងទៀតក្នុង ១០ នាទី។', // TODO: team check

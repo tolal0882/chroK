@@ -4,13 +4,23 @@ import { liveTitle, type LiveSpot } from '../../../lib/liveReports';
 import { useLocale } from '../ViewContext';
 
 /** What riders reported at one spot. */
-export const LiveCard = memo(function LiveCard({ spot, onClose }: { spot: LiveSpot; onClose: () => void }) {
+export const LiveCard = memo(function LiveCard({ spot, simulated, example, onClose }: {
+  spot: LiveSpot;
+  /** From Demo mode. */
+  simulated?: boolean;
+  example?: boolean;
+  onClose: () => void;
+}) {
   const { copy } = useLocale();
   const title = liveTitle(copy, spot, Date.now());
   return (
-    <section className="street-card glass" role="dialog" aria-label={title}>
+    <section className={`street-card glass${simulated ? ' simulated' : ''}`} role="dialog" aria-label={simulated ? `${copy.demoTag}: ${title}` : title}>
       <header>
-        <h2>{title}</h2>
+        <div>
+          {simulated && <b className="demo-tag">{copy.demoTag}</b>}
+          <h2>{title}</h2>
+          {example && <p>{copy.demoExample}</p>}
+        </div>
         <button type="button" aria-label={copy.closeCard} onClick={onClose}>
           <Icon name="close" />
         </button>
@@ -22,7 +32,7 @@ export const LiveCard = memo(function LiveCard({ spot, onClose }: { spot: LiveSp
         </p>
       )}
       {spot.mixed && <p>{copy.liveMixed}</p>}
-      <p className="street-note">{copy.liveNotChecked}</p>
+      <p className="street-note">{simulated ? copy.demoNote : copy.liveNotChecked}</p>
     </section>
   );
 });

@@ -11,6 +11,7 @@ import type { AreaFile } from '../../lib/areas';
 import { loadAreas, loadReports } from '../../services/mapData';
 import { useRainForecast } from '../../hooks/useRainForecast';
 import { useLiveReports } from '../../hooks/useLiveReports';
+import { deliverReport, withSecondRider, type DemoSpot } from '../../lib/demoReports';
 import { nearestSpot } from '../../lib/liveReports';
 import { rainNowFrom, type RainNow } from '../../lib/rain';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
@@ -85,6 +86,13 @@ export function useDashboard() {
   const live = useLiveReports();
   const liveRef = useRef(live);
   liveRef.current = live;
+  /* Demo mode: memory only, so a reload turns it off. Its report never joins the real ones above. */
+  const [demoOn, setDemoOn] = useState(false);
+  const demoOnRef = useRef(demoOn);
+  demoOnRef.current = demoOn;
+  const [demoSpot, setDemoSpot] = useState<DemoSpot | null>(null);
+  const demoSpotRef = useRef(demoSpot);
+  demoSpotRef.current = demoSpot;
   /* A report waits here while the rider moves the pin. */
   const [reportStep, setReportStep] = useState<'locating' | 'pin' | null>(null);
   const pinDone = useRef<((at: LatLng | null) => void) | null>(null);
@@ -154,6 +162,7 @@ export function useDashboard() {
       routeService,
       getReports: () => reportsRef.current,
       getLive: () => liveRef.current,
+      getDemo: () => demoSpotRef.current,
       getAreas: () => areasRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
@@ -168,6 +177,7 @@ export function useDashboard() {
       callbacks: {
         openPlace: (ref) => commandsRef.current.openPlace(ref),
         openLive: (at) => dispatch({ type: 'openCard', card: { live: at } }),
+        openDemo: () => dispatch({ type: 'openCard', card: 'demo' }),
         selectRoute: (kind) => commandsRef.current.selectRoute(kind),
         userPanned: () => {
           userMovedMapRef.current = true;
@@ -547,7 +557,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme, reports, live, districts, lostWater]);
+  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -669,8 +679,15 @@ export function useDashboard() {
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
     if (stateRef.current.view !== 'explore' || viewport.isWide()) return undefined;
-    const frame = requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0]));
-    return () => cancelAnimationFrame(frame);
+    let active = true;
+    const fit = () => active && stateRef.current.view === 'explore' && sheet.setHeight(sheet.snapPoints('explore')[0]);
+    const frame = requestAnimationFrame(fit);
+    /* The Khmer font can come after the text, and the text is then a different height. */
+    document.fonts?.ready.then(() => requestAnimationFrame(fit)).catch(() => {});
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed]);
 
@@ -1030,8 +1047,9 @@ export function useDashboard() {
       async reportRoad(report: FloodReport): Promise<ReportResult | 'noPlace' | 'cancelled'> {
         setReportStep('locating');
         const fix = await currentFix();
+        const demo = demoOnRef.current;
         let at = fix && fix.accuracyM <= GOOD_FIX_M ? fix.at : null;
-        if (!at) {
+        if (!at && !demo) {
           const controller = mapController.current;
           if (!controller?.middle()) {
             setReportStep(null);
@@ -1050,11 +1068,28 @@ export function useDashboard() {
           dispatch({ type: 'setFollow', follow });
         }
         setReportStep(null);
-        if (!at) return 'cancelled';
-        const result = await sendFloodReport(report, at);
+        if (!at && !demo) return 'cancelled';
+        const result = await deliverReport(report, at, demo, sendFloodReport, setDemoSpot);
         if (result === 'saved') lastPin.current = null;
         return result;
       },
+      /** Turning it off removes every simulated report. */
+      toggleDemo() {
+        setDemoOn(!demoOnRef.current);
+        setDemoSpot(null);
+        if (stateRef.current.card === 'demo') dispatch({ type: 'closeCard' });
+      },
+      openDemoCard() {
+        dispatch({ type: 'openCard', card: 'demo' });
+        userMovedMapRef.current = true;
+        afterCommit(() => {
+          const card = document.querySelector<HTMLElement>('.street-card');
+          const top = topRef.current?.getBoundingClientRect().bottom ?? 0;
+          const spot = demoSpotRef.current;
+          if (spot) map()?.showAboveCard(spot.at, top, card?.offsetHeight ?? 0);
+        });
+      },
+      addSecondDemoRider: () => setDemoSpot((spot) => spot && withSecondRider(spot, Date.now())),
       usePin: () => pinDone.current?.(mapController.current?.middle() ?? null),
       cancelPin: () => pinDone.current?.(null),
 
@@ -1426,6 +1461,8 @@ export function useDashboard() {
     reports,
     live,
     liveNear,
+    demoOn,
+    demoSpot,
     reportStep,
     nearby,
     refreshReports,
