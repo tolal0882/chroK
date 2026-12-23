@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Chrok — Phnom Penh Rain Routes",
   "short_name": "Chrok",
-  "description": "Forecasts street-level flooding in Phnom Penh and routes riders along dry bypass roads.",
+  "description": "Shows Phnom Penh streets where people reported flooding, and compares routes.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",

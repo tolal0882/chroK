@@ -2,9 +2,7 @@ import { memo, useMemo, type RefObject } from 'react';
 import { Icon } from '../../../components/Icon';
 import type { IconName } from '../../../components/icons';
 import { extractManeuvers, type ManeuverKind } from '../../../lib/geometry';
-import { levelOf } from '../../../lib/floodRisk';
 import type { NavRuntime, Ref, RouteKind, RouteModel } from '../../../types';
-import { marksReached, vehicleOf } from '../waterline';
 import { useView } from '../ViewContext';
 
 const MANEUVER_ICON: Record<ManeuverKind, IconName> = {
@@ -22,7 +20,6 @@ interface NavHudProps {
   route: RouteModel | null;
   cur: Ref | null;
   sel: RouteKind;
-  mode: number;
   follow: boolean;
   nav: RefObject<NavRuntime>;
   /** Changes about six times a second while navigating, to refresh the readouts. */
@@ -34,12 +31,11 @@ interface NavHudProps {
 }
 
 /**
- * Turn panel (next turn and what water is ahead on this route) plus the trip bar.
- * The panel is solid green, amber or red by water level, even at 100% glass.
+ * Turn panel (the next turn) plus the trip bar. The panel is solid, even at 100% glass.
  */
-export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel, mode, follow, nav, onExit, onSimulateArrival, onRecenter }: NavHudProps) {
+export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel, follow, nav, onExit, onSimulateArrival, onRecenter }: NavHudProps) {
   const view = useView();
-  const { copy, step } = view;
+  const { copy } = view;
   const path = nav.current.path;
   const progress = nav.current.progress;
   const active = isNavView && Boolean(route) && Boolean(path) && Boolean(cur);
@@ -53,22 +49,9 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
     const remainingMin = Math.max(0, Math.round(view.eta(route, sel) * (1 - progress)));
     const destination = view.nameOf(view.resolve(cur));
 
-    // Water still ahead on the active route at the chosen step (the same source as the route cards)
-    const aheadWater = view.water(route, sel, step, progress).cm;
-    /* Arrival = the time the rider leaves (the chosen step) + the trip time still to go. */
-    const leaveOffset = step * 15;
-    const parts = copy.parts[vehicleOf(mode)];
-    const reached = marksReached(aheadWater, mode);
-    const waterLine =
-      aheadWater <= 0
-        ? copy.noWaterNav
-        : reached > 0
-          ? copy.aheadOver(aheadWater, parts[reached - 1])
-          : copy.aheadUnder(aheadWater, parts[0]);
-
     if (nav.current.arrived) {
       instruction = (
-        <div className="nt safe">
+        <div className="nt">
           <div className="nt-main">
             <span className="ni">
               <Icon name="flag" />
@@ -80,7 +63,7 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
           </div>
         </div>
       );
-      summary = { big: `0 ${copy.min}`, meta: view.clock(leaveOffset) };
+      summary = { big: `0 ${copy.min}`, meta: view.clock(0) };
     } else {
       const foundIdx = maneuvers.findIndex((m) => m.progress > progress + 0.005);
       const currentM =
@@ -96,7 +79,7 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
 
       instruction = (
         <>
-          <div className={`nt ${levelOf(aheadWater)}`}>
+          <div className="nt">
             <div className="nt-main">
               <span className="ni">
                 <Icon name={MANEUVER_ICON[currentM.kind]} />
@@ -105,10 +88,6 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
                 <div className="dist">{view.formatMeters(toNext)}</div>
                 <div className="st">{label}</div>
               </div>
-            </div>
-            <div className="nt-water">
-              <Icon name="drop" />
-              <span>{waterLine}</span>
             </div>
           </div>
           {nextM && (
@@ -120,7 +99,7 @@ export const NavHud = memo(function NavHud({ active: isNavView, route, cur, sel,
       );
       summary = {
         big: `${remainingMin} ${copy.min}`,
-        meta: copy.routeMeta(`${(totalKm * (1 - progress)).toFixed(1)} ${copy.km}`, view.clock(leaveOffset + remainingMin)),
+        meta: copy.routeMeta(`${(totalKm * (1 - progress)).toFixed(1)} ${copy.km}`, view.clock(remainingMin)),
       };
     }
   }

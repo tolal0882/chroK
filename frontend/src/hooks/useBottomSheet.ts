@@ -14,7 +14,7 @@ const nearestSnap = (height: number, snaps: number[]): number =>
   snaps.reduce((best, snap) => (Math.abs(snap - height) < Math.abs(best - height) ? snap : best));
 
 /** Map height kept clear between the directions bar and the sheet, so the whole route and its flag fit. */
-const ROUTE_STRIP_PX = 180;
+const ROUTE_STRIP_PX = 224;
 
 interface SheetOptions {
   appRef: RefObject<HTMLElement | null>;
@@ -26,7 +26,7 @@ interface SheetOptions {
 interface DragFlags {
   compact: boolean;
   hideFabs: boolean;
-  stowStorm: boolean;
+  hideMapCard: boolean;
 }
 
 interface DragState {
@@ -40,7 +40,7 @@ interface DragState {
   contentMeasured: boolean;
   sheetEl: HTMLElement | null;
   fabBotEl: HTMLElement | null;
-  stormEl: HTMLElement | null;
+  mapCardEl: HTMLElement | null;
   rafId: number;
 }
 
@@ -72,7 +72,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     contentMeasured: false,
     sheetEl: null,
     fabBotEl: null,
-    stormEl: null,
+    mapCardEl: null,
     rafId: 0,
   });
 
@@ -115,13 +115,18 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     return h >= 140 ? h : null;
   }, []);
 
-  /** Home: the sheet opens just tall enough for the forecast panel and its main button. */
+  /* A swipe down hides the content before it ends, so the last measured height is used then. */
+  const homeLowRef = useRef<number | null>(null);
+
+  /** Home: the sheet opens just tall enough for its main button. */
   const measureHomeHeaderHeight = useCallback((): number | null => {
     const sheetEl = document.getElementById('sheet');
-    const goEl = document.querySelector('#pane .home-go, #pane .ff-go') as HTMLElement | null;
-    if (!sheetEl || !goEl) return null;
+    const goEl = document.querySelector('#pane .home-go') as HTMLElement | null;
+    if (!sheetEl || !goEl?.getClientRects().length) return homeLowRef.current;
     const h = Math.ceil(goEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
-    return h >= 120 ? h : null;
+    /* At 116 or less the sheet turns compact and hides its content. */
+    if (h >= 80) homeLowRef.current = Math.max(120, h);
+    return homeLowRef.current;
   }, []);
 
   const computeBelowTop = useCallback((total: number): number => {
@@ -148,8 +153,8 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       const height = appRef.current?.clientHeight ?? 0;
       const short = height < 520 && !wide;
       const cap = maxAllowedHeight(true);
-      if (targetView === 'explore' || targetView === 'leave') {
-        /* Small: the answer and its button. Swiped up: the list of streets or saved places. */
+      if (targetView === 'explore') {
+        /* Small: the answer and its button. Swiping up shows the rain. */
         const low = Math.min(cap, measureHomeHeaderHeight() ?? (short ? 180 : 210));
         return [low, Math.max(low, cap)];
       }
@@ -186,11 +191,11 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
      Directions sheets must always render and measure their full content height. */
   const idleCompact = !wide && !isLandscapeSidebar && view === 'explore' && sheetPx > 0 && sheetPx <= 116;
   const idleHideFabs = !wide && !isLandscapeSidebar && sheetPx > height * 0.62;
-  const idleStowStorm = !wide && !isLandscapeSidebar && sheetPx > height * 0.56;
+  const idleHideMapCard = !wide && !isLandscapeSidebar && sheetPx > height * 0.56;
 
   const isCompact = dragging && dragFlags ? dragFlags.compact : idleCompact;
   const hideFabs = dragging && dragFlags ? dragFlags.hideFabs : idleHideFabs;
-  const stowStorm = dragging && dragFlags ? dragFlags.stowStorm : idleStowStorm;
+  const hideMapCard = dragging && dragFlags ? dragFlags.hideMapCard : idleHideMapCard;
 
   const applyDragFrame = useCallback(() => {
     const d = drag.current;
@@ -222,14 +227,14 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     }
     const deltaY = d.startHeight - px;
     if (d.fabBotEl) d.fabBotEl.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-    if (d.stormEl) d.stormEl.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+    if (d.mapCardEl) d.mapCardEl.style.transform = `translate3d(0, ${deltaY}px, 0)`;
 
     const nextHideFabs = portraitMobile && px > d.totalH * 0.62;
-    const nextStowStorm = portraitMobile && px > d.totalH * 0.56;
+    const nextHideMapCard = portraitMobile && px > d.totalH * 0.56;
     setDragFlags((prev) =>
-      prev && prev.compact === nextCompact && prev.hideFabs === nextHideFabs && prev.stowStorm === nextStowStorm
+      prev && prev.compact === nextCompact && prev.hideFabs === nextHideFabs && prev.hideMapCard === nextHideMapCard
         ? prev
-        : { compact: nextCompact, hideFabs: nextHideFabs, stowStorm: nextStowStorm },
+        : { compact: nextCompact, hideFabs: nextHideFabs, hideMapCard: nextHideMapCard },
     );
   }, [measureContentHeight]);
 
@@ -266,7 +271,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
         d.sheetEl.style.transform = '';
       }
       if (d.fabBotEl) d.fabBotEl.style.transform = '';
-      if (d.stormEl) d.stormEl.style.transform = '';
+      if (d.mapCardEl) d.mapCardEl.style.transform = '';
       appRef.current?.style.setProperty('--sheetH', `${current}px`);
 
       heightRef.current = current;
@@ -315,7 +320,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
           contentMeasured: contentH !== null,
           sheetEl,
           fabBotEl: document.getElementById('fabBot'),
-          stormEl: document.getElementById('storm'),
+          mapCardEl: document.querySelector<HTMLElement>('.legend, .street-card'),
           rafId: 0,
         };
 
@@ -328,7 +333,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
         setDragFlags({
           compact: viewRef.current === 'explore' && startHeight > 0 && startHeight <= 116,
           hideFabs: startHeight > totalH * 0.62,
-          stowStorm: startHeight > totalH * 0.56,
+          hideMapCard: startHeight > totalH * 0.56,
         });
         setDragging(true);
       },
@@ -364,9 +369,9 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       sheetHeightRef: heightRef,
       sheetPx,
       snapPoints,
-      stowStorm,
+      hideMapCard,
       trackView,
     }),
-    [dragging, handleProps, hideFabs, isCompact, setHeight, sheetPx, snapPoints, stowStorm, trackView],
+    [dragging, handleProps, hideFabs, isCompact, setHeight, sheetPx, snapPoints, hideMapCard, trackView],
   );
 }

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import tokensCss from '../../styles/tokens.css?inline';
@@ -8,12 +9,13 @@ import settingsCss from '../../styles/settings.css?inline';
 import { applyGlassLevel } from '../../hooks/useLiquidGlass';
 import { useBackButton } from '../../hooks/useBackButton';
 import { useTelegramSignIn } from '../../hooks/useTelegramSignIn';
+import { SECOND_RIDER_MS } from '../../lib/demoReports';
+import { nearestSpot } from '../../lib/liveReports';
 import { placeLabelKey, type PlaceLabel, type PlaceLabelDetails } from '../../lib/placeLabels';
 import { usePlaceLabels } from '../../hooks/usePlaceLabels';
 import { authRequest } from '../../services/adapters/apiAuth';
 import { setCustomPin } from '../../services/floodData';
 import type { LatLng, PlaceRecord } from '../../types';
-import { STORM_TINT } from '../../lib/floodRisk';
 import { closeTelegramMiniApp, isTelegramMiniApp, notifyTelegramMapReady, telegramInsetsChanged, telegramMiniAppData } from '../../lib/platform/telegramMiniApp';
 import type { Session } from '../../services/session';
 import type { AccountProfile } from '../../services/authTypes';
@@ -22,20 +24,21 @@ import { AccountConfirmation } from './components/AccountConfirmation';
 import { DEMO_MODE } from '../../config';
 import { ArrivalPanel } from './components/ArrivalPanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
-import { ForecastPanel } from './components/ForecastPanel';
-import { LeavePanel } from './components/LeavePanel';
-import { TooDeepDialog } from './components/TooDeepDialog';
+import { HomePanel } from './components/HomePanel';
 import { MapControls } from './components/MapControls';
 import { NavHud } from './components/NavHud';
 import { PlacePanel } from './components/PlacePanel';
 import { PlaceLabelDialog } from './components/PlaceLabelDialog';
 import { PlaceScheduleDialog } from './components/PlaceScheduleDialog';
+import { LiveCard, PinPicker } from './components/LiveReports';
+import { LostWaterCard, ReportLegend, StreetCard } from './components/ReportedStreets';
 import { SearchResults } from './components/SearchResults';
 import { SettingsPage } from './components/SettingsPage';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
-import { backDepth } from './state';
+import { FloodSimPanel } from './components/FloodSimPanel';
+import { backDepth, reportedShown } from './state';
 import { useDashboard } from './useDashboard';
 import { LocaleProvider, ViewProvider } from './ViewContext';
 
@@ -52,7 +55,7 @@ interface MapPageProps {
   onCloseLogin: () => void;
 }
 
-/** The main app: a full-bleed 3D flood map with a search bar, panels and navigation. */
+/** The main app: a full-bleed 3D map with a search bar, panels and navigation. */
 export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, restoringSession, onOpenLogin, loginOpen, onCloseLogin }: MapPageProps) {
   const dash = useDashboard();
 
@@ -132,8 +135,34 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const [confirmLogout, setConfirmLogout] = useState(false);
   const settingsInSidebar = settingsOpen && viewport.wide;
   const navigating = view === 'nav';
+  const street = dash.reports.status === 'ok' && typeof state.card === 'number' ? dash.reports.streets[state.card] : undefined;
+  const liveAt = typeof state.card === 'object' ? state.card?.live : undefined;
+  const liveSpot = liveAt && nearestSpot(dash.live.spots, liveAt);
+  /* The spot of an open card can go away: it got old, or riders said it is dry. */
+  useEffect(() => {
+    if (liveAt && !liveSpot) commands.closeCard();
+  }, [liveAt, liveSpot, commands]);
+  const [reporting, setReporting] = useState(false);
+  const pinning = dash.reportStep === 'pin';
   /* The ride keeps its progress in a ref; navTick re-renders this page when it ends. */
   const arrived = navigating && dash.nav.current.arrived;
+  /* Demo mode: back on the map, the card of the new report opens. The simulated second rider comes a little later. */
+  const { demoOn, demoSpot } = dash;
+  const demo = demoOn ? { spot: demoSpot } : undefined;
+  const reportOpen = reporting || arrived;
+  useEffect(() => {
+    if (reportOpen || demoSpot?.riders !== 1) return undefined;
+    if (!navigating) commands.openDemoCard();
+    const timer = window.setTimeout(commands.addSecondDemoRider, SECOND_RIDER_MS);
+    return () => window.clearTimeout(timer);
+    // Only a new report or closing the report screen starts it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportOpen, demoSpot]);
+  /* The banner takes its own space at the top, so it covers nothing. */
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-demo-mode', demoOn);
+    return () => document.documentElement.removeAttribute('data-demo-mode');
+  }, [demoOn]);
   const closeSettings = () => {
     setSettingsOpen(false);
     commands.closeAccountMenu(true);
@@ -144,10 +173,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     [loginOpen, onCloseLogin],
     [confirmLogout, () => setConfirmLogout(false)],
     [placeAction !== null, () => setPlaceAction(null)],
-    [view === 'dir' && Boolean(dash.tooDeep), commands.closeTooDeep],
+    [pinning, commands.cancelPin],
+    [reporting, () => setReporting(false)],
     [arrived, commands.goHome],
     [settingsOpen, closeSettings],
     [state.showLay, commands.closeLayerPanel],
+    [state.card !== null, commands.closeCard],
     [dash.accountMode === 'press', commands.closeAccount],
   ];
   const openOverlays = overlays.filter(([open]) => open);
@@ -188,6 +219,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
       <ViewProvider value={viewContext}>
         {/* The login page has its own stylesheet with clashing rules, so each page owns its CSS while mounted. */}
         <style>{MAP_PAGE_STYLES}</style>
+        {demoOn && createPortal(<p className="demo-banner" role="status">{copy.demoBanner}</p>, document.body)}
         <div
           className={`app${sheet.dragging ? ' sheet-dragging' : ''}`}
           id="app"
@@ -195,6 +227,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
           style={appStyle}
           data-drawer={state.drawerOpen ? 'open' : 'closed'}
           data-view={view}
+          data-pinning={pinning ? 'true' : undefined}
           data-menu-push={menuPush > 0 ? 'true' : undefined}
           data-settings={settingsOpen ? (settingsInSidebar ? 'sidebar' : 'page') : undefined}
           onKeyDown={(event) => {
@@ -208,9 +241,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             id="map"
             ref={dash.mapElementRef}
             role="application"
-            aria-label="Interactive 3D map of Phnom Penh with flood hotspots, shelters, landmarks and routes. Drag to pan, right-drag or two-finger drag to tilt and rotate, pinch to zoom, tap a marker to open it."
+            aria-label="Interactive 3D map of Phnom Penh with shelters, landmarks and routes. Drag to pan, right-drag or two-finger drag to tilt and rotate, pinch to zoom, tap a marker to open it."
           />
-          <div id="stormTint" aria-hidden="true" style={{ opacity: STORM_TINT[state.T] }} />
 
           <TopBar
             view={view}
@@ -220,6 +252,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             cur={state.cur}
             route={view === 'dir' ? state.R : null}
             dirMode={view === 'dir' ? state.mode : 0}
+            selectedRoute={state.sel}
             topRef={dash.topRef}
             dirTopRef={dash.dirTopRef}
             searchRef={dash.searchRef}
@@ -230,6 +263,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             session={session}
             account={account}
             themePref={dash.theme.pref}
+            demoOn={demoOn}
+            onToggleDemo={commands.toggleDemo}
             onBack={commands.back}
             onGoHome={() => {
               if (settingsInSidebar) closeSettings();
@@ -266,9 +301,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             purpose={state.searchPurpose}
             onOpen={
               state.searchPurpose === 'destination'
-                ? state.searchReturn === 'dir'
-                  ? commands.openDirections
-                  : commands.openLeave
+                ? commands.openDirections
                 : state.searchPurpose === 'home' || state.searchPurpose === 'work' || state.searchPurpose === 'school'
                   ? commands.saveSearchedPlace
                   : commands.openPlace
@@ -276,12 +309,41 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             saved={dash.home.saved}
             onOpenSaved={commands.openSaved}
             onAddSaved={commands.addSaved}
+            reports={dash.reports}
+            onOpenStreet={commands.openStreet}
           />
 
+          {!searching && !state.showLay && !settingsOpen && (navigating || !sheet.hideMapCard) && state.card === null && !pinning && (
+            <div className="legend-stack">
+              {state.lay.sim && !navigating && view !== 'dir' && (
+                <FloodSimPanel
+                  sim={dash.floodSim.sim}
+                  playing={dash.floodSim.playing}
+                  startOpen={viewport.wide}
+                  onStorm={dash.floodSim.setStorm}
+                  onStep={dash.floodSim.setStep}
+                  onPlay={dash.floodSim.togglePlay}
+                  onRetry={dash.floodSim.retry}
+                />
+              )}
+              {reportedShown(state) && !navigating && (
+                <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore' && !state.lay.sim} onRetry={dash.refreshReports} />
+              )}
+            </div>
+          )}
+          {state.card === 'demo' && demoSpot && !settingsOpen && <LiveCard spot={demoSpot} simulated example={demoSpot.example} onClose={commands.closeCard} />}
+          {liveSpot && !settingsOpen && <LiveCard spot={liveSpot} onClose={commands.closeCard} />}
+          {street && !settingsOpen && <StreetCard street={street} onClose={commands.closeCard} />}
+          {state.card === 'lostWater' && !settingsOpen && <LostWaterCard onClose={commands.closeCard} />}
+
           <MapControls
-            hidden={searching || navigating}
+            hidden={searching || pinning || navigating}
             showLay={state.showLay}
             lay={state.lay}
+            onRoute={view === 'dir'}
+            simStatus={dash.floodSim.sim.status}
+            reportStatus={dash.reports.status}
+            areaStatus={dash.areaStatus}
             wide={viewport.wide}
             hideFabs={sheet.hideFabs}
             mapFailed={dash.mapFailed}
@@ -292,7 +354,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
           />
 
           <Sheet
-            hidden={searching || navigating}
+            hidden={searching || navigating || pinning}
             dragging={sheet.dragging}
             compact={sheet.isCompact}
             drawerOpen={state.drawerOpen}
@@ -300,37 +362,16 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onToggleDrawer={commands.toggleDrawer}
           >
             {view === 'explore' && (
-              <ForecastPanel
-                header={dash.home.answer.header}
-                homeRouteDry={dash.forecast.homeRouteDry}
-                updatedAt={dash.home.updatedAt}
-                big={dash.forecast.big}
-                wide={viewport.wide}
-                busy={state.showLay || dash.accountOpen}
-                onToggleBig={commands.toggleForecastBig}
-                onSelectStep={commands.selectPanelStep}
-                onPreload={commands.preloadStep}
-                onWhereTo={commands.openDestinationSearch}
-              />
-            )}
-            {view === 'leave' && state.cur && (
-              <LeavePanel
-                options={dash.leave.options}
-                updatedAt={dash.home.updatedAt}
-                onPick={commands.selectPanelStep}
-                onView={commands.viewLeaveRoute}
-              />
+              <HomePanel rain={dash.rain} rainForecast={dash.rainForecast} reportStatus={dash.reports.status} nearby={dash.nearby} liveStatus={dash.live.status} liveNear={dash.liveNear} onWhereTo={commands.openDestinationSearch} />
             )}
             {view === 'place' && state.cur && (
               <PlacePanel
                 target={state.cur}
                 saved={state.saved}
-                alertsOn={state.alertsOn}
                 starting={dash.startingNav}
                 onDirections={commands.openDefaultDirections}
                 onStart={commands.startFromPlace}
                 onSave={commands.toggleSaved}
-                onAlert={commands.toggleAlert}
                 onShare={commands.share}
                 label={placeLabels[placeLabelKey(locale.resolve(state.cur).p)]}
                 onLabel={(record) => {
@@ -341,8 +382,6 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 onReminder={(record) => void openReminder(record)}
                 reminderLabel={pickTicket ? copy.botPickSelect : undefined}
                 reminderDisabled={sendingPick || picked}
-                onSelectStep={commands.selectPanelStep}
-                onSelectMode={commands.selectMode}
               />
             )}
             {view === 'dir' && state.R && (
@@ -350,22 +389,13 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
                 route={state.R}
                 selected={state.sel}
                 loading={dash.routeLoading}
-                updatedAt={dash.home.updatedAt}
+                reportStatus={dash.reports.status}
                 onSelectRoute={commands.selectRoute}
-                onSelectStep={commands.selectPanelStep}
                 onStart={commands.startCurrentNavigation}
                 onRetry={commands.retryDirections}
               />
             )}
           </Sheet>
-
-          <TooDeepDialog
-            open={view === 'dir' && Boolean(dash.tooDeep)}
-            depthCm={dash.tooDeep?.cm ?? 0}
-            spot={dash.tooDeep?.spot ?? null}
-            onBack={commands.closeTooDeep}
-            onGo={commands.rideAnyway}
-          />
 
           {settingsOpen && (
             <SettingsPage
@@ -392,6 +422,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               placeLabels={placeLabels}
               onOpenLabel={openLabel}
               onEditLabel={editLabel}
+              onReport={() => {
+                closeSettings();
+                commands.closeCard();
+                commands.closeLayerPanel();
+                setReporting(true);
+              }}
               onClose={closeSettings}
             />
           )}
@@ -449,7 +485,6 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             route={navigating ? state.R : null}
             cur={navigating ? state.cur : null}
             sel={state.sel}
-            mode={state.mode}
             follow={state.follow}
             nav={dash.nav}
             tick={navigating ? dash.navTick : 0}
@@ -457,15 +492,23 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             onSimulateArrival={DEMO_MODE ? commands.simulateArrival : undefined}
             onRecenter={commands.recenter}
           />
-          {arrived && state.cur && state.R && (
+          {reporting ? (
+            <ArrivalPanel demo={demo} hidden={pinning} locating={dash.reportStep === 'locating'} onReport={commands.reportRoad} onDone={() => setReporting(false)} />
+          ) : arrived && state.cur && state.R && (
             <ArrivalPanel
-              place={locale.nameOf(locale.resolve(state.cur))}
-              minutes={viewContext.eta(state.R, state.sel)}
-              km={state.sel === 'fast' ? state.R.fk : state.sel === 'alt' ? state.R.ak : state.R.dk}
+              trip={{
+                place: locale.nameOf(locale.resolve(state.cur)),
+                minutes: viewContext.eta(state.R, state.sel),
+                km: state.sel === 'fast' ? state.R.fk : state.sel === 'alt' ? state.R.ak : state.R.dk,
+              }}
+              demo={demo}
+              hidden={pinning}
+              locating={dash.reportStep === 'locating'}
               onReport={commands.reportRoad}
               onDone={commands.goHome}
             />
           )}
+          {pinning && <PinPicker onUse={commands.usePin} onCancel={commands.cancelPin} />}
           <Toast message={dash.toast.message} hidden={dash.toast.hidden} visible={dash.toast.visible} />
         </div>
       </ViewProvider>

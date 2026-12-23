@@ -2,9 +2,10 @@
 export type LatLng = [number, number];
 
 export type Lang = 'en' | 'km';
-export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav' | 'leave';
+export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav';
 export type RouteKind = 'fast' | 'dry' | 'alt';
-export type LayerName = 'flood' | 'radar' | 'places' | 'shelters' | 'b3d' | 'traffic';
+export type MapCard = number | 'lostWater' | 'demo' | { live: LatLng };
+export type LayerName = 'sim' | 'reported' | 'districts' | 'lostWater' | 'places' | 'shelters' | 'b3d';
 export type ShelterType = 'M' | 'P' | 'K';
 
 /** Anything with an English and a Khmer name. */
@@ -19,23 +20,12 @@ export interface Place extends Named {
 export interface Shelter extends Named {
   ty: ShelterType;
 }
-/** A flood hotspot with forecast depth in cm at +0, +15, +30 and +45 minutes. */
-export interface FloodSpot extends Named {
-  d: number[];
-}
-export type PlaceRecord = Place | Shelter | FloodSpot;
+export type PlaceRecord = Place | Shelter;
 
-/** Points at a place ('p'), shelter ('h') or flood spot ('s'). */
+/** Points at a place ('p') or shelter ('h'). */
 export interface Ref {
-  kind: 'p' | 'h' | 's';
+  kind: 'p' | 'h';
   i: number;
-}
-
-export interface RainCell {
-  lat: number;
-  lon: number;
-  r: number;
-  ph: number;
 }
 
 export interface RouteSet {
@@ -50,20 +40,12 @@ export interface RouteModel extends RouteSet {
   fk: number;
   dk: number;
   ak: number;
-  /** Live per-segment traffic congestion (0..1) from the neural model. */
-  congD?: number[];
-  congF?: number[];
-  congA?: number[];
-  /** Live neural model ETAs (minutes) and max water depth (cm). */
+  /** Travel times from the server (minutes). */
   etaD?: number;
   etaF?: number;
   etaA?: number;
-  /** Mode and forecast step for which the cached live ETAs were computed. */
+  /** Mode for which the server times were computed. */
   etaMode?: number;
-  etaStep?: number;
-  waterD?: number;
-  waterF?: number;
-  waterA?: number;
   /** True while the initial live road route is still being fetched (suppresses placeholder map line). */
   placeholder?: boolean;
 }
@@ -99,8 +81,6 @@ export interface Layout {
 /** Everything the dashboard UI needs to decide what to show. */
 export interface AppState {
   lang: Lang;
-  /** Forecast step: 0 now, 1 +15, 2 +30, 3 +45 minutes. */
-  T: number;
   /** Travel mode index: motorbike, car, tuk-tuk, walk. */
   mode: number;
   view: View;
@@ -108,14 +88,15 @@ export interface AppState {
   cat: number;
   cur: Ref | null;
   sel: RouteKind;
-  /** The rider picked a route card; until then the best route follows the forecast. */
+  /** The rider picked a route card; until then the best route is chosen. */
   selPicked: boolean;
   R: RouteModel | null;
   follow: boolean;
   saved: Record<string, boolean>;
-  alertsOn: Record<number, boolean>;
   lay: Record<LayerName, boolean>;
   showLay: boolean;
+  /** The open map card: a reported street by its index, the lost water note, a live report by its place, the simulated report, or none. */
+  card: MapCard | null;
   drawerOpen: boolean;
   query: string;
   /** Search either opens a place detail or chooses a route destination. */

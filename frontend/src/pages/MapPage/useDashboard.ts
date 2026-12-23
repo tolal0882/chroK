@@ -1,25 +1,26 @@
 import type { PlaceLabel, PlaceLabels } from '../../lib/placeLabels';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { stormMessage } from '../../components/stormMessage';
 import { clockText, copyFor, formatDistance, nameOf as nameInLanguage } from '../../i18n';
-import { distanceMeters, distanceToPathMeters, pathLengthKm, pathOf } from '../../lib/geometry';
+import { distanceMeters, distanceToPathMeters, pathOf } from '../../lib/geometry';
 import { createMapController, type MapController } from '../../lib/map/mapController';
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
-import { loadRouteWater, mapWaterOnRoute, onRouteWaterReady } from '../../lib/routeWater';
-import { bestLeaveOption, type LeaveOption, type LeaveSlot } from '../../lib/leaveTime';
-import { FORECAST_STEPS } from '../../lib/floodRisk';
-import { homeSummary, type HomeSummary } from '../../lib/homeForecast';
-import type { RouteWater } from '../../lib/routeWater';
-import { isTooDeep } from './waterline';
+import { useFloodSim } from '../../hooks/useFloodSim';
+import { metersToStreet, type Reports } from '../../lib/reportedStreets';
+import type { AreaFile } from '../../lib/areas';
+import { loadAreas, loadReports } from '../../services/mapData';
+import { useRainForecast } from '../../hooks/useRainForecast';
+import { useLiveReports } from '../../hooks/useLiveReports';
+import { deliverReport, withSecondRider, type DemoSpot } from '../../lib/demoReports';
+import { nearestSpot } from '../../lib/liveReports';
+import { rainNowFrom, type RainNow } from '../../lib/rain';
 import { readSavedPlaces, writeSavedPlaces, type SavedKind, type SavedPlaces } from '../../lib/savedPlaces';
 import { authService } from '../../services/authService';
-import { fetchFloodSpots, fetchRainNowcast, planLiveRoute, sendFloodReport, startVisibilityPolling, trackUserAction, type FloodReport } from '../../services/apiClient';
-import { setLiveWeather } from '../../lib/map/constants';
+import { fetchRainNowcast, planLiveRoute, sendFloodReport, startVisibilityPolling, trackUserAction, type FloodReport, type ReportResult } from '../../services/apiClient';
+import { currentFix, GOOD_FIX_M } from '../../services/riderPosition';
 import { DEMO_MODE } from '../../config';
-import { forecastFocus } from '../../lib/forecastPanel';
-import { HOME, LIVE_HEADING, ROUTES, isInPhnomPenh, resolveRecord, setCustomPin, setHomeLocation, setLiveHeading, setLiveMotion, spots } from '../../services/floodData';
+import { HOME, LIVE_HEADING, isInPhnomPenh, resolveRecord, setCustomPin, setHomeLocation, setLiveHeading, setLiveMotion } from '../../services/floodData';
 import { useBottomSheet } from '../../hooks/useBottomSheet';
 import { useLiquidGlass } from '../../hooks/useLiquidGlass';
 import { useMapStyle } from '../../hooks/useMapStyle';
@@ -36,8 +37,11 @@ const DEFAULT_TARGET: Ref = { kind: 'p', i: 1 };
  * The dashboard's brain: state, the map controller, the bottom sheet, and every
  * user command. Components receive plain values and callbacks from here.
  */
-/** Phone landscape: the side panel opens at start, so the forecast and its main button are in reach. */
+/** Phone landscape: the side panel opens at start, so the main button is in reach. */
 const isLandscapePhone = () => typeof window !== 'undefined' && innerHeight < 600 && innerWidth > innerHeight;
+
+/** How close a reported street must be to count as "near you". */
+const NEAR_REPORT_M = 500;
 
 export function useDashboard() {
   const appRef = useRef<HTMLDivElement>(null);
@@ -80,13 +84,40 @@ export function useDashboard() {
   const routeHoldTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const [homeRev, setHomeRev] = useState(0);
-  const [floodRev, setFloodRev] = useState(0);
-  /** When the forecast values on screen last changed (first load, or a backend update). */
-  const [floodUpdatedAt, setFloodUpdatedAt] = useState(() => new Date());
-  /** Water on the chosen route when Start asked once more ("Too deep"), or null. */
-  const [tooDeep, setTooDeep] = useState<RouteWater | null>(null);
+  const live = useLiveReports();
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  /* Demo mode: memory only, so a reload turns it off. Its report never joins the real ones above. */
+  const [demoOn, setDemoOn] = useState(false);
+  const demoOnRef = useRef(demoOn);
+  demoOnRef.current = demoOn;
+  const [demoSpot, setDemoSpot] = useState<DemoSpot | null>(null);
+  const demoSpotRef = useRef(demoSpot);
+  demoSpotRef.current = demoSpot;
+  /* A report waits here while the rider moves the pin. */
+  const [reportStep, setReportStep] = useState<'locating' | 'pin' | null>(null);
+  const pinDone = useRef<((at: LatLng | null) => void) | null>(null);
+  const lastPin = useRef<LatLng | null>(null);
+
+  const [reports, setReports] = useState<Reports>({ status: 'loading' });
+  const reportsRef = useRef(reports);
+  reportsRef.current = reports;
+  const [districts, setDistricts] = useState<AreaFile>({ status: 'idle' });
+  const [lostWater, setLostWater] = useState<AreaFile>({ status: 'idle' });
+  const areasRef = useRef({ districts, lostWater });
+  areasRef.current = { districts, lostWater };
+  const rainForecast = useRainForecast();
+  const floodSim = useFloodSim(state.lay.sim);
+  const simRef = useRef(floodSim.sim);
+  simRef.current = floodSim.sim;
+  const [rain, setRain] = useState<RainNow>({ status: 'loading' });
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
+  /* Without a real GPS point every route starts at the fixed point in data/places.ts. */
+  const startName = () => {
+    const t = copyFor(stateRef.current.lang);
+    return hasLiveGpsRef.current ? t.yourLoc : t.exampleStart;
+  };
   const nameOf = useCallback((record: PlaceRecord) => nameInLanguage(stateRef.current.lang, record), []);
   const toast = useToast();
   const theme = useTheme();
@@ -101,7 +132,11 @@ export function useDashboard() {
   mapStyleRef.current = mapStyle.style;
   const viewport = useViewport(appRef, topRef);
   const routeService = useMemo(
-    () => createRouteService({ home: HOME, routes: ROUTES, floodSpots: spots, resolve: resolveRecord }),
+    () => createRouteService({
+      home: HOME,
+      resolve: resolveRecord,
+      getStreets: () => (reportsRef.current.status === 'ok' ? reportsRef.current.streets : null),
+    }),
     [],
   );
 
@@ -126,8 +161,14 @@ export function useDashboard() {
       getMapStyle: () => mapStyleRef.current,
       copy: () => copyFor(stateRef.current.lang),
       nameOf,
+      startName,
       resolve: resolveRecord,
       routeService,
+      getReports: () => reportsRef.current,
+      getSim: () => simRef.current,
+      getLive: () => liveRef.current,
+      getDemo: () => demoSpotRef.current,
+      getAreas: () => areasRef.current,
       getLayout: () => ({
         wide: viewport.isWide(),
         drawerOpen: stateRef.current.drawerOpen,
@@ -137,13 +178,11 @@ export function useDashboard() {
         dirTopBottom: dirTopRef.current?.getBoundingClientRect().bottom || 160,
       }),
       onNavProgress: () => setNavTick((tick) => tick + 1),
-      onFailed: () => {
-        setMapFailed(true);
-        void loadRouteWater(true);
-      },
-      onBasemapReady: () => void loadRouteWater(true),
+      onFailed: () => setMapFailed(true),
       callbacks: {
         openPlace: (ref) => commandsRef.current.openPlace(ref),
+        openLive: (at) => dispatch({ type: 'openCard', card: { live: at } }),
+        openDemo: () => dispatch({ type: 'openCard', card: 'demo' }),
         selectRoute: (kind) => commandsRef.current.selectRoute(kind),
         userPanned: () => {
           userMovedMapRef.current = true;
@@ -152,7 +191,11 @@ export function useDashboard() {
             dispatch({ type: 'setFollow', follow: false });
           }
         },
-        mapClicked: (latLng) => {
+        mapClicked: (latLng, card) => {
+          if (pinDone.current) {
+            mapController.current?.movePin(latLng);
+            return;
+          }
           if (stateRef.current.showLay) {
             dispatch({ type: 'closeLayerPanel' });
             return;
@@ -161,7 +204,15 @@ export function useDashboard() {
             commandsRef.current.back();
             return;
           }
-          if (stateRef.current.view === 'nav' || !latLng) return;
+          if (stateRef.current.view === 'nav') return;
+          if (card !== null) {
+            dispatch({ type: 'openCard', card });
+            return;
+          }
+          if (stateRef.current.card !== null) {
+            dispatch({ type: 'closeCard' });
+            return;
+          }
           trackUserAction('map_pin_drop', { lat: latLng[0], lng: latLng[1] }, HOME);
           const pinRef = setCustomPin(latLng);
           commandsRef.current.openPlace(pinRef);
@@ -183,36 +234,8 @@ export function useDashboard() {
   useEffect(() => {
     let active = true;
     const refreshLive = () => {
-      fetchRainNowcast().then((rain) => {
-        if (!active || !rain) return;
-        setLiveWeather({
-          windSpeedKmh: rain.wind_speed_kmh,
-          windDirDeg: rain.wind_direction_deg,
-          cloudCoverPct: rain.cloud_cover_pct,
-          stepsMmPerHr: rain.steps_mm_per_hr,
-        });
-      });
-      fetchFloodSpots().then((remote) => {
-        if (!active || !remote?.length) return;
-        let changed = false;
-        remote.forEach((item, idx) => {
-          if (spots[idx] && Array.isArray(item.depths_cm) && item.depths_cm.length >= 4) {
-            const vals = item.depths_cm.slice(0, 5);
-            while (vals.length < 5) vals.push(vals[vals.length - 1] ?? 0);
-            if (Math.max(...vals) > 0) {
-              const prev = spots[idx].d;
-              if (prev.length !== vals.length || vals.some((v, i) => prev[i] !== v)) {
-                spots[idx].d = vals;
-                changed = true;
-              }
-            }
-          }
-        });
-        if (changed) {
-          setFloodRev((r) => r + 1);
-          setFloodUpdatedAt(new Date());
-        }
-        map()?.draw();
+      fetchRainNowcast().then((sample) => {
+        if (active) setRain(rainNowFrom(sample, Date.now()));
       });
     };
     const stopPolling = startVisibilityPolling(refreshLive, 15_000);
@@ -222,15 +245,29 @@ export function useDashboard() {
     };
   }, []);
 
-  /* ---------- read the flood images so route water matches the map ---------- */
-  useEffect(() => {
-    const stop = onRouteWaterReady(() => {
-      setFloodRev((r) => r + 1);
-      map()?.draw();
-    });
-    return stop;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const refreshReports = useCallback(() => {
+    if (reportsRef.current.status === 'ok') return;
+    setReports({ status: 'loading' });
+    void loadReports().then((next) => mountedRef.current && setReports(next));
   }, []);
+
+  /* A failed load is tried again when the phone is back online. */
+  useEffect(() => {
+    refreshReports();
+    window.addEventListener('online', refreshReports);
+    return () => window.removeEventListener('online', refreshReports);
+  }, [refreshReports]);
+
+  /* An area file loads the first time its layer is on. Turning a failed one off and on tries again. */
+  useEffect(() => {
+    const load = (file: AreaFile, name: 'districts' | 'lost-water', set: (next: AreaFile) => void) => {
+      if (file.status === 'ok' || file.status === 'loading') return;
+      set({ status: 'loading' });
+      void loadAreas(name).then((next) => mountedRef.current && set(next));
+    };
+    if (state.lay.districts) load(areasRef.current.districts, 'districts', setDistricts);
+    if (state.lay.lostWater) load(areasRef.current.lostWater, 'lost-water', setLostWater);
+  }, [state.lay.districts, state.lay.lostWater]);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
   const startCompassWatch = useCallback(() => {
@@ -364,7 +401,8 @@ export function useDashboard() {
         map()?.draw();
         if (firstFix && (forceCenter || (flyOnFix && !hasAutoCenteredRef.current && !userMovedMapRef.current))) {
           hasAutoCenteredRef.current = true;
-          map()?.flyTo([lat, lng], 0.85);
+          if (forceCenter) map()?.flyTo([lat, lng], 0.85);
+          else map()?.home(false, [lat, lng]);
         }
 
         // If user already had Directions open before GPS locked, immediately refresh from their real location
@@ -372,7 +410,7 @@ export function useDashboard() {
         if (wasUnset && liveState.view === 'dir' && liveState.cur) {
           const ref = liveState.cur;
           const baseRoute = routeService.buildRoute(ref);
-          scheduleLiveRouteRef.current?.(ref, baseRoute, liveState.mode, liveState.T, { holdMs: 0, refit: true });
+          scheduleLiveRouteRef.current?.(ref, baseRoute, liveState.mode, { holdMs: 0, refit: true });
         }
 
         // Automatic off-route rerouting during active navigation if user takes a different street (> 45m off path)
@@ -394,7 +432,6 @@ export function useDashboard() {
                 dest_lat: dest[0],
                 dest_lng: dest[1],
                 vehicle,
-                step: liveState.T,
               }).then((opts) => {
                 const curState = stateRef.current;
                 if (
@@ -417,10 +454,10 @@ export function useDashboard() {
                   ...curState.R,
                   [curState.sel]: coords,
                   ...(curState.sel === 'dry'
-                    ? { dk: chosen.distance_km, etaD: chosen.eta_min, waterD: chosen.max_water_cm, congD: chosen.segment_congestion }
+                    ? { dk: chosen.distance_km, etaD: chosen.eta_min }
                     : curState.sel === 'fast'
-                      ? { fk: chosen.distance_km, etaF: chosen.eta_min, waterF: chosen.max_water_cm, congF: chosen.segment_congestion }
-                      : { ak: chosen.distance_km, etaA: chosen.eta_min, waterA: chosen.max_water_cm, congA: chosen.segment_congestion }),
+                      ? { fk: chosen.distance_km, etaF: chosen.eta_min }
+                      : { ak: chosen.distance_km, etaA: chosen.eta_min }),
                 };
                 nav.current = { path: pathOf(coords), progress: 0, arrived: false };
                 dispatch({ type: 'updateNavRoute', route: updated });
@@ -528,7 +565,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme]);
+  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater, floodSim.sim]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -595,154 +632,72 @@ export function useDashboard() {
       copy,
       resolve: resolveRecord,
       nameOf,
+      startName: startName(),
       distance: (record) => formatDistance(state.lang, distanceMeters(HOME, record.p)),
       formatMeters: (meters) => formatDistance(state.lang, meters),
       clock: (minutes, short) => clockText(state.lang, minutes, short),
       homeRev,
-      floodRev,
     }),
-    [state.lang, copy, nameOf, homeRev, floodRev],
+    [state.lang, copy, nameOf, homeRev],
   );
 
   const viewContext: ViewContextValue = useMemo(
     () => ({
       ...localeContext,
-      step: state.T,
       mode: state.mode,
-      eta: (route, kind, mode = state.mode) => routeService.eta(route, kind, state.T, mode),
-      maxWater: (route, kind) => routeService.maxWater(route, kind, state.T),
-      water: (route, kind, step = state.T, from = 0) => routeService.water(route, kind, step, from),
-      roles: (route, kinds) => routeService.roles(route, kinds, state.T),
-      cardKinds: (route, selected) => routeService.cardKinds(route, state.T, state.mode, selected),
+      eta: (route, kind, mode = state.mode) => routeService.eta(route, kind, mode),
+      roles: (route, kinds) => routeService.roles(route, kinds),
+      reportFor: (route, kind) => routeService.reportFor(route, kind),
+      cardKinds: (route, selected) => routeService.cardKinds(route, state.mode, selected),
     }),
-    [localeContext, state.T, state.mode, routeService],
+    /* The reports change what the routes are called. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [localeContext, state.mode, routeService, reports],
   );
 
   /* ---------- routes: the best route is chosen until the rider picks a card ---------- */
   useEffect(() => {
-    const { view, R, T, mode, sel, selPicked } = state;
+    const { view, R, sel, selPicked } = state;
     if (view !== 'dir' || selPicked || !R || R.placeholder) return;
-    const cards = routeService.cardKinds(R, T, mode, sel);
-    const roles = routeService.roles(R, cards, T);
-    const best = cards.find((kind) => {
-      const role = roles.get(kind);
-      return role === 'dry' || role === 'leastWater';
-    });
-    if (best && best !== sel) dispatch({ type: 'setRoute', kind: best, auto: true });
-  }, [state, floodRev, routeService]);
+    const best = routeService.bestKind(R, R.availableKinds);
+    if (best !== sel) dispatch({ type: 'setRoute', kind: best, auto: true });
+  }, [state, routeService, reports]);
 
-  /* ---------- home screen: saved places, the route home, and the forecast answer ---------- */
+  /* ---------- saved places ---------- */
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaces>(readSavedPlaces);
   const savedRef = useRef(savedPlaces);
   savedRef.current = savedPlaces;
-  const [homeRoute, setHomeRoute] = useState<RouteModel | null>(null);
-
-  useEffect(() => {
-    const home = savedPlaces.home;
-    setHomeRoute(null);
-    if (!home || distanceMeters(HOME, home.p) < 60) return;
-    let active = true;
-    const origin: LatLng = [HOME[0], HOME[1]];
-    const modeIndex = state.mode;
-    planLiveRoute({
-      origin_lat: origin[0],
-      origin_lng: origin[1],
-      dest_lat: home.p[0],
-      dest_lng: home.p[1],
-      vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[modeIndex] ?? 'moto',
-      step: 0,
-    }).then((options) => {
-      /* No live route: the home screen falls back to the nearest street, without "on your way home". */
-      if (!active || !options?.length) return;
-      const direct: LatLng[] = [origin, home.p];
-      const km = pathLengthKm(direct);
-      const base: RouteModel = { fast: direct, dry: direct, alt: direct, availableKinds: ['dry'], fk: km, dk: km, ak: km };
-      setHomeRoute(mergeLiveRouteRef.current(base, options, origin, home.p, modeIndex, 0));
-    });
-    return () => {
-      active = false;
-    };
-  }, [savedPlaces.home, homeRev, state.mode]);
-
-  const homeAnswer: HomeSummary = useMemo(
-    () =>
-      homeSummary({
-        spots,
-        origin: [HOME[0], HOME[1]],
-        route: homeRoute,
-        water: (route, kind, step) => routeService.water(route, kind, step),
-        eta: (route, kind, step) => routeService.eta(route, kind, step, state.mode),
-      }),
+  /** Reported streets within 500 m, nearest first. Null without a real position: "near you" must be true. */
+  const nearby = useMemo(() => {
+    if (!hasLiveGpsRef.current || reports.status !== 'ok') return null;
+    return reports.streets
+      .map((street) => ({ street, meters: metersToStreet(HOME, street) }))
+      .filter(({ meters }) => meters <= NEAR_REPORT_M)
+      .sort((a, b) => a.meters - b.meters)
+      .map(({ street }) => street);
+    // homeRev: HOME is updated in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [homeRoute, floodRev, homeRev, state.mode, routeService],
+  }, [reports, homeRev]);
+  /** The nearest live report within 500 m. */
+  const liveNear = useMemo(
+    () => (hasLiveGpsRef.current ? nearestSpot(live.spots, HOME, NEAR_REPORT_M) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [live, homeRev],
   );
-  const homeAnswerRef = useRef(homeAnswer);
-  homeAnswerRef.current = homeAnswer;
-
-  /* "Take Plov Chrok" only when there is a saved home and the map shows no water on that route, per step. */
-  const homeRouteDry = useMemo(
-    () =>
-      FORECAST_STEPS.map((step) => {
-        if (!savedPlaces.home || !homeRoute || homeRoute.placeholder || !homeRoute.availableKinds.includes('dry')) return false;
-        return mapWaterOnRoute(homeRoute.dry, step, spots)?.cm === 0;
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [savedPlaces.home, homeRoute, floodRev],
-  );
-
-  /* Phone: "Next hour" opens the big forecast; tablet and desktop always show it. */
-  const [forecastBig, setForecastBig] = useState(false);
-
-  /* "When to leave": the real routes to the picked place for Now, +15 and +30 min. */
-  const LEAVE_LOADING: LeaveSlot[] = [{ status: 'loading' }, { status: 'loading' }, { status: 'loading' }];
-  const [leaveSlots, setLeaveSlots] = useState<LeaveSlot[]>(LEAVE_LOADING);
-  const leaveReqRef = useRef(0);
-  const leaveFlownRef = useRef(false);
-  const leaveOptions: LeaveOption[] = useMemo(
-    () => leaveSlots.map((slot, step) => bestLeaveOption(slot, step, state.mode, spots, routeService)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [leaveSlots, state.mode, floodRev, routeService],
-  );
-  const leaveOptionsRef = useRef(leaveOptions);
-  leaveOptionsRef.current = leaveOptions;
-  /* The map draws the route picked for the chosen time. */
-  useEffect(() => {
-    if (state.view !== 'leave') return;
-    const option = leaveOptions[Math.min(2, state.T)];
-    if (option?.status !== 'ok') return;
-    if (state.R !== option.route || state.sel !== option.kind) dispatch({ type: 'setLeaveRoute', route: option.route, sel: option.kind });
-    if (!leaveFlownRef.current) {
-      leaveFlownRef.current = true;
-      afterCommit(() =>
-        requestAnimationFrame(() => {
-          if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('leave')[0]);
-          map()?.flyRoute(option.route);
-        }),
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.view, state.T, leaveOptions]);
-
   /* The phone sheet opens small: re-fit it to the answer whenever the answer changes. */
   useEffect(() => {
-    if (stateRef.current.view !== 'explore' || viewport.isWide()) return;
-    afterCommit(() => requestAnimationFrame(() => sheet.setHeight(sheet.snapPoints('explore')[0])));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [homeAnswer.kind, homeAnswer.onWay, homeAnswer.leaveBy, homeAnswer.dryRoute, state.lang]);
-
-  /* "Next hour" / "Show less": the phone sheet grows or shrinks to the panel once it has drawn. */
-  useEffect(() => {
     if (stateRef.current.view !== 'explore' || viewport.isWide()) return undefined;
-    const fit = () => sheet.setHeight(sheet.snapPoints('explore')[0]);
+    let active = true;
+    const fit = () => active && stateRef.current.view === 'explore' && sheet.setHeight(sheet.snapPoints('explore')[0]);
     const frame = requestAnimationFrame(fit);
-    /* The bars grow for 0.25 s; fit once more when they are done. */
-    const timer = window.setTimeout(fit, 320);
+    /* The Khmer font can come after the text, and the text is then a different height. */
+    document.fonts?.ready.then(() => requestAnimationFrame(fit)).catch(() => {});
     return () => {
+      active = false;
       cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forecastBig]);
+  }, [rain.status, rainForecast.status, state.lang, reports.status, nearby?.[0], nearby?.length, live.status, Boolean(liveNear), liveNear?.mixed]);
 
   const savedPin = (kind: SavedKind): Ref | null => {
     const place = savedRef.current[kind];
@@ -818,9 +773,8 @@ export function useDashboard() {
     origin: LatLng,
     dest: LatLng,
     modeIndex?: number,
-    stepIndex?: number,
   ): RouteModel => {
-    /* No route from the planner: keep it a placeholder. A straight line would look "dry" when nothing is known. */
+    /* No route from the planner: keep it a placeholder. A straight line is not a road. */
     if (!liveOptions?.some((o) => o.coordinates.length >= 2)) return { ...currentBase, placeholder: true };
     const dryOpt = liveOptions.find((o) => o.kind === 'dry');
     const fastOpt = liveOptions.find((o) => o.kind === 'fast');
@@ -848,29 +802,22 @@ export function useDashboard() {
       fast: fastPts,
       alt: altPts,
       etaMode: modeIndex,
-      etaStep: stepIndex,
       ...(dryOpt && dryOpt.coordinates.length >= 2
         ? {
             dk: dryOpt.distance_km,
-            congD: dryOpt.segment_congestion,
             etaD: dryOpt.eta_min,
-            waterD: dryOpt.max_water_cm,
           }
         : {}),
       ...(fastOpt && fastOpt.coordinates.length >= 2
         ? {
             fk: fastOpt.distance_km,
-            congF: fastOpt.segment_congestion,
             etaF: fastOpt.eta_min,
-            waterF: fastOpt.max_water_cm,
           }
         : {}),
       ...(altOpt && altOpt.coordinates.length >= 2
         ? {
             ak: altOpt.distance_km,
-            congA: altOpt.segment_congestion,
             etaA: altOpt.eta_min,
-            waterA: altOpt.max_water_cm,
           }
         : {}),
     };
@@ -881,7 +828,6 @@ export function useDashboard() {
         targetRef: Ref,
         baseRoute: RouteModel,
         modeIndex: number,
-        stepIndex: number,
         opts?: { debounceMs?: number; holdMs?: number; refit?: boolean },
       ) => void)
     | null
@@ -891,7 +837,6 @@ export function useDashboard() {
     targetRef: Ref,
     baseRoute: RouteModel,
     modeIndex: number,
-    stepIndex: number,
     opts: { debounceMs?: number; holdMs?: number; refit?: boolean } = {},
   ) => {
     const { debounceMs = 0, holdMs = 0, refit = false } = opts;
@@ -914,7 +859,6 @@ export function useDashboard() {
           dest_lat: dest[0],
           dest_lng: dest[1],
           vehicle,
-          step: stepIndex,
         }).then((liveOptions) => {
           if (reqId !== routeReqRef.current) return;
           const elapsed = performance.now() - startedAt;
@@ -924,7 +868,7 @@ export function useDashboard() {
             setRouteLoading(false);
             if (stateRef.current.view !== 'dir') return;
             const currentBase = stateRef.current.R ?? baseRoute;
-            const nextRoute = mergeLiveRoute(currentBase, liveOptions, origin, dest, modeIndex, stepIndex);
+            const nextRoute = mergeLiveRoute(currentBase, liveOptions, origin, dest, modeIndex);
             dispatch({ type: 'updateRoute', route: nextRoute });
             afterCommit(() => {
               /* Size the sheet first: the camera frames the route above the sheet's final height. */
@@ -986,49 +930,39 @@ export function useDashboard() {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('place')[1]);
           });
-          map()?.flyTo(rec.p, ref.kind === 's' ? 0.8 : 1);
+          map()?.flyTo(rec.p);
         });
       },
 
-      focusLocation(latLng: LatLng) {
-        trackUserAction('focus_flood_zone', {}, latLng);
-        userMovedMapRef.current = true;
-        if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
-        map()?.flyTo(latLng, 0.8);
-      },
-
       /** Returns the new route, or null when the destination is where you already are. */
-      openDirections(target?: Ref, step: number = stateRef.current.T, sel?: RouteKind): RouteModel | null {
+      openDirections(target?: Ref): RouteModel | null {
         const ref = target ?? stateRef.current.cur ?? DEFAULT_TARGET;
         const destRec = resolveRecord(ref);
-        const t = copyFor(stateRef.current.lang);
         if (distanceMeters(HOME, destRec.p) < 60) {
-          showToast(t.yourLoc);
+          showToast(startName());
           return null;
         }
         trackUserAction(
           'plan_route',
-          { dest: destRec.n, vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[stateRef.current.mode] ?? 'moto', step },
+          { dest: destRec.n, vehicle: (['moto', 'car', 'tuk', 'walk'] as const)[stateRef.current.mode] ?? 'moto' },
           destRec.p,
         );
-        void loadRouteWater();
         setStartingNav(false);
         const route: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };
-        if (step !== stateRef.current.T) dispatch({ type: 'setStep', step });
-        dispatch({ type: 'openDirections', ref, route, sel, wide: viewport.isWide() });
+        dispatch({ type: 'openDirections', ref, route, wide: viewport.isWide() });
         /* Fit tightly to DirectionsPanel content after React lays out #top + #pane so there is zero blank space. */
         afterCommit(() => {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('dir')[1]);
           });
         });
-        scheduleLiveRouteFnRef.current(ref, route, stateRef.current.mode, step, { holdMs: 0, refit: true });
+        scheduleLiveRouteFnRef.current(ref, route, stateRef.current.mode, { holdMs: 0, refit: true });
         return route;
       },
 
       retryDirections() {
-        const { cur, R, mode, T } = stateRef.current;
-        if (cur && R) scheduleLiveRouteFnRef.current(cur, R, mode, T, { refit: true });
+        const { cur, R, mode } = stateRef.current;
+        if (cur && R) scheduleLiveRouteFnRef.current(cur, R, mode, { refit: true });
       },
 
       openDefaultDirections() {
@@ -1053,21 +987,6 @@ export function useDashboard() {
       },
 
       startCurrentNavigation() {
-        const { R, sel, T, mode } = stateRef.current;
-        const water = R ? routeService.water(R, sel, T) : null;
-        if (water && isTooDeep(water.cm, mode)) {
-          setTooDeep(water);
-          return;
-        }
-        commandsRef.current.startNavigation();
-      },
-
-      closeTooDeep() {
-        setTooDeep(null);
-      },
-
-      rideAnyway() {
-        setTooDeep(null);
         commandsRef.current.startNavigation();
       },
 
@@ -1076,7 +995,7 @@ export function useDashboard() {
         const destRec = resolveRecord(ref);
         const t = copyFor(stateRef.current.lang);
         if (distanceMeters(HOME, destRec.p) < 60) {
-          showToast(t.yourLoc);
+          showToast(startName());
           return;
         }
         if (!map()?.init()) {
@@ -1084,7 +1003,6 @@ export function useDashboard() {
           return;
         }
         /* Request compass permission synchronously inside the user tap gesture (required on iOS Safari). */
-        void loadRouteWater();
         startCompassWatch();
         if (routeDebounceRef.current !== null) {
           window.clearTimeout(routeDebounceRef.current);
@@ -1092,11 +1010,10 @@ export function useDashboard() {
         }
         const reqId = ++routeReqRef.current;
         const modeIndex = stateRef.current.mode;
-        const stepIndex = stateRef.current.T;
         const vehicle = (['moto', 'car', 'tuk', 'walk'] as const)[modeIndex] ?? 'moto';
         const baseRoute = routeService.buildRoute(ref);
         setStartingNav(true);
-        trackUserAction('plan_route', { dest: destRec.n, vehicle, step: stepIndex }, destRec.p);
+        trackUserAction('plan_route', { dest: destRec.n, vehicle }, destRec.p);
         ensureLiveOriginRef.current().then((origin) => {
           if (!mountedRef.current || reqId !== routeReqRef.current) return;
           planLiveRoute({
@@ -1105,11 +1022,10 @@ export function useDashboard() {
             dest_lat: destRec.p[0],
             dest_lng: destRec.p[1],
             vehicle,
-            step: stepIndex,
           }).then((liveOptions) => {
             if (!mountedRef.current || reqId !== routeReqRef.current) return;
             setStartingNav(false);
-            const finalRoute = mergeLiveRouteRef.current(baseRoute, liveOptions, origin, destRec.p, modeIndex, stepIndex);
+            const finalRoute = mergeLiveRouteRef.current(baseRoute, liveOptions, origin, destRec.p, modeIndex);
             if (finalRoute.placeholder) {
               /* Directions says the route could not load and offers another try. */
               dispatch({ type: 'openDirections', ref, route: finalRoute, wide: viewport.isWide() });
@@ -1120,9 +1036,7 @@ export function useDashboard() {
               });
               return;
             }
-            const initialKind: RouteKind = finalRoute.availableKinds.includes('dry')
-              ? 'dry'
-              : (finalRoute.availableKinds[0] ?? 'dry');
+            const initialKind = routeService.bestKind(finalRoute, finalRoute.availableKinds);
             dispatch({ type: 'openDirections', ref, route: finalRoute, sel: initialKind, wide: viewport.isWide() });
             commandsRef.current.startNavigation(finalRoute, initialKind);
           });
@@ -1137,13 +1051,56 @@ export function useDashboard() {
         setNavTick((tick) => tick + 1);
       },
 
-      /** Saves a road report for the place where this trip ended. */
-      reportRoad(report: FloodReport): Promise<boolean> {
-        const { cur } = stateRef.current;
-        if (!cur) return Promise.resolve(false);
-        const place = resolveRecord(cur);
-        return sendFloodReport(report, place.n, place.p);
+      /** The rider always puts the pin on the road. It starts at their own place when GPS knows it. */
+      async reportRoad(report: FloodReport): Promise<ReportResult | 'noPlace' | 'cancelled'> {
+        const demo = demoOnRef.current;
+        const controller = mapController.current;
+        let at: LatLng | null = null;
+        if (controller?.middle()) {
+          const { follow } = stateRef.current;
+          dispatch({ type: 'setFollow', follow: false });
+          userMovedMapRef.current = true;
+          controller.startPin(lastPin.current ?? (hasLiveGpsRef.current ? [HOME[0], HOME[1]] : null));
+          setReportStep('pin');
+          at = await new Promise<LatLng | null>((resolve) => {
+            pinDone.current = resolve;
+          });
+          pinDone.current = null;
+          lastPin.current = at;
+          dispatch({ type: 'setFollow', follow });
+          setReportStep(null);
+          if (!at) return 'cancelled';
+        } else {
+          /* No map to put a pin on: only an exact GPS point will do. */
+          setReportStep('locating');
+          const fix = await currentFix();
+          setReportStep(null);
+          at = fix && fix.accuracyM <= GOOD_FIX_M ? fix.at : null;
+          if (!at && !demo) return 'noPlace';
+        }
+        const result = await deliverReport(report, at, demo, sendFloodReport, setDemoSpot);
+        if (result === 'saved') lastPin.current = null;
+        return result;
       },
+      /** Turning it off removes every simulated report. */
+      toggleDemo() {
+        setDemoOn(!demoOnRef.current);
+        setDemoSpot(null);
+        if (stateRef.current.card === 'demo') dispatch({ type: 'closeCard' });
+      },
+      openDemoCard() {
+        dispatch({ type: 'openCard', card: 'demo' });
+        userMovedMapRef.current = true;
+        afterCommit(() => {
+          const card = document.querySelector<HTMLElement>('.street-card');
+          const top = topRef.current?.getBoundingClientRect().bottom ?? 0;
+          const spot = demoSpotRef.current;
+          if (spot) map()?.showAboveCard(spot.at, top, card?.offsetHeight ?? 0);
+        });
+      },
+      addSecondDemoRider: () => setDemoSpot((spot) => spot && withSecondRider(spot, Date.now())),
+      usePin: () => pinDone.current?.(mapController.current?.middle() ?? null),
+      cancelPin: () => pinDone.current?.(null),
 
       exitNavigation() {
         nav.current = { path: null, progress: 0, arrived: false };
@@ -1190,7 +1147,7 @@ export function useDashboard() {
             requestAnimationFrame(() => {
               if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('place')[1]);
             });
-            map()?.flyTo(pin, cur.kind === 's' ? 0.8 : 1);
+            map()?.flyTo(pin);
           });
           return;
         }
@@ -1217,37 +1174,9 @@ export function useDashboard() {
       setQuery: (query: string) => dispatch({ type: 'setQuery', query }),
 
       searchFocused() {
-        if (stateRef.current.view === 'leave') {
-          dispatch({ type: 'enterSearch', purpose: 'destination', returnTo: 'explore' });
-          return;
-        }
         if (stateRef.current.view !== 'search') {
           dispatch({ type: 'enterSearch', purpose: 'place', returnTo: 'explore' });
         }
-      },
-
-      selectStep(step: number, fromStorm: boolean) {
-        if (step === stateRef.current.T) return;
-        trackUserAction('switch_duration', { step, minutes: step * 15 }, HOME);
-        dispatch({ type: 'setStep', step });
-        if (fromStorm) showToast(stormMessage(copyFor(stateRef.current.lang), step));
-        if (stateRef.current.view === 'dir' && stateRef.current.cur) {
-          const ref = stateRef.current.cur;
-          const baseRoute = stateRef.current.R ?? routeService.buildRoute(ref);
-          scheduleLiveRouteFnRef.current(ref, baseRoute, stateRef.current.mode, step, { debounceMs: 280, holdMs: 1800 });
-        }
-      },
-
-      selectStormStep(step: number) {
-        commandsRef.current.selectStep(step, true);
-      },
-
-      selectPanelStep(step: number) {
-        commandsRef.current.selectStep(step, false);
-        if (stateRef.current.view !== 'explore') return;
-        /* The card names one flood place: keep that place on the map while its water rises. */
-        const { spot } = forecastFocus(homeAnswerRef.current.header, spots);
-        if (spot !== null) map()?.showPlace(spots[spot].p);
       },
 
       selectCategory(index: number) {
@@ -1270,7 +1199,7 @@ export function useDashboard() {
         if (stateRef.current.view === 'dir' && stateRef.current.cur) {
           const ref = stateRef.current.cur;
           const baseRoute = stateRef.current.R ?? routeService.buildRoute(ref);
-          scheduleLiveRouteFnRef.current(ref, baseRoute, mode, stateRef.current.T, { debounceMs: 220, holdMs: 1800 });
+          scheduleLiveRouteFnRef.current(ref, baseRoute, mode, { debounceMs: 220, holdMs: 1800 });
         }
       },
 
@@ -1285,6 +1214,19 @@ export function useDashboard() {
       },
 
       closeLayerPanel: () => dispatch({ type: 'closeLayerPanel' }),
+
+      closeCard: () => dispatch({ type: 'closeCard' }),
+
+      /** A street picked in the search list: show it on the map with its card. */
+      openStreet(index: number) {
+        const current = reportsRef.current;
+        if (current.status !== 'ok') return;
+        const longest = [...current.streets[index].parts].sort((a, b) => b.length - a.length)[0];
+        if (!stateRef.current.lay.reported) dispatch({ type: 'toggleLayer', name: 'reported' });
+        dispatch({ type: 'openCard', card: index });
+        userMovedMapRef.current = true;
+        afterCommit(() => map()?.flyTo(longest[Math.floor(longest.length / 2)]));
+      },
 
       toggleLayersShortcut() {
         const { view, showLay } = stateRef.current;
@@ -1301,7 +1243,6 @@ export function useDashboard() {
         showToast(saved[cur.kind + cur.i] ? '—' : copyFor(stateRef.current.lang).saved);
       },
 
-      toggleAlert: () => dispatch({ type: 'toggleAlert' }),
       recenter: () => dispatch({ type: 'setFollow', follow: true }),
 
       toggleLanguage() {
@@ -1314,7 +1255,7 @@ export function useDashboard() {
         dispatch({ type: 'setDrawer', open: !stateRef.current.drawerOpen });
         const { view, cur, R } = stateRef.current;
         afterCommit(() => {
-          if (view === 'place' && cur) map()?.flyTo(resolveRecord(cur).p, cur.kind === 's' ? 0.8 : 1);
+          if (view === 'place' && cur) map()?.flyTo(resolveRecord(cur).p);
           else if (view === 'dir' && R) map()?.flyRoute(R);
         });
       },
@@ -1338,9 +1279,9 @@ export function useDashboard() {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
           });
-          map()?.flyTo(HOME, 0.85);
+          map()?.home(false, HOME);
         });
-        startGpsWatch(true, true);
+        startGpsWatch(true);
       },
 
       locate() {
@@ -1394,63 +1335,9 @@ export function useDashboard() {
         if (stateRef.current.showLay) dispatch({ type: 'closeLayerPanel' });
         setAccountMode((mode) => trigger === 'hover' ? mode ?? 'hover' : mode === 'press' ? null : 'press');
       },
-      toggleForecastBig() {
-        setForecastBig((big) => !big);
-      },
-
-      /** Loads the map water for a step, so Play can show it without a blink. */
-      preloadStep(step: number): Promise<void> {
-        return map()?.preloadStep(step) ?? Promise.resolve();
-      },
-
       openSaved(kind: SavedKind) {
         const ref = savedPinRef.current(kind);
-        if (ref) commandsRef.current.openLeave(ref);
-      },
-
-      /** "When to leave" for a place picked from "Where to?": loads the real routes for Now, +15 and +30 min. */
-      openLeave(ref: Ref) {
-        const dest = resolveRecord(ref).p;
-        if (distanceMeters(HOME, dest) < 60) {
-          showToast(copyFor(stateRef.current.lang).yourLoc);
-          return;
-        }
-        void loadRouteWater();
-        const req = ++leaveReqRef.current;
-        leaveFlownRef.current = false;
-        const base: RouteModel = { ...routeService.buildRoute(ref), placeholder: true };
-        const modeIndex = stateRef.current.mode;
-        const vehicle = (['moto', 'car', 'tuk', 'walk'] as const)[modeIndex] ?? 'moto';
-        trackUserAction('plan_leave', { dest: resolveRecord(ref).n, vehicle }, dest);
-        setLeaveSlots([{ status: 'loading' }, { status: 'loading' }, { status: 'loading' }]);
-        dispatch({ type: 'openLeave', ref, route: base, wide: viewport.isWide() });
-        afterCommit(() => {
-          requestAnimationFrame(() => {
-            if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('leave')[0]);
-          });
-        });
-        ensureLiveOriginRef.current().then((origin) => {
-          [0, 1, 2].forEach((step) => {
-            planLiveRoute({ origin_lat: origin[0], origin_lng: origin[1], dest_lat: dest[0], dest_lng: dest[1], vehicle, step }).then((options) => {
-              if (req !== leaveReqRef.current) return;
-              /* No route from the planner: say so. A straight line would look "dry" when nothing is known. */
-              const ok = Boolean(options?.some((o) => o.coordinates.length >= 2));
-              const slot: LeaveSlot = ok
-                ? { status: 'ok', route: mergeLiveRouteRef.current(base, options, origin, dest, modeIndex, step) }
-                : { status: 'fail' };
-              setLeaveSlots((prev) => prev.map((old, i) => (i === step ? slot : old)));
-            });
-          });
-        });
-      },
-
-      /** The last button of "When to leave": the normal route screen with that time and route chosen. */
-      viewLeaveRoute() {
-        const live = stateRef.current;
-        const step = Math.min(2, live.T);
-        const option = leaveOptionsRef.current[step];
-        if (live.view !== 'leave' || !live.cur || option?.status !== 'ok') return;
-        commandsRef.current.openDirections(live.cur, step, option.kind);
+        if (ref) commandsRef.current.openDirections(ref);
       },
 
       addSaved(kind: SavedKind) {
@@ -1577,10 +1464,19 @@ export function useDashboard() {
     accountMode,
     syncPlaceLabels,
     accountOpen: accountMode !== null,
-    home: { answer: homeAnswer, saved: savedPlaces, updatedAt: floodUpdatedAt },
-    forecast: { big: forecastBig, homeRouteDry },
-    leave: { options: leaveOptions },
-    tooDeep,
+    home: { saved: savedPlaces },
+    rain,
+    rainForecast,
+    floodSim,
+    reports,
+    live,
+    liveNear,
+    demoOn,
+    demoSpot,
+    reportStep,
+    nearby,
+    refreshReports,
+    areaStatus: { districts: districts.status, lostWater: lostWater.status },
     appRef,
     commands,
     dirTopRef,

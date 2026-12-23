@@ -1,8 +1,7 @@
 # Chrok frontend
 
 React + TypeScript + Vite frontend for Chrok’s flood-aware Phnom Penh routing
-prototype. This repository currently contains only the static frontend; its
-forecast and route values are bundled demo data.
+app. Flood information comes only from the reports in `public/map-data/`.
 
 ## Commands
 
@@ -12,6 +11,7 @@ Run these from `frontend/`:
 pnpm install
 pnpm dev
 pnpm typecheck
+pnpm test
 pnpm build
 pnpm preview
 ```
@@ -41,10 +41,10 @@ the same tab stays signed in. Other temporary map state remains in memory.
 | `src/pages/LoginPage/` | Auth screens, validation, OTP, Google dialog, ambient UI |
 | `src/pages/MapPage/` | Map UI, reducer, commands, panels, sheet/drawer, navigation HUD |
 | `src/lib/map/` | MapLibre controller, camera, layers, markers and navigation simulation |
-| `src/lib/` | Flood-risk, geometry and route-service logic |
+| `src/lib/` | Rain, geometry and route-service logic |
 | `src/hooks/` | Session, theme, toast, viewport and bottom-sheet hooks |
-| `src/services/` | Backend seams for auth, session and flood data |
-| `src/data/` | Bundled places, flood spots, traffic roads and fallback routes |
+| `src/services/` | Backend seams for auth, session, places and rain |
+| `src/data/` | Bundled places |
 | `src/i18n/` | English/Khmer copy and formatting |
 | `src/styles/` | Preserved auth and map styles |
 | `public/` | Manifest, service worker and app icon |
@@ -65,14 +65,12 @@ A future adapter must implement the interface in `authTypes.ts`. Production
 authentication should use secure, HTTP-only cookies; never place tokens or
 credentials in `chrok-session`.
 
-### Flood predictions and routes
+### Rain and routes
 
-`src/services/floodData.ts` currently exports bundled demo data. A future model
-API can replace the flood depths at +0/+15/+30/+45 minutes and route paths
-without changing the panels or MapLibre layer components. `routeService.ts`
-owns route building, ETA and maximum-water calculations.
-
-No rainfall/routing backend is connected in this frontend release.
+Rain, places and routes come from the backend (`src/services/apiClient.ts`).
+The backend also sends flood depths and traffic. They come from models trained
+on random numbers, so the app does not use them. `routeService.ts` names the
+routes and their times.
 
 ## PWA and deployment
 

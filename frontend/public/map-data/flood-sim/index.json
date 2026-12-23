@@ -1,0 +1,122 @@
+{
+ "bounds": [
+  104.78,
+  11.45,
+  104.97,
+  11.65
+ ],
+ "storms_mm": [
+  30,
+  60,
+  105
+ ],
+ "storm_hours": 2,
+ "minutes": [
+  60,
+  90,
+  120,
+  150,
+  180,
+  210,
+  240
+ ],
+ "free_run": 0.43,
+ "fitted_streets": [
+  {
+   "street": "Borey Santepheap II Road",
+   "reported_m": 0.5,
+   "simulated_m": 0.5,
+   "ground_change_m": -2.43
+  },
+  {
+   "street": "Street 161",
+   "reported_m": 0.5,
+   "simulated_m": 0.24,
+   "ground_change_m": -4.3
+  },
+  {
+   "street": "Street 69BT",
+   "reported_m": 0.5,
+   "simulated_m": 0.5,
+   "ground_change_m": -1.82
+  },
+  {
+   "street": "Street 54R",
+   "reported_m": 0.35,
+   "simulated_m": 0.35,
+   "ground_change_m": -1.44
+  },
+  {
+   "street": "Russian Blvd",
+   "reported_m": 0.35,
+   "simulated_m": 0.19,
+   "ground_change_m": -4.04
+  },
+  {
+   "street": "Street 371",
+   "reported_m": 0.35,
+   "simulated_m": 0.35,
+   "ground_change_m": -2.25
+  },
+  {
+   "street": "Street 182",
+   "reported_m": 0.25,
+   "simulated_m": 0.25,
+   "ground_change_m": -1.32
+  },
+  {
+   "street": "Street 528",
+   "reported_m": 0.25,
+   "simulated_m": 0.25,
+   "ground_change_m": -0.84
+  },
+  {
+   "street": "Unnamed road, Dangkor",
+   "reported_m": 0.25,
+   "simulated_m": 0.25,
+   "ground_change_m": -0.86
+  },
+  {
+   "street": "Street 2002",
+   "reported_m": 0.25,
+   "simulated_m": 0.27,
+   "ground_change_m": -0.74
+  },
+  {
+   "street": "Street 23",
+   "reported_m": 0.25,
+   "simulated_m": 0.25,
+   "ground_change_m": -0.64
+  },
+  {
+   "street": "Street 257",
+   "reported_m": 0.25,
+   "simulated_m": 0.25,
+   "ground_change_m": -0.51
+  },
+  {
+   "street": "National Road 5, Km 6",
+   "reported_m": 0.1,
+   "simulated_m": 0.09,
+   "ground_change_m": -4.09
+  },
+  {
+   "street": "Norodom Blvd (St. 41)",
+   "reported_m": 0.1,
+   "simulated_m": 0.1,
+   "ground_change_m": -0.54
+  },
+  {
+   "street": "Near Tang Krosang Market",
+   "reported_m": 0.1,
+   "simulated_m": 0.11,
+   "ground_change_m": -0.76
+  },
+  {
+   "street": "National Road 4, Chom Chau flyover",
+   "reported_m": 0.5,
+   "simulated_m": 0.51,
+   "ground_change_m": -2.05
+  }
+ ]
+}

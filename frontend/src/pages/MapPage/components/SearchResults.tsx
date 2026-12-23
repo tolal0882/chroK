@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../../components/Icon';
-import { formatDistance } from '../../../i18n';
+import { formatDistance, whenInLanguage } from '../../../i18n';
 import { distanceMeters } from '../../../lib/geometry';
+import { metersToStreet, type Reports } from '../../../lib/reportedStreets';
 import { fetchNearbyPlaces, searchLivePlaces, type RemotePlace } from '../../../services/apiClient';
 import type { SavedKind, SavedPlaces } from '../../../lib/savedPlaces';
-import { HOME, places, setCustomPin, shelters, spots } from '../../../services/floodData';
+import { HOME, places, setCustomPin, shelters } from '../../../services/floodData';
 import type { AppState, Lang, Ref, Shelter } from '../../../types';
 import { useLocale } from '../ViewContext';
 import { PlaceRow } from './PlaceRow';
@@ -12,11 +13,6 @@ import { PlaceRow } from './PlaceRow';
 const ALL_PLACE_AND_SHELTER_REFS: Ref[] = [
   ...places.map((_, i): Ref => ({ kind: 'p', i })).filter((ref) => ref.i > 0),
   ...shelters.map((_, i): Ref => ({ kind: 'h', i })),
-];
-
-const ALL_SEARCH_REFS: Ref[] = [
-  ...ALL_PLACE_AND_SHELTER_REFS,
-  ...spots.map((_, i): Ref => ({ kind: 's', i })),
 ];
 
 const RECENT_REFS: Ref[] = [1, 2, 3, 4, 5, 6].map((i) => ({ kind: 'p', i }));
@@ -34,6 +30,9 @@ const QUICK_CATEGORIES: { id: string; en: string; km: string }[] = [
   { id: 'hospital', en: 'Hospitals', km: 'មន្ទីរពេទ្យ' },
   { id: 'fuel', en: 'Fuel', km: 'សាំង' },
 ];
+
+/** Streets people reported. Only for looking around: a long street is not a destination. */
+const REPORTED_CAT = 'reported';
 
 const CATEGORY_PREVIEW_SIZE = 3;
 
@@ -89,12 +88,14 @@ interface SearchResultsProps {
   saved?: SavedPlaces;
   onOpenSaved?: (kind: SavedKind) => void;
   onAddSaved?: (kind: SavedKind) => void;
+  reports: Reports;
+  onOpenStreet: (index: number) => void;
 }
 
 const SAVED_KINDS: SavedKind[] = ['home', 'work'];
 
 /** The full-screen search panel: quick category discovery, local matches, and live 7,500+ Phnom Penh POI search. */
-export const SearchResults = memo(function SearchResults({ open, wide, query, purpose, onOpen, saved, onOpenSaved, onAddSaved }: SearchResultsProps) {
+export const SearchResults = memo(function SearchResults({ open, wide, query, purpose, onOpen, saved, onOpenSaved, onAddSaved, reports, onOpenStreet }: SearchResultsProps) {
   const view = useLocale();
   const { copy, lang, homeRev } = view;
   const needle = query.trim().toLowerCase();
@@ -115,7 +116,7 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
   }, [open]);
 
   useEffect(() => {
-    if (!open || needle || (!selectedCat && !browseDestinations) || selectedCat === SHELTER_CAT) {
+    if (!open || needle || (!selectedCat && !browseDestinations) || selectedCat === SHELTER_CAT || selectedCat === REPORTED_CAT) {
       setNearbyHits([]);
       setLoadingNearby(false);
       return;
@@ -172,13 +173,12 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
 
   const localResults = useMemo(() => {
     if (!open || !needle) return [];
-    const pool = purpose === 'place' || purpose === 'destination' ? ALL_SEARCH_REFS : ALL_PLACE_AND_SHELTER_REFS;
-    return pool.filter((ref) => {
+    return ALL_PLACE_AND_SHELTER_REFS.filter((ref) => {
       const record = view.resolve(ref);
       const kind = ref.kind === 'h' ? copy.type[(record as Shelter).ty] : '';
       return `${record.n} ${record.k} ${'sub' in record ? record.sub || '' : ''} ${kind}`.toLowerCase().includes(needle);
     });
-  }, [open, needle, purpose, view, copy]);
+  }, [open, needle, view, copy]);
 
   const filteredRemote = useMemo(() => {
     if (!open || !needle || !remoteHits.length) return [];
@@ -197,6 +197,16 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
               {copy.allCategories}
             </button>
           )}
+          {purpose === 'place' && (
+            <button
+              type="button"
+              className="spanel-cat"
+              aria-pressed={selectedCat === REPORTED_CAT}
+              onClick={() => setSelectedCat((cur) => (cur === REPORTED_CAT ? null : REPORTED_CAT))}
+            >
+              {copy.reportedFloods}
+            </button>
+          )}
           {QUICK_CATEGORIES.map((c) => (
             <button
               key={c.id}
@@ -209,7 +219,32 @@ export const SearchResults = memo(function SearchResults({ open, wide, query, pu
             </button>
           ))}
         </div>
-        {selectedCat && !browseDestinations ? (
+        {selectedCat === REPORTED_CAT ? (
+          <>
+            <div className="sec">{copy.lReported}</div>
+            {reports.status === 'ok' ? (
+              <div className="list">
+                {reports.streets
+                  .map((street, index) => ({ street, index, meters: metersToStreet(HOME, street) }))
+                  .sort((a, b) => a.meters - b.meters)
+                  .map(({ street, index, meters }) => (
+                    <button key={index} type="button" className="row" onClick={() => onOpenStreet(index)}>
+                      <span className="ic">
+                        <Icon name="drop" />
+                      </span>
+                      <span>
+                        <span className="t">{street.street}</span>
+                        <span className="m">{copy.depthWord[street.depth]}, {whenInLanguage(lang, street.when)}</span>
+                      </span>
+                      <span className="r">{formatDistance(lang, meters)}</span>
+                    </button>
+                  ))}
+              </div>
+            ) : (
+              <div className="sub" role="status">{reports.status === 'failed' ? copy.reportsFailed : copy.reportsLoading}</div>
+            )}
+          </>
+        ) : selectedCat && !browseDestinations ? (
           <>
             <div className="sec">{lang === 'km' ? activeCatMeta?.km : activeCatMeta?.en}</div>
             <div className="list">

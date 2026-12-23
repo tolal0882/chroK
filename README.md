@@ -3,19 +3,21 @@
 [Open Chrok on the web](https://chrok.vercel.app/) · [Open fullscreen in Telegram](https://t.me/chrok_main_bot?startapp&mode=fullscreen)
 
 Chrok is a mobile-first, flood-aware navigation app for Phnom Penh. It shows
-predicted street flooding, compares a fast route with a drier one, finds
+streets where people reported flooding, compares routes, finds
 covered shelter nearby, and guides riders turn by turn, in English and Khmer.
 
 ## Features
 
-- **Flood map:** street-shaped flood areas, rain radar, and a draggable
-  forecast timeline from `Now` to `+60` minutes.
-- **Waterline gauge:** flood depth shown against your vehicle (motorbike,
-  car, tuk-tuk, or walking) instead of raw centimetres.
-- **Flood-aware routing:** a best route ("Plov Chrok"), a fastest route, and
-  a balanced alternative, each with its maximum expected water depth.
-- **Navigation:** turn-by-turn guidance from your live GPS position, with a
-  Water Ahead display for flooded stretches on the route.
+- **Reported flooding:** streets from a survey and the news, coloured by the
+  depth people reported. A street with no report may still be flooded.
+- **Live rain:** rain now, and a forecast for the next 3 hours, from Open-Meteo.
+- **Live reports:** riders report water, a blocked road, receded water or a dry
+  road. The map shows spots reported wet or blocked in the last 3 hours. Reports
+  do not change routes.
+- **Routing:** up to three ways to a place. The one with at least 100 m less on
+  reported streets than the shortest is called "Plov Chrok". Each route names
+  the reported streets it avoids or uses.
+- **Navigation:** turn-by-turn guidance from your live GPS position.
 - **Places:** search across about 7,500 Phnom Penh places, plus nearby
   shelters, petrol stations, and markets.
 - **Map styles:** the custom Chrok Monsoon style (Monsoon Mist by day,
@@ -35,7 +37,7 @@ The backend loads a road graph of Greater Phnom Penh (about 142k nodes) and
 small neural models for rainfall, flood depth, traffic, flood impact, and
 route cost. It refreshes live weather from Open-Meteo and serves flood,
 traffic, place, routing, and auth endpoints. Postgres and Redis are optional;
-without them the backend uses built-in fallbacks.
+without them the backend uses built-in fallbacks. Rider road reports need both.
 
 The training and data-building scripts live in `backend/pipeline/`.
 
@@ -57,7 +59,7 @@ cd frontend
 VITE_API_URL=http://localhost:8000 pnpm dev
 ```
 
-Other useful commands: `pnpm typecheck`, `pnpm build`, `pnpm preview`.
+Other useful commands: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm preview`.
 
 ### Backend
 
@@ -73,6 +75,14 @@ cd rust_core && VIRTUAL_ENV=../.venv ../.venv/bin/maturin develop --release --uv
 ```
 
 Check it at http://localhost:8000/health.
+
+Run the backend tests (they need no database):
+
+```bash
+cd backend
+uv pip install -p .venv pytest
+.venv/bin/python -m pytest
+```
 
 To run the backend with Postgres and Redis instead, use Docker:
 

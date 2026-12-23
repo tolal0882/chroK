@@ -6,12 +6,18 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.routes.auth import verify_bearer_token
+from app.routes.auth import limited, verify_bearer_token
+from app.services.street_reports import DEPTH, DRY, WET
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 _MAX_PAYLOAD_BYTES = 8192
 _MAX_FIELD_LEN = 128
+
+# Our own choice, not measured. Many phones can share one IP address, so that limit is wider.
+_REPORT_WINDOW_S = 600
+_REPORTS_PER_ACCOUNT = 10
+_REPORTS_PER_IP = 30
 
 
 class TrackEventRequest(BaseModel):
@@ -37,6 +43,34 @@ def _redact_event(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _flood_report(req: TrackEventRequest) -> dict[str, Any]:
+    """The parts of a road report we keep. Anything else the browser sent is dropped."""
+    kind, depth = req.payload.get("kind"), req.payload.get("depth")
+    if req.lat is None or req.lng is None:
+        raise HTTPException(status_code=422, detail="a report needs lat and lng")
+    if not isinstance(kind, str) or kind not in WET | DRY:
+        raise HTTPException(status_code=422, detail="unknown report kind")
+    if depth is not None and (kind != "water" or not isinstance(depth, str) or depth not in DEPTH):
+        raise HTTPException(status_code=422, detail="unknown report depth")
+    return {"kind": kind, "depth": depth, "demo": bool(req.payload.get("demo"))}
+
+
+async def _limit_reports(request: Request) -> None:
+    """Slows down fake reports. It cannot stop them: the browser makes its own session id."""
+    st = request.app.state.chrok
+    # Railway puts the rider's own address in X-Real-IP. Without it every rider would share the proxy's address.
+    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+    try:
+        uid = await verify_bearer_token(request)
+        blocked = await limited(st.redis, f"report-ip:{ip}", _REPORTS_PER_IP, _REPORT_WINDOW_S)
+        if uid is not None:
+            blocked = await limited(st.redis, f"report-user:{uid}", _REPORTS_PER_ACCOUNT, _REPORT_WINDOW_S) or blocked
+    except Exception:
+        raise HTTPException(status_code=503, detail="reports_unavailable")
+    if blocked:
+        raise HTTPException(status_code=429, detail="rate_limit")
+
+
 @router.post("/track")
 async def track(request: Request, req: TrackEventRequest) -> dict:
     st = request.app.state.chrok
@@ -50,8 +84,13 @@ async def track(request: Request, req: TrackEventRequest) -> dict:
     if req.lng is not None and (not math.isfinite(req.lng) or not (-180.0 <= req.lng <= 180.0)):
         raise HTTPException(status_code=422, detail="lng must be a finite number between -180 and 180")
 
+    payload = req.payload
+    if action == "flood_report":
+        payload = _flood_report(req)
+        await _limit_reports(request)
+
     try:
-        payload_str = json.dumps(req.payload, allow_nan=False)
+        payload_str = json.dumps(payload, allow_nan=False)
     except (TypeError, ValueError):
         raise HTTPException(status_code=422, detail="payload must be valid JSON with finite numbers")
     if len(payload_str.encode("utf-8")) > _MAX_PAYLOAD_BYTES:
@@ -82,7 +121,7 @@ async def track(request: Request, req: TrackEventRequest) -> dict:
                 "action": action,
                 "lat": req.lat,
                 "lng": req.lng,
-                "payload": req.payload,
+                "payload": payload,
             }, allow_nan=False)
             async with st.redis.pipeline(transaction=False) as pipe:
                 pipe.lpush("chrok:events:recent", entry)

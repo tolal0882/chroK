@@ -51,10 +51,10 @@ const en = {
   },
 
   /* Login card */
-  tagline: 'See flooded streets before you ride.',
-  infoFlood: 'Street-level flood depth',
-  infoForecast: 'Forecast up to 60 min',
-  infoRoutes: 'Routes that keep you dry',
+  tagline: 'See reported flooding before you ride.',
+  infoFlood: 'Streets people reported',
+  infoForecast: 'Live rain now',
+  infoRoutes: 'Compare your routes',
   loginTitle: 'Log in',
   forgotPassword: 'Forgot password?',
   emailOrPhone: 'Email or phone',
@@ -238,10 +238,10 @@ const km: AuthCopy = {
   },
 
   /* Login card */
-  tagline: 'មើលផ្លូវលិចទឹក មុនពេលចេញដំណើរ។',
-  infoFlood: 'កម្ពស់ទឹកកម្រិតផ្លូវ',
-  infoForecast: 'ព្យាករណ៍រហូតដល់ ៦០ នាទី',
-  infoRoutes: 'ផ្លូវស្ងួតសម្រាប់អ្នក',
+  tagline: 'មើលរបាយការណ៍ទឹកលិច មុនពេលចេញដំណើរ។', // TODO: team check
+  infoFlood: 'ផ្លូវដែលមានគេរាយការណ៍', // TODO: team check
+  infoForecast: 'ភ្លៀងផ្ទាល់ឥឡូវ', // TODO: team check
+  infoRoutes: 'ប្រៀបធៀបផ្លូវរបស់អ្នក', // TODO: team check
   loginTitle: 'ចូលគណនី',
   forgotPassword: 'ភ្លេចពាក្យសម្ងាត់?',
   emailOrPhone: 'អ៊ីមែល ឬលេខទូរស័ព្ទ',

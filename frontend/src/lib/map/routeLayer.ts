@@ -3,6 +3,9 @@ import type { LatLng, RouteKind, RouteModel, View } from '../../types';
 import { emptyFeatureCollection } from './constants';
 
 const EMPTY_FC = emptyFeatureCollection();
+/** A white edge, day and night, so the blue route stands out from the blue reported streets under it. */
+const EDGE = '#FFFFFF';
+const ARROW = 'chrok-route-arrow';
 const coordCache = new WeakMap<LatLng[], [number, number][]>();
 const routeIds = new WeakMap<RouteModel, number>();
 const routeStateByMap = new WeakMap<MapLibreMap, { key: string; isEmpty: boolean }>();
@@ -38,20 +41,6 @@ const lineLayer = (id: string, source: string, role: string): LayerSpecification
     'line-opacity': 1,
   },
 });
-
-export function congestionToColor(c: number): string {
-  if (c >= 0.78) return '#DC2626';
-  if (c >= 0.62) return '#F97316';
-  if (c >= 0.44) return '#F59E0B';
-  return '#22C55E';
-}
-
-export function routeTrafficTone(congestions: number[] | undefined, fallback: string): string {
-  if (!congestions || congestions.length === 0) return fallback;
-  let sum = 0;
-  for (let i = 0; i < congestions.length; i += 1) sum += congestions[i];
-  return congestionToColor(sum / congestions.length);
-}
 
 let activeAnimFrame = 0;
 let lastActiveKey = '';
@@ -136,6 +125,43 @@ export function ensureRouteLayers(map: MapLibreMap): void {
     map.addLayer(lineLayer('chrok-route-line', 'chrok-routes', 'line'));
     map.setPaintProperty('chrok-route-line', 'line-opacity', 1);
   }
+  if (!map.hasImage(ARROW)) {
+    const image = arrowImage();
+    if (image) map.addImage(ARROW, image, { pixelRatio: 2 });
+  }
+  if (!map.getLayer('chrok-route-arrows')) {
+    map.addLayer({
+      id: 'chrok-route-arrows',
+      type: 'symbol',
+      source: 'chrok-routes',
+      filter: ['==', ['get', 'role'], 'line'],
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': 56,
+        'icon-image': ARROW,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-rotation-alignment': 'map',
+      },
+    });
+  }
+}
+
+/** A white arrow head that points along the route. */
+function arrowImage(): ImageData | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 24;
+  const pen = canvas.getContext('2d');
+  if (!pen) return null;
+  pen.strokeStyle = EDGE;
+  pen.lineWidth = 4;
+  pen.lineCap = pen.lineJoin = 'round';
+  pen.beginPath();
+  pen.moveTo(9, 6);
+  pen.lineTo(15, 12);
+  pen.lineTo(9, 18);
+  pen.stroke();
+  return pen.getImageData(0, 0, 24, 24);
 }
 
 interface RouteUpdate {
@@ -143,9 +169,7 @@ interface RouteUpdate {
   route: RouteModel | null;
   view: View;
   selected: RouteKind;
-  step: number;
-  colors: { brand: string; halo: string; alt: string; watch: string; avoid: string };
-  maxWater: (route: RouteModel, kind: RouteKind, step: number) => number;
+  colors: { brand: string; alt: string };
   /** In directions: only the routes that have a card. */
   kinds?: RouteKind[];
 }
@@ -165,7 +189,7 @@ export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected
   if (routesOn && route && !route.placeholder) {
     const available = route.availableKinds?.length ? route.availableKinds : (['dry', 'fast'] as RouteKind[]);
     const kinds: RouteKind[] = view === 'dir' ? (carded ?? available) : [selected];
-    const stateKey = `${getRouteId(route)}|${view}|${selected}|${colors.brand}|${colors.halo}|${colors.alt}|${kinds.join(',')}`;
+    const stateKey = `${getRouteId(route)}|${view}|${selected}|${colors.brand}|${colors.alt}|${kinds.join(',')}`;
     if (!state.isEmpty && state.key === stateKey) return;
 
     const activeFeatures: GeoJSON.Feature[] = [];
@@ -180,7 +204,7 @@ export function updateRoutes(map: MapLibreMap, { routesOn, route, view, selected
       const target = active ? activeFeatures : altFeatures;
       target.push({
         type: 'Feature',
-        properties: { role: 'halo', color: colors.halo, width: active ? 11.5 : 8.0 },
+        properties: { role: 'halo', color: EDGE, width: active ? 12.5 : 8.0 },
         geometry: { type: 'LineString', coordinates },
       });
       target.push({

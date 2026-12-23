@@ -9,6 +9,12 @@ interface Padding {
   left: number;
 }
 
+/** Phone: the closed legend sits on the sheet, and must not cover the end of the route. */
+const LEGEND_PX = 44;
+
+/** About 1.6 km: a rider this close to the middle is on screen in the start view. */
+const NEAR_CENTER_DEG = 0.015;
+
 /** Camera framing. `getLayout()` reports the current drawer/sheet geometry. */
 export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap | null; getLayout: () => Layout }) {
   /* MapLibre applies padding after the target zoom, so the same left/bottom
@@ -19,10 +25,14 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     return { top: 0, right: 0, bottom: Math.round(layout.sheetPx || 0), left: 0 };
   }
 
-  function home(instant = false): void {
+  /** The start view. A rider far from the middle of the city gets the same view around their own place. */
+  function home(instant = false, rider?: LatLng): void {
     const map = getMap();
     if (!map) return;
-    const camera = { ...HOME_CAMERA, center: [...HOME_CAMERA.center] as [number, number], padding: framePadding() };
+    const [lng, lat] = HOME_CAMERA.center;
+    const near = !rider || (Math.abs(rider[0] - lat) < NEAR_CENTER_DEG && Math.abs(rider[1] - lng) < NEAR_CENTER_DEG);
+    const center: [number, number] = near ? [lng, lat] : [rider[1], rider[0]];
+    const camera = { ...HOME_CAMERA, center, padding: framePadding() };
     if (instant) map.jumpTo(camera);
     else map.flyTo({ ...camera, duration: 900, essential: true });
   }
@@ -39,7 +49,7 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     });
   }
 
-  /** Moves to a flood place only when it is off screen or behind the sheet, top bar or drawer. */
+  /** Moves to a place only when it is off screen or behind the sheet, top bar or drawer. */
   function showPlace(latLng: LatLng): void {
     const map = getMap();
     if (!map) return;
@@ -52,6 +62,16 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
       at.x > pad.left + 24 && at.x < box.clientWidth - 24 && at.y > top && at.y < box.clientHeight - pad.bottom - 24;
     if (visible && map.getZoom() >= 13.5) return;
     flyTo(latLng, 1);
+  }
+
+  /** Phone: puts a place in the free strip between the top bar and the card, which covers `cardPx` above the sheet. */
+  function showAboveCard(latLng: LatLng, top: number, cardPx: number): void {
+    const map = getMap();
+    if (!map) return;
+    const layout = getLayout();
+    if (layout.wide) return showPlace(latLng);
+    const bottom = Math.min(framePadding().bottom + cardPx + 10, map.getContainer().clientHeight - top - 20);
+    map.easeTo({ center: [latLng[1], latLng[0]], padding: { top, right: 0, bottom, left: 0 }, duration: 600, essential: true });
   }
 
   /* cameraForBounds with large asymmetric padding is unreliable (it can pick a
@@ -105,7 +125,7 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     /* Phone: keep the flag clear of the round map buttons on the right. */
     const right = layout.wide ? 100 : 76;
     const top = layout.wide ? 32 : Math.max(150, (layout.dirTopBottom || 160) + 20);
-    const bottom = layout.wide ? 72 : Math.min(Math.max(180, appHeight - top - 140), Math.max(180, (layout.sheetPx || appHeight * 0.4) + 30));
+    const bottom = layout.wide ? 72 : Math.min(Math.max(180, appHeight - top - 140), Math.max(180, (layout.sheetPx || appHeight * 0.4) + LEGEND_PX + 30));
     const bounds = coordinates.reduce<[[number, number], [number, number]]>(
       (box, [lng, lat]) => [
         [Math.min(box[0][0], lng), Math.min(box[0][1], lat)],
@@ -120,5 +140,5 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     map.flyTo({ center: fit.center, zoom: fit.zoom, padding: { top, left, right, bottom }, pitch, bearing, duration: 850, essential: true });
   }
 
-  return { flyRoute, flyTo, home, showPlace };
+  return { flyRoute, flyTo, home, showAboveCard, showPlace };
 }
