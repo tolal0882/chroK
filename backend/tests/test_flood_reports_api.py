@@ -78,6 +78,12 @@ def test_bad_reports_are_refused(api, bad):
     assert api.st.db.rows == []
 
 
+@pytest.mark.parametrize("depth", ["ankle", "hub", "exhaust", "knee"])
+def test_every_depth_in_the_app_is_saved_and_shown(api, depth):
+    assert send(api, depth=depth).json()["stored_postgres"] is True
+    assert spots(api)[0]["depth"] == depth
+
+
 def test_only_the_needed_parts_are_saved(api):
     assert send(api, kind="dry", depth=None, place="My house").status_code == 200
     assert json.loads(api.st.db.rows[0]["payload"]) == {"kind": "dry", "depth": None, "demo": False}

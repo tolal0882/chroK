@@ -6,7 +6,7 @@ type Kind = FloodReport['kind'];
 type Depth = NonNullable<FloodReport['depth']>;
 
 const KINDS: Kind[] = ['water', 'blocked', 'receded', 'dry'];
-const DEPTHS: Depth[] = ['ankle', 'hub', 'knee'];
+const DEPTHS: Depth[] = ['ankle', 'hub', 'exhaust', 'knee'];
 const picture = (name: string) => `${import.meta.env.BASE_URL}tutorial/${name}.svg`;
 
 interface ArrivalPanelProps {

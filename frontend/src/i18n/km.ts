@@ -114,7 +114,8 @@ export const km: Copy = {
   tripSummary:'សង្ខេបដំណើរ',tripComplete:'ដំណើរបានបញ្ចប់',tripArrived:'អ្នកមកដល់ហើយ!',tripDone:'រួចរាល់',tripSimulate:'សាកល្បងមកដល់',tripEnd:'បញ្ចប់ការនាំផ្លូវ',
   repOpen:'រាយការណ៍ស្ថានភាពផ្លូវ',repTitle:'របាយការណ៍ផ្លូវ',repAsk:'តើអ្នកឃើញអ្វី?',repSafe:'រាយការណ៍តែពេលអ្នកឈប់នៅកន្លែងមានសុវត្ថិភាព។',
   repKinds:{water:['មានទឹកលើផ្លូវ','ឃើញទឹកលិច'],blocked:['ផ្លូវត្រូវបិទ','មិនអាចឆ្លងកាត់បាន'],receded:['ទឹកស្រកហើយ','គ្មានទឹកដក់'],dry:['ផ្លូវស្ងួត','គ្មានទឹកនៅទីនេះទេ']}, // TODO: team check
-  repHowDeep:'ទឹកជ្រៅប៉ុណ្ណា?',repDepths:{ankle:'កជើង',hub:'ស្នូលកង់',knee:'ជង្គង់'},repDepthFirst:'សូមជ្រើសរើសជម្រៅទឹក។',
+  repDepths:{ankle:'កជើង',hub:'ស្នូលកង់',exhaust:'បំពង់ផ្សែង',knee:'ជង្គង់'}, // TODO: team check
+  repHowDeep:'ទឹកជ្រៅប៉ុណ្ណា?',repDepthFirst:'សូមជ្រើសរើសជម្រៅទឹក។',
   repPrivacy:'យើងរក្សាទុកទីកន្លែង ពេលវេលា និងអ្វីដែលអ្នកបានឃើញ។', // TODO: team check
   repFinding:'កំពុងរកទីកន្លែងរបស់អ្នក…', // TODO: team check
   repLimit:'មានរបាយការណ៍ច្រើនពេកពីទូរសព្ទ ឬបណ្ដាញនេះ។ សូមសាកល្បងម្ដងទៀតក្នុង ១០ នាទី។', // TODO: team check

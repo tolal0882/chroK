@@ -20,6 +20,10 @@ def test_two_riders_make_it_stronger_and_use_the_deepest():
     s = one(rep("a", depth="ankle"), rep("b", depth="knee", lat=11.5604))
     assert (s["level"], s["riders"], s["depth"]) == ("several", 2, "knee")
 
+def test_exhaust_is_deeper_than_hub_and_less_than_knee():
+    assert one(rep("a", depth="exhaust"), rep("b", depth="hub"))["depth"] == "exhaust"
+    assert one(rep("a", depth="exhaust"), rep("b", depth="knee"))["depth"] == "knee"
+
 def test_one_rider_tapping_many_times_counts_once():
     assert one(*[rep("a", mins=m) for m in range(1, 9)])["riders"] == 1
 

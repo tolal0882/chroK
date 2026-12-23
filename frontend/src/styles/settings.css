@@ -106,7 +106,7 @@
 .trip-pick h2{margin:18px 0 10px;font:700 17px/1.4 var(--f-b)}
 .trip-pick p{margin:0 0 6px;font:400 15px/1.5 var(--f-b);color:var(--ui-mute)}
 .trip-opts{display:grid;gap:10px;margin-top:14px}
-.trip-depths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.trip-depths{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .trip-opt{display:flex;flex-direction:column;justify-content:center;min-height:60px;padding:10px 14px;text-align:left;border-radius:12px;border:1.5px solid var(--ui-line);color:var(--ui-ink);background:transparent}
 .trip-opt b{font:600 15px/1.4 var(--f-b)}
 .trip-opt span{font:400 13px/1.4 var(--f-b);color:var(--ui-mute)}

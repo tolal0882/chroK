@@ -9,7 +9,7 @@ export interface LiveSpot {
   /** Some riders say this spot is dry. */
   mixed: boolean;
   blocked: boolean;
-  depth: 'ankle' | 'hub' | 'knee' | null;
+  depth: 'ankle' | 'hub' | 'exhaust' | 'knee' | null;
   lastReport: number;
 }
 
@@ -21,7 +21,7 @@ export interface LiveReports {
 
 export const KEEP_MS = 3 * 3_600_000;
 const SAME_SPOT_M = 100;
-const DEPTHS: unknown[] = ['ankle', 'hub', 'knee'];
+const DEPTHS: unknown[] = ['ankle', 'hub', 'exhaust', 'knee'];
 
 /** Reads the server's answer, or throws. */
 export function parseLiveReports(json: unknown): LiveSpot[] {

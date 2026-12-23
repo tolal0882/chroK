@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 KEEP = timedelta(hours=3)      # older reports are dropped
 NEAR_M = 100                   # reports this close are about the same spot
 AREA = (11.35, 11.75, 104.70, 105.05)  # Phnom Penh box: south, north, west, east
-DEPTH = {"ankle": 1, "hub": 2, "knee": 3}
+DEPTH = {"ankle": 1, "hub": 2, "exhaust": 3, "knee": 4}
 WET, DRY = {"water", "blocked"}, {"receded", "dry"}
 
 

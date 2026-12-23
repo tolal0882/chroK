@@ -110,7 +110,7 @@ export const en = {
   tripSummary:'Trip summary',tripComplete:'Journey complete',tripArrived:'You’ve arrived!',tripDone:'Done',tripSimulate:'Simulate arrival',tripEnd:'End navigation',
   repOpen:'Report road conditions',repTitle:'Road report',repAsk:'What do you see?',repSafe:'Only report when you’re stopped somewhere safe.',
   repKinds:{water:['Water on the road','Visible flooding'],blocked:['Road blocked','Traffic cannot get through'],receded:['Water has receded','No standing water'],dry:['Road is dry','There was no water here']},
-  repHowDeep:'How deep is it?',repDepths:{ankle:'Ankle',hub:'Wheel hub',knee:'Knee'},repDepthFirst:'Choose how deep the water is.',
+  repHowDeep:'How deep is it?',repDepths:{ankle:'Ankle',hub:'Wheel hub',exhaust:'Exhaust',knee:'Knee'},repDepthFirst:'Choose how deep the water is.',
   repPrivacy:'We save the place, the time and what you saw.',
   repFinding:'Finding your place…',
   repLimit:'Too many reports from this phone or network. Try again in 10 minutes.',

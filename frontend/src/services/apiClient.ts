@@ -264,7 +264,7 @@ export function trackUserAction(
 /** What a rider saw on the road. `depth` only comes with water. */
 export interface FloodReport {
   kind: 'water' | 'blocked' | 'receded' | 'dry';
-  depth: 'ankle' | 'hub' | 'knee' | null;
+  depth: 'ankle' | 'hub' | 'exhaust' | 'knee' | null;
 }
 
 /**

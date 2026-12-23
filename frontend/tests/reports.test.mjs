@@ -151,6 +151,13 @@ test('a live marker says who reported what, and when', () => {
   assert.equal(says({ blocked: true, riders: 2 }), '2 riders reported water or a blocked road, 5 min ago');
 });
 
+test('every depth a rider can pick is read back, in the same words', () => {
+  for (const depth of ['ankle', 'hub', 'exhaust', 'knee']) {
+    assert.equal(parseLiveReports({ spots: [spot({ depth })] })[0].depth, depth);
+    for (const lang of ['en', 'km']) assert.equal(copyFor(lang).repDepths[depth], copyFor(lang).depthWord[depth]);
+  }
+});
+
 test('a broken live answer fails, and is never read as "no reports"', () => {
   assert.deepEqual(parseLiveReports({ spots: [] }), []);
   for (const bad of [null, {}, [], { spots: [null] }, { spots: [spot({ lat: 'x' })] }, { spots: [spot({ last_report: '' })] }]) assert.throws(() => parseLiveReports(bad));
