@@ -289,6 +289,14 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .legend li{display:flex;align-items:center;gap:10px}
 .legend p{margin:6px 0 12px;color:var(--ui-mute);font-size:12px}
 .legend>b{display:block;padding:12px 0 0;font-weight:600}
+.legend.sim{width:236px;max-width:100%}
+.legend.sim small{display:block;font-weight:500;font-size:12px;color:var(--ui-mute);font-variant-numeric:tabular-nums}
+.sim-storms{display:flex;gap:6px}
+.sim-storms button{flex:1;min-height:44px;border-radius:12px;font:600 13px/1.4 var(--f-b);color:var(--ui-mute);white-space:nowrap}
+.sim-storms button[aria-pressed=true]{color:var(--ui-accent);box-shadow:inset 0 0 0 2px var(--ui-accent)}
+.sim-time{display:flex;align-items:center;gap:10px}
+.sim-time .glass-range{flex:1;min-width:0;height:44px}
+.sim-time button{min-width:48px;min-height:44px;font:600 13px/1.4 var(--f-b);color:var(--ui-accent)}
 .legend-retry{min-height:44px;font:600 14px/1.4 var(--f-b);color:var(--ui-accent)}
 .app.sheet-dragging .legend-stack,.app.sheet-dragging .street-card{transition:none}
 .app[data-menu-push] .legend-stack,.app[data-menu-push] .street-card{visibility:hidden}
@@ -330,7 +338,6 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 :root[lang="km"] .rain-fc :is(h2,p,small,button){line-height:1.55}
 
 /* Live rider reports */
-.live-failed{margin:0;padding:10px 14px;border-radius:16px;font:600 13px/1.45 var(--f-b);color:var(--ui-ink)}
 .app[data-view="nav"]{--rideBar:110px}
 .app[data-view="nav"]:has(.navbot.has-demo){--rideBar:204px}
 .app[data-view="nav"] .legend-stack{bottom:calc(var(--rideBar) + 56px + var(--app-safe-bottom))}
@@ -346,7 +353,7 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .pin-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--app-safe-bottom));box-sizing:border-box;width:min(420px,calc(100% - 24px));padding:16px;border-radius:22px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
 .pin-bar h2{margin:0;font:700 20px/1.35 var(--f-d)}.pin-bar h2:focus{outline:none}
 .pin-bar p{margin:0;font:400 15px/1.5 var(--f-b)}
-:root[lang="km"] :is(.pin-bar h2,.pin-bar p,.live-failed){line-height:1.6}
+:root[lang="km"] :is(.pin-bar h2,.pin-bar p){line-height:1.6}
 /* The rider's dot does nothing on a tap, so a report marker under it can be opened. */
 .chk-marker:has(.me-mark){pointer-events:none}
 

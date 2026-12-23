@@ -37,7 +37,8 @@ import { SettingsPage } from './components/SettingsPage';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
-import { backDepth } from './state';
+import { FloodSimPanel } from './components/FloodSimPanel';
+import { backDepth, reportedShown } from './state';
 import { useDashboard } from './useDashboard';
 import { LocaleProvider, ViewProvider } from './ViewContext';
 
@@ -314,9 +315,19 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
 
           {!searching && !state.showLay && !settingsOpen && (navigating || !sheet.hideMapCard) && state.card === null && !pinning && (
             <div className="legend-stack">
-              {dash.live.status === 'failed' && <p className="live-failed glass" role="status">{copy.liveFailed}</p>}
-              {state.lay.reported && !navigating && (
-                <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore'} onRetry={dash.refreshReports} />
+              {state.lay.sim && !navigating && view !== 'dir' && (
+                <FloodSimPanel
+                  sim={dash.floodSim.sim}
+                  playing={dash.floodSim.playing}
+                  startOpen={viewport.wide}
+                  onStorm={dash.floodSim.setStorm}
+                  onStep={dash.floodSim.setStep}
+                  onPlay={dash.floodSim.togglePlay}
+                  onRetry={dash.floodSim.retry}
+                />
+              )}
+              {reportedShown(state) && !navigating && (
+                <ReportLegend key={view} status={dash.reports.status} startOpen={viewport.wide && view === 'explore' && !state.lay.sim} onRetry={dash.refreshReports} />
               )}
             </div>
           )}
@@ -329,6 +340,8 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
             hidden={searching || pinning || navigating}
             showLay={state.showLay}
             lay={state.lay}
+            onRoute={view === 'dir'}
+            simStatus={dash.floodSim.sim.status}
             reportStatus={dash.reports.status}
             areaStatus={dash.areaStatus}
             wide={viewport.wide}

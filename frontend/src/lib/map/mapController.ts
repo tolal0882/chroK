@@ -12,6 +12,8 @@ import { getChrokMapStyle, getKhmerFontFaces, MAP_LIGHTS, type MapStyleId } from
 import { createMarkerManager } from './markers';
 import { createNavigationSim, type Rider } from './navigationSim';
 import { ensureAreaLayers, lostWaterAt } from './areaLayers';
+import type { FloodSim } from '../floodSim';
+import { reportedShown } from '../../pages/MapPage/state';
 import { ensureReportedLayers, reportedAt } from './reportedLayer';
 import type { AreaFile } from '../areas';
 import type { Reports } from '../reportedStreets';
@@ -42,6 +44,7 @@ export interface MapEnv {
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getReports: () => Reports;
+  getSim: () => FloodSim;
   getLive: () => LiveReports;
   getDemo: () => DemoSpot | null;
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
@@ -95,6 +98,7 @@ export function createMapController(env: MapEnv) {
     rider,
     routeService: env.routeService,
     getReports: env.getReports,
+    getSim: env.getSim,
     getLive: env.getLive,
     getDemo: env.getDemo,
     getAreas: env.getAreas,
@@ -391,7 +395,7 @@ export function createMapController(env: MapEnv) {
       const { lay } = env.getState();
       let card: MapCard | null = null;
       if (ready && map) {
-        if (lay.reported) card = reportedAt(map, event.point, latLng, env.getReports());
+        if (reportedShown(env.getState())) card = reportedAt(map, event.point, latLng, env.getReports());
         if (card === null && lay.lostWater && lostWaterAt(map, event.point)) card = 'lostWater';
       }
       env.callbacks.mapClicked(latLng, card);
@@ -472,13 +476,15 @@ export function createMapController(env: MapEnv) {
     startPin(latLng: LatLng | null): void {
       map?.easeTo({
         center: latLng ? [latLng[1], latLng[0]] : map.getCenter(),
-        zoom: Math.max(17, map.getZoom()),
+        zoom: Math.max(latLng ? 17 : 15, map.getZoom()),
         pitch: 0,
         padding: { top: 0, right: 0, bottom: 0, left: 0 },
         duration: 600,
         essential: true,
       });
     },
+    /** Brings a tapped place under the pin. */
+    movePin: (latLng: LatLng): void => void map?.easeTo({ center: [latLng[1], latLng[0]], duration: 300, essential: true }),
     /** The place in the middle of the screen. */
     middle(): LatLng | null {
       if (!map) return null;

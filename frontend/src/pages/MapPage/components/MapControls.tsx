@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon';
 import { COMPASS_SVG } from '../../../components/icons';
 import type { IconName } from '../../../components/icons';
 import type { AreaFile } from '../../../lib/areas';
+import type { SimStatus } from '../../../lib/floodSim';
 import type { Reports } from '../../../lib/reportedStreets';
 import type { LayerName } from '../../../types';
 import { useLocale } from '../ViewContext';
@@ -14,6 +15,7 @@ const LAYER_ROWS: [LayerName, IconName, 'lPlaces' | 'l3d'][] = [
 
 /** Map data with a source. Each gets a full row, because the names are long. */
 const DATA_ROWS = [
+  ['sim', 'cloud', 'lSim'],
   ['reported', 'drop', 'lReported'],
   ['districts', 'map', 'lDistricts'],
   ['lostWater', 'cloud', 'lLostWater'],
@@ -28,6 +30,9 @@ interface MapControlsProps {
   hidden: boolean;
   showLay: boolean;
   lay: Record<LayerName, boolean>;
+  /** On the route screen the reported streets always show and the simulation never does, so neither has a row. */
+  onRoute: boolean;
+  simStatus: SimStatus;
   reportStatus: Reports['status'];
   areaStatus: Record<'districts' | 'lostWater', AreaFile['status']>;
   wide: boolean;
@@ -56,8 +61,8 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
 
       <div className="layers glass" id="layers" hidden={!showLay}>
         <h3>{copy.layers}</h3>
-        {DATA_ROWS.map(([name, icon, label]) => {
-          const failed = lay[name] && (name === 'reported' ? props.reportStatus : props.areaStatus[name]) === 'failed';
+        {DATA_ROWS.filter(([name]) => !props.onRoute || (name !== 'sim' && name !== 'reported')).map(([name, icon, label]) => {
+          const failed = lay[name] && (name === 'sim' ? props.simStatus : name === 'reported' ? props.reportStatus : props.areaStatus[name]) === 'failed';
           return (
             <button key={name} className="lay trow" aria-pressed={lay[name]} onClick={() => props.onToggleLayer(name)}>
               <span className="sq">
@@ -65,7 +70,7 @@ export const MapControls = memo(function MapControls(props: MapControlsProps) {
               </span>
               <span className="tx">
                 {copy[label]}
-                {failed && <small role="alert">{name === 'reported' ? copy.reportsFailed : copy.layerFailed}</small>}
+                {failed && <small role="alert">{name === 'sim' ? copy.simFailed : name === 'reported' ? copy.reportsFailed : copy.layerFailed}</small>}
               </span>
               <span className="sw" aria-hidden="true" />
             </button>

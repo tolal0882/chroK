@@ -6,6 +6,7 @@ import type { AppState, NavRuntime, PlaceRecord, Ref, RouteKind, ShelterType } f
 import { alongPath, routeMidpoint } from '../geometry';
 import type { AreaFile } from '../areas';
 import type { DemoSpot } from '../demoReports';
+import type { FloodSim } from '../floodSim';
 import { liveTitle, type LiveReports, type LiveSpot } from '../liveReports';
 import { DEPTH_COLORS, type Reports } from '../reportedStreets';
 import type { RouteService } from '../routeService';
@@ -14,6 +15,7 @@ import type { MarkerManager } from './markers';
 import type { Rider } from './navigationSim';
 import { updateAreas } from './areaLayers';
 import { updateReported } from './reportedLayer';
+import { updateSim } from './simLayer';
 import { updateRoutes } from './routeLayer';
 
 import type { LatLng } from '../../types';
@@ -64,6 +66,7 @@ export interface SceneEnv {
   rider: Rider;
   routeService: RouteService;
   getReports: () => Reports;
+  getSim: () => FloodSim;
   getLive: () => LiveReports;
   getDemo: () => DemoSpot | null;
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
@@ -97,7 +100,9 @@ export function createScene(env: SceneEnv) {
     if (env.isReady()) {
       setBuildingVisibility(map, state.lay.b3d);
       updateAreas(map, { ...env.getAreas(), showDistricts: state.lay.districts, showLostWater: state.lay.lostWater, lang: state.lang });
-      updateReported(map, env.getReports(), state.lay.reported, routesOn && !route?.placeholder);
+      updateReported(map, env.getReports(), state.lay.reported || routesOn, routesOn && !route?.placeholder);
+      /* Routes never read the simulation, so it is not drawn with them. */
+      updateSim(map, env.getSim(), state.lay.sim && view !== 'dir' && view !== 'nav', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
       /* Only routes that have a card are drawn, so the map never shows a time the cards do not. */
       const drawn = route && view === 'dir' && !route.placeholder ? routeService.cardKinds(route, state.mode, sel) : undefined;
       updateRoutes(map, { routesOn, route, view, selected: sel, colors: palette, kinds: drawn });

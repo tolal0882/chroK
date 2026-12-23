@@ -37,7 +37,7 @@ export const LiveCard = memo(function LiveCard({ spot, simulated, example, onClo
   );
 });
 
-/** GPS is off or not exact: the rider moves the map until the pin is on the road. */
+/** The rider moves or taps the map until the pin is on the road. */
 export function PinPicker({ onUse, onCancel }: { onUse: () => void; onCancel: () => void }) {
   const { copy } = useLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);

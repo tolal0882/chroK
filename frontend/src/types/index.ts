@@ -5,7 +5,7 @@ export type Lang = 'en' | 'km';
 export type View = 'explore' | 'search' | 'place' | 'dir' | 'nav';
 export type RouteKind = 'fast' | 'dry' | 'alt';
 export type MapCard = number | 'lostWater' | 'demo' | { live: LatLng };
-export type LayerName = 'reported' | 'districts' | 'lostWater' | 'places' | 'shelters' | 'b3d';
+export type LayerName = 'sim' | 'reported' | 'districts' | 'lostWater' | 'places' | 'shelters' | 'b3d';
 export type ShelterType = 'M' | 'P' | 'K';
 
 /** Anything with an English and a Khmer name. */

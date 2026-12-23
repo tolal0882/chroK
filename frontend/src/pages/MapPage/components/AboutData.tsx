@@ -20,6 +20,11 @@ export const AboutData = memo(function AboutData() {
       <section className="set-sec">
         <h2>{copy.dataMap}</h2>
         <p>{copy.dataReports}</p>
+        <p>
+          {copy.dataSim}
+          <small>{copy.dataSimLimits}</small>
+          <small>{copy.dataSimSources}</small>
+        </p>
         <p>{copy.dataStreets}</p>
         <p>
           {copy.dataDistricts}

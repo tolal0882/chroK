@@ -6,6 +6,7 @@ import { createMapController, type MapController } from '../../lib/map/mapContro
 import type { MapStyleId } from '../../lib/map/customStyle';
 import { getPreference, setPreference } from '../../lib/platform/preferences';
 import { createRouteService } from '../../lib/routeService';
+import { useFloodSim } from '../../hooks/useFloodSim';
 import { metersToStreet, type Reports } from '../../lib/reportedStreets';
 import type { AreaFile } from '../../lib/areas';
 import { loadAreas, loadReports } from '../../services/mapData';
@@ -106,6 +107,9 @@ export function useDashboard() {
   const areasRef = useRef({ districts, lostWater });
   areasRef.current = { districts, lostWater };
   const rainForecast = useRainForecast();
+  const floodSim = useFloodSim(state.lay.sim);
+  const simRef = useRef(floodSim.sim);
+  simRef.current = floodSim.sim;
   const [rain, setRain] = useState<RainNow>({ status: 'loading' });
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
@@ -161,6 +165,7 @@ export function useDashboard() {
       resolve: resolveRecord,
       routeService,
       getReports: () => reportsRef.current,
+      getSim: () => simRef.current,
       getLive: () => liveRef.current,
       getDemo: () => demoSpotRef.current,
       getAreas: () => areasRef.current,
@@ -187,7 +192,10 @@ export function useDashboard() {
           }
         },
         mapClicked: (latLng, card) => {
-          if (pinDone.current) return;
+          if (pinDone.current) {
+            mapController.current?.movePin(latLng);
+            return;
+          }
           if (stateRef.current.showLay) {
             dispatch({ type: 'closeLayerPanel' });
             return;
@@ -557,7 +565,7 @@ export function useDashboard() {
 
   useEffect(() => {
     map()?.draw();
-  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater]);
+  }, [state, theme.theme, reports, live, demoSpot, districts, lostWater, floodSim.sim]);
 
   useEffect(() => {
     const job = pendingMapAction.current;
@@ -1043,22 +1051,16 @@ export function useDashboard() {
         setNavTick((tick) => tick + 1);
       },
 
-      /** Saves a road report at the rider's own GPS point, read only now. Without an exact point the rider moves a pin. */
+      /** The rider always puts the pin on the road. It starts at their own place when GPS knows it. */
       async reportRoad(report: FloodReport): Promise<ReportResult | 'noPlace' | 'cancelled'> {
-        setReportStep('locating');
-        const fix = await currentFix();
         const demo = demoOnRef.current;
-        let at = fix && fix.accuracyM <= GOOD_FIX_M ? fix.at : null;
-        if (!at && !demo) {
-          const controller = mapController.current;
-          if (!controller?.middle()) {
-            setReportStep(null);
-            return 'noPlace';
-          }
+        const controller = mapController.current;
+        let at: LatLng | null = null;
+        if (controller?.middle()) {
           const { follow } = stateRef.current;
           dispatch({ type: 'setFollow', follow: false });
           userMovedMapRef.current = true;
-          controller.startPin(lastPin.current ?? fix?.at ?? null);
+          controller.startPin(lastPin.current ?? (hasLiveGpsRef.current ? [HOME[0], HOME[1]] : null));
           setReportStep('pin');
           at = await new Promise<LatLng | null>((resolve) => {
             pinDone.current = resolve;
@@ -1066,9 +1068,16 @@ export function useDashboard() {
           pinDone.current = null;
           lastPin.current = at;
           dispatch({ type: 'setFollow', follow });
+          setReportStep(null);
+          if (!at) return 'cancelled';
+        } else {
+          /* No map to put a pin on: only an exact GPS point will do. */
+          setReportStep('locating');
+          const fix = await currentFix();
+          setReportStep(null);
+          at = fix && fix.accuracyM <= GOOD_FIX_M ? fix.at : null;
+          if (!at && !demo) return 'noPlace';
         }
-        setReportStep(null);
-        if (!at && !demo) return 'cancelled';
         const result = await deliverReport(report, at, demo, sendFloodReport, setDemoSpot);
         if (result === 'saved') lastPin.current = null;
         return result;
@@ -1458,6 +1467,7 @@ export function useDashboard() {
     home: { saved: savedPlaces },
     rain,
     rainForecast,
+    floodSim,
     reports,
     live,
     liveNear,

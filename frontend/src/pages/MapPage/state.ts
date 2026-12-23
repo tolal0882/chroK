@@ -12,7 +12,7 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     R: null,
     follow: true,
     saved: {},
-    lay: { reported: true, districts: true, lostWater: false, places: true, shelters: true, b3d: true },
+    lay: { sim: false, reported: true, districts: true, lostWater: false, places: true, shelters: true, b3d: true },
     showLay: false,
     card: null,
     drawerOpen: defaultDrawerOpen,
@@ -22,6 +22,9 @@ export function createInitialState(lang: Lang, defaultDrawerOpen = false): AppSt
     dirFromPlace: false,
   };
 }
+
+/** Routes name the reported streets they cross, so those streets always show with a route. */
+export const reportedShown = ({ view, lay }: Pick<AppState, 'view' | 'lay'>): boolean => lay.reported || view === 'dir' || view === 'nav';
 
 export type Action =
   | { type: 'toggleLanguage' }
@@ -187,7 +190,7 @@ export function reducer(state: AppState, action: Action): AppState {
   let next = apply(state, action);
   /* A map card belongs to the screen it opened on, and to its layer. */
   if (next.card !== null) {
-    const layerOn = typeof next.card === 'object' || next.card === 'demo' || (next.card === 'lostWater' ? next.lay.lostWater : next.lay.reported);
+    const layerOn = typeof next.card === 'object' || next.card === 'demo' || (next.card === 'lostWater' ? next.lay.lostWater : reportedShown(next));
     if ((next.view !== state.view && action.type !== 'openCard') || !layerOn) next = { ...next, card: null };
   }
   return (next.view === 'search' || next.view === 'nav') && next.showLay ? { ...next, showLay: false } : next;

@@ -135,7 +135,7 @@ export function ArrivalPanel({ trip, demo, hidden, locating, onReport, onDone }:
               <p className="trip-privacy">{demo ? copy.demoPrivacy : copy.repPrivacy}</p>
               {error && <p className="trip-error" role="alert">{error}</p>}
               <button type="button" className={`go${sending ? ' is-loading' : ''}`} disabled={sending} onClick={() => void submit()}>
-                {locating ? copy.repFinding : sending ? copy.repSending : copy.repSubmit}
+                {locating ? copy.repFinding : sending ? copy.repSending : copy.repNext}
               </button>
               <button type="button" className="go trip-quiet" disabled={sending} onClick={leavePick}>
                 {copy.back}

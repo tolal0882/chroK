@@ -1,6 +1,20 @@
 import type { Copy } from './en';
 
 export const km: Copy = {
+  lSim:'ចុះបើភ្លៀងធ្លាក់?', // TODO: team check
+  simTitle:'ចុះបើភ្លៀងធ្លាក់?', // TODO: team check
+  simNow:(mm: number,time: string)=>`ក្លែងធ្វើ៖ ${mm} មម, ក្រោយ ${time}`, // TODO: team check
+  simStorm:'ភ្លៀងក្នុង ២ ម៉ោង', // TODO: team check
+  simMm:(mm: number)=>`${mm} មម`, // TODO: team check
+  simSlider:'រយៈពេលចាប់តាំងពីភ្លៀងចាប់ផ្តើម', // TODO: team check
+  simTime:(min: number)=>`${Math.floor(min/60)} ម៉ោង${min%60?` ${min%60} នាទី`:''}`, // TODO: team check
+  simPlay:'ចាក់', // TODO: team check
+  simPause:'ផ្អាក', // TODO: team check
+  simFailed:'មិនអាចផ្ទុកការក្លែងធ្វើបានទេ', // TODO: team check
+  simNote:'នេះជាគំរូកុំព្យូទ័រ មិនមែនផ្ទាល់ និងមិនមែនជាការព្យាករណ៍ទេ។ ប៊ូតុងបង្ហាញភ្លៀងក្នុង ២ ម៉ោង។ គ្មានពណ៌ មិនមែនមានន័យថាស្ងួតទេ។ ការរកផ្លូវមិនប្រើវាទេ។', // TODO: team check
+  dataSim:'ចុះបើភ្លៀងធ្លាក់? ការក្លែងធ្វើទឹកលិចនេះជាគំរូលំហូរទឹកលើក្រឡា ៣០ ម៉ែត្រ ធ្វើដោយ Chrok ខែធ្នូ ២០២៦។ កម្ពស់ដីត្រូវបានកែ ដើម្បីឱ្យភ្លៀង ៦០ មីលីម៉ែត្រក្នុង ២ ម៉ោង ខិតជិតជម្រៅដែលមានគេរាយការណ៍។ វាត្រូវនឹងផ្លូវ ១៤ ក្នុងចំណោម ១៦ ដែលដឹងជម្រៅ។', // TODO: team check
+  dataSimLimits:'បើគ្មានការស្ទង់មតិទេ គំរូនេះរកផ្លូវលិចទឹកមិនប្រសើរជាងការបោះកាក់ទេ ដូច្នេះកុំទុកចិត្តវាសម្រាប់ផ្លូវនីមួយៗ។ ទំហំលូ និងភ្លៀង គឺជាការសន្មតរបស់យើង។ សាលារាជធានីបានរាយការណ៍ភ្លៀង ១០៥ មីលីម៉ែត្រក្នុង ២ ម៉ោង នៅថ្ងៃទី ៦ ខែសីហា ២០២០។', // TODO: team check
+  dataSimSources:'ដី៖ Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved។ គម្របដី៖ ESA WorldCover 2021, CC BY 4.0។ ទឹក និងផ្លូវ៖ អ្នករួមចំណែក OpenStreetMap, ODbL។', // TODO: team check
   lReported:'ផ្លូវលិចទឹកដែលមានគេរាយការណ៍', // TODO: team check
   reportsFailed:'មិនអាចផ្ទុករបាយការណ៍ទឹកលិចបានទេ', // TODO: team check
   reportsLoading:'កំពុងផ្ទុករបាយការណ៍ទឹកលិច…', // TODO: team check
@@ -133,7 +147,7 @@ export const km: Copy = {
   repNoPlace:'យើងរកទីកន្លែងរបស់អ្នកមិនឃើញទេ។ សូមបើកទីតាំង ហើយសាកល្បងម្ដងទៀត។', // TODO: team check
   reportBtn:'រាយការណ៍ទឹកលិច', // TODO: team check
   pinTitle:'តើនៅកន្លែងណា?', // TODO: team check
-  pinBody:'យើងរកទីកន្លែងពិតប្រាកដរបស់អ្នកមិនឃើញទេ។ សូមរំកិលផែនទី រហូតដល់ម្ជុលនៅលើផ្លូវ។', // TODO: team check
+  pinBody:'សូមរំកិល ឬចុចលើផែនទី រហូតដល់ម្ជុលនៅលើផ្លូវ។', // TODO: team check
   pinUse:'ផ្ញើរបាយការណ៍នៅទីនេះ', // TODO: team check
   liveTitle:(riders: number,what: 'water' | 'blocked' | 'both',min: number)=>`អ្នកជិះ ${riders} នាក់បានរាយការណ៍ថា${{water:'មានទឹក',blocked:'ផ្លូវត្រូវបិទ',both:'មានទឹក ឬផ្លូវត្រូវបិទ'}[what]} ${min} នាទីមុន`, // TODO: team check
   liveDepth:(depth: string)=>`របាយការណ៍ជ្រៅបំផុត៖ ${depth}`, // TODO: team check
@@ -143,7 +157,8 @@ export const km: Copy = {
   liveFailed:'មិនអាចផ្ទុករបាយការណ៍ផ្ទាល់បានទេ', // TODO: team check
   liveNote:'សញ្ញាមូលគឺជារបាយការណ៍ពីអ្នកជិះក្នុង ៣ ម៉ោងចុងក្រោយ។ គ្មានសញ្ញា មិនមែនមានន័យថាផ្លូវស្ងួតទេ។', // TODO: team check
   dataRiders:'របាយការណ៍ពីអ្នកជិះ៖ ផ្ញើដោយអ្នកប្រើ Chrok ក្នុង ៣ ម៉ោងចុងក្រោយ។ Chrok មិនបានពិនិត្យទេ។', // TODO: team check
-  repSubmit:'ផ្ញើរបាយការណ៍',repSending:'កំពុងផ្ញើ…',repFailed:'របាយការណ៍មិនត្រូវបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកល្បងម្ដងទៀត។',
+  repNext:'បន្ទាប់៖ ដាក់ម្ជុល', // TODO: team check
+  repSending:'កំពុងផ្ញើ…',repFailed:'របាយការណ៍មិនត្រូវបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកល្បងម្ដងទៀត។',
   repSent:'បានផ្ញើរបាយការណ៍',repThanks:'អរគុណសម្រាប់ជំនួយ!',repBackToMap:'ត្រឡប់ទៅផែនទី',
   repThanksBody:'របាយការណ៍ត្រូវបានរក្សាទុក។ វាជួយអ្នកជិះដទៃ និងជួយ Chrok ឱ្យដឹងថាផ្លូវណាលិចទឹក។', // TODO: team check
   setTutorial:'មេរៀនណែនាំ',setTutorialSub:'របៀបប្រើ CHROK ក្នុង ៣ ជំហាន',tutSkip:'រំលង',tutPrev:'ជំហានមុន',tutNext:'ជំហានបន្ទាប់',tutFinish:'បញ្ចប់',tutStep:(n: number)=>`ជំហានទី ${n} ក្នុង 3`,
