@@ -56,6 +56,7 @@ export const km: Copy = {
   search:'ស្វែងរកក្នុងភ្នំពេញ',whereTo:'ទៅទីណា?',chooseDestination:'ជ្រើសរើសគោលដៅ',chips:['ទីជម្រក','សាំង','ផ្សារ','ទឹកលិច'],
   now:'ឥឡូវ',shelters:'ទីជម្រកមានដំបូលជិតៗ',
   dir:'ទិសដៅ',start:'ចាប់ផ្តើម',save:'រក្សាទុក',saved:'បានរក្សាទុក',share:'ចែករំលែក',copied:'បានចម្លងឈ្មោះ',
+  exampleStart:'ចំណុចចាប់ផ្ដើមគំរូ៖ ទួលគោក', // TODO: team check
   yourLoc:'ទីតាំងរបស់អ្នក',
   min:'នាទី',recents:'ថ្មីៗ',results:'លទ្ធផល',none:'រកមិនឃើញ',
   layers:'ស្រទាប់ផែនទី',lPlaces:'ចំណុចសម្គាល់',lShelters:'ទីជម្រក',l3d:'អគារ 3D',recenter:'ត្រឡប់មកកណ្តាល',north:'តម្រង់ជើងមេឃ និងផ្អៀង 3D',exit:'ចេញ',arr:'ដល់',then:'បន្ទាប់',collapse:'បិទផ្ទាំង',expand:'បើកផ្ទាំង',

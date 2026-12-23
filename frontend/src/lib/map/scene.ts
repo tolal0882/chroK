@@ -63,6 +63,8 @@ export interface SceneEnv {
   getAreas: () => { districts: AreaFile; lostWater: AreaFile };
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
+  /** "Your location", or the example start when location is off. */
+  startName: () => string;
   resolve: (ref: Ref) => PlaceRecord;
   callbacks: { openPlace: (ref: Ref) => void; openLive: (at: LatLng) => void; selectRoute: (kind: RouteKind) => void };
 }
@@ -178,7 +180,7 @@ export function createScene(env: SceneEnv) {
       'rider',
       riderPos,
       `<div class="me-mark"><span class="me-halo"></span>${riding ? '<span class="me-arrow-wrap"><i class="me-arrow"></i></span>' : ''}<span class="me-dot"></span></div>`,
-      { title: copy.yourLoc, z: 1000 },
+      { title: env.startName(), z: 1000 },
     );
     if (riding && nav.path && rider.marker && (!hadRider || !wasRiding)) {
       const position = alongPath(nav.path, nav.progress);

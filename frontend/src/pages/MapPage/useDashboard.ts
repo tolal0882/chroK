@@ -101,6 +101,11 @@ export function useDashboard() {
   const [rain, setRain] = useState<RainNow>({ status: 'loading' });
 
   const copy = useMemo(() => copyFor(state.lang), [state.lang]);
+  /* Without a real GPS point every route starts at the fixed point in data/places.ts. */
+  const startName = () => {
+    const t = copyFor(stateRef.current.lang);
+    return hasLiveGpsRef.current ? t.yourLoc : t.exampleStart;
+  };
   const nameOf = useCallback((record: PlaceRecord) => nameInLanguage(stateRef.current.lang, record), []);
   const toast = useToast();
   const theme = useTheme();
@@ -144,6 +149,7 @@ export function useDashboard() {
       getMapStyle: () => mapStyleRef.current,
       copy: () => copyFor(stateRef.current.lang),
       nameOf,
+      startName,
       resolve: resolveRecord,
       routeService,
       getReports: () => reportsRef.current,
@@ -377,7 +383,8 @@ export function useDashboard() {
         map()?.draw();
         if (firstFix && (forceCenter || (flyOnFix && !hasAutoCenteredRef.current && !userMovedMapRef.current))) {
           hasAutoCenteredRef.current = true;
-          map()?.flyTo([lat, lng], 0.85);
+          if (forceCenter) map()?.flyTo([lat, lng], 0.85);
+          else map()?.home(false, [lat, lng]);
         }
 
         // If user already had Directions open before GPS locked, immediately refresh from their real location
@@ -607,6 +614,7 @@ export function useDashboard() {
       copy,
       resolve: resolveRecord,
       nameOf,
+      startName: startName(),
       distance: (record) => formatDistance(state.lang, distanceMeters(HOME, record.p)),
       formatMeters: (meters) => formatDistance(state.lang, meters),
       clock: (minutes, short) => clockText(state.lang, minutes, short),
@@ -905,9 +913,8 @@ export function useDashboard() {
       openDirections(target?: Ref): RouteModel | null {
         const ref = target ?? stateRef.current.cur ?? DEFAULT_TARGET;
         const destRec = resolveRecord(ref);
-        const t = copyFor(stateRef.current.lang);
         if (distanceMeters(HOME, destRec.p) < 60) {
-          showToast(t.yourLoc);
+          showToast(startName());
           return null;
         }
         trackUserAction(
@@ -963,7 +970,7 @@ export function useDashboard() {
         const destRec = resolveRecord(ref);
         const t = copyFor(stateRef.current.lang);
         if (distanceMeters(HOME, destRec.p) < 60) {
-          showToast(t.yourLoc);
+          showToast(startName());
           return;
         }
         if (!map()?.init()) {
@@ -1228,9 +1235,9 @@ export function useDashboard() {
           requestAnimationFrame(() => {
             if (!viewport.isWide()) sheet.setHeight(sheet.snapPoints('explore')[0]);
           });
-          map()?.flyTo(HOME, 0.85);
+          map()?.home(false, HOME);
         });
-        startGpsWatch(true, true);
+        startGpsWatch(true);
       },
 
       locate() {

@@ -12,6 +12,8 @@ export interface LocaleContextValue {
   nameOf: (record: PlaceRecord) => string;
   /** Distance from "home" to a record, formatted for the active language. */
   distance: (record: PlaceRecord) => string;
+  /** Where routes start: "Your location", or the example start when location is off. */
+  startName: string;
   formatMeters: (meters: number) => string;
   /** Clock time from now; short drops the am/pm. */
   clock: (minutesFromNow: number, short?: boolean) => string;

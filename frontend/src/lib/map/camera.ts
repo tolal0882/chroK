@@ -12,6 +12,9 @@ interface Padding {
 /** Phone: the closed legend sits on the sheet, and must not cover the end of the route. */
 const LEGEND_PX = 44;
 
+/** About 1.6 km: a rider this close to the middle is on screen in the start view. */
+const NEAR_CENTER_DEG = 0.015;
+
 /** Camera framing. `getLayout()` reports the current drawer/sheet geometry. */
 export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap | null; getLayout: () => Layout }) {
   /* MapLibre applies padding after the target zoom, so the same left/bottom
@@ -22,10 +25,14 @@ export function createCamera({ getMap, getLayout }: { getMap: () => MapLibreMap 
     return { top: 0, right: 0, bottom: Math.round(layout.sheetPx || 0), left: 0 };
   }
 
-  function home(instant = false): void {
+  /** The start view. A rider far from the middle of the city gets the same view around their own place. */
+  function home(instant = false, rider?: LatLng): void {
     const map = getMap();
     if (!map) return;
-    const camera = { ...HOME_CAMERA, center: [...HOME_CAMERA.center] as [number, number], padding: framePadding() };
+    const [lng, lat] = HOME_CAMERA.center;
+    const near = !rider || (Math.abs(rider[0] - lat) < NEAR_CENTER_DEG && Math.abs(rider[1] - lng) < NEAR_CENTER_DEG);
+    const center: [number, number] = near ? [lng, lat] : [rider[1], rider[0]];
+    const camera = { ...HOME_CAMERA, center, padding: framePadding() };
     if (instant) map.jumpTo(camera);
     else map.flyTo({ ...camera, duration: 900, essential: true });
   }

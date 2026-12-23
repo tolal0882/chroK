@@ -11,8 +11,9 @@ export const MAP_ATTRIBUTION =
 
 /* MapLibre order: [lng, lat] — covers Cambodia so real GPS outside central Phnom Penh still pans smoothly */
 export const MAP_BOUNDS: [[number, number], [number, number]] = [[102.2, 9.8], [107.7, 14.8]];
-const START_CENTER: [number, number] = [104.8968, 11.5468];
-export const HOME_CAMERA = { center: START_CENTER, zoom: 14.2, pitch: 0, bearing: 0 };
+/* The middle of the city, far enough out to show several reported streets on a phone. */
+const START_CENTER: [number, number] = [104.897, 11.568];
+export const HOME_CAMERA = { center: START_CENTER, zoom: 12.6, pitch: 0, bearing: 0 };
 export const NAVIGATION_ZOOM = 16.2;
 
 export const emptyFeatureCollection = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });

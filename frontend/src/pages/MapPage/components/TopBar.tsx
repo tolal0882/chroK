@@ -344,8 +344,8 @@ const DirectionsHeader = memo(function DirectionsHeader({ route, destination, mo
           <Icon name="back" />
         </button>
         <div className="fields">
-          <div className="field from" aria-label={`${copy.from}: ${copy.yourLoc}`}>
-            {copy.yourLoc}
+          <div className="field from" aria-label={`${copy.from}: ${view.startName}`}>
+            {view.startName}
           </div>
           <button className="field to" id="dTo" aria-label={`${copy.to}: ${view.nameOf(view.resolve(destination))}`} onClick={onEditDestination}>
             {view.nameOf(view.resolve(destination))}

@@ -37,6 +37,7 @@ export interface MapEnv {
   getMapStyle: () => MapStyleId;
   copy: () => Copy;
   nameOf: (record: PlaceRecord) => string;
+  startName: () => string;
   resolve: (ref: Ref) => PlaceRecord;
   routeService: RouteService;
   getReports: () => Reports;
@@ -95,6 +96,7 @@ export function createMapController(env: MapEnv) {
     getAreas: env.getAreas,
     copy: env.copy,
     nameOf: env.nameOf,
+    startName: env.startName,
     resolve: env.resolve,
     callbacks: env.callbacks,
   });
@@ -461,7 +463,7 @@ export function createMapController(env: MapEnv) {
     draw,
     flyRoute: (route: RouteModel | null) => camera.flyRoute(route),
     flyTo: (latLng: LatLng, distance?: number) => camera.flyTo(latLng, distance),
-    home: (instant?: boolean) => camera.home(instant),
+    home: (instant?: boolean, rider?: LatLng) => camera.home(instant, rider),
     /** Looks straight down at a place, in the middle of the screen, so a pin there marks one exact point. */
     startPin(latLng: LatLng | null): void {
       map?.easeTo({

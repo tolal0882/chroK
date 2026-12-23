@@ -52,6 +52,7 @@ export const en = {
   search:'Search Phnom Penh',whereTo:'Where to?',chooseDestination:'Choose a destination',chips:['Shelters','Fuel','Markets','Floods'],
   now:'Now',shelters:'Covered shelters nearby',
   dir:'Directions',start:'Start',save:'Save',saved:'Saved',share:'Share',copied:'Name copied',
+  exampleStart:'Example start: Tuol Kork',
   yourLoc:'Your location',calculating:'Finding routes…',
   min:'min',recents:'Recent',results:'Results',none:'No places match',
   layers:'Map layers',lPlaces:'Landmarks',lShelters:'Shelters',l3d:'3D buildings',recenter:'Re-center',north:'Reset north and 3D tilt',exit:'Exit',arr:'arrival',then:'Then',collapse:'Collapse panel',expand:'Expand panel',
