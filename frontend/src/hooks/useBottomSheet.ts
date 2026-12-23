@@ -115,13 +115,18 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
     return h >= 140 ? h : null;
   }, []);
 
+  /* A swipe down hides the content before it ends, so the last measured height is used then. */
+  const homeLowRef = useRef<number | null>(null);
+
   /** Home: the sheet opens just tall enough for its main button. */
   const measureHomeHeaderHeight = useCallback((): number | null => {
     const sheetEl = document.getElementById('sheet');
     const goEl = document.querySelector('#pane .home-go') as HTMLElement | null;
-    if (!sheetEl || !goEl) return null;
+    if (!sheetEl || !goEl?.getClientRects().length) return homeLowRef.current;
     const h = Math.ceil(goEl.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top + 12);
-    return h >= 120 ? h : null;
+    /* At 116 or less the sheet turns compact and hides its content. */
+    if (h >= 80) homeLowRef.current = Math.max(120, h);
+    return homeLowRef.current;
   }, []);
 
   const computeBelowTop = useCallback((total: number): number => {
@@ -149,7 +154,7 @@ export function useBottomSheet({ appRef, wide, view, onToggleDrawer }: SheetOpti
       const short = height < 520 && !wide;
       const cap = maxAllowedHeight(true);
       if (targetView === 'explore') {
-        /* Small: the answer and its button. */
+        /* Small: the answer and its button. Swiping up shows the rain. */
         const low = Math.min(cap, measureHomeHeaderHeight() ?? (short ? 180 : 210));
         return [low, Math.max(low, cap)];
       }

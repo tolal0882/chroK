@@ -326,13 +326,7 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
           {state.card === 'lostWater' && !settingsOpen && <LostWaterCard onClose={commands.closeCard} />}
 
           <MapControls
-            hidden={searching || pinning}
-            navigating={navigating}
-            onReport={() => {
-              commands.closeCard();
-              commands.closeLayerPanel();
-              setReporting(true);
-            }}
+            hidden={searching || pinning || navigating}
             showLay={state.showLay}
             lay={state.lay}
             reportStatus={dash.reports.status}
@@ -415,6 +409,12 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
               placeLabels={placeLabels}
               onOpenLabel={openLabel}
               onEditLabel={editLabel}
+              onReport={() => {
+                closeSettings();
+                commands.closeCard();
+                commands.closeLayerPanel();
+                setReporting(true);
+              }}
               onClose={closeSettings}
             />
           )}

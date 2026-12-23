@@ -19,7 +19,7 @@ interface HomePanelProps {
   onWhereTo: () => void;
 }
 
-/** The home screen: flood reports near you, live rain, the rain forecast, and "Where to?". */
+/** The home screen: flood reports near you, "Where to?", live rain, and the rain forecast. */
 export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportStatus, nearby, liveStatus, liveNear, onWhereTo }: HomePanelProps) {
   const { copy, lang } = useView();
   const nearest = nearby?.[0];
@@ -60,14 +60,17 @@ export const HomePanel = memo(function HomePanel({ rain, rainForecast, reportSta
         )}
         {liveNear && <p className="home-src">{copy.liveNear} {liveNear.mixed && copy.liveMixed}</p>}
         {reports}
+      </div>
+      {/* On a phone the panel opens down to this button. Rain is under it: swipe up. */}
+      <button className="go home-go" type="button" onClick={onWhereTo}>
+        {copy.whereTo}
+      </button>
+      <div className="home-rain">
         <p className="home-body">
           {rain.status === 'ok' ? copy.rainLive(rain.mmPerHour) : rain.status === 'loading' ? copy.rainLoading : copy.rainNone}
         </p>
       </div>
       <RainSlider forecast={rainForecast} />
-      <button className="go home-go" type="button" onClick={onWhereTo}>
-        {copy.whereTo}
-      </button>
     </>
   );
 });

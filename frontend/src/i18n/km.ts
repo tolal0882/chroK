@@ -131,7 +131,7 @@ export const km: Copy = {
   repFinding:'កំពុងរកទីកន្លែងរបស់អ្នក…', // TODO: team check
   repLimit:'មានរបាយការណ៍ច្រើនពេកពីទូរសព្ទ ឬបណ្ដាញនេះ។ សូមសាកល្បងម្ដងទៀតក្នុង ១០ នាទី។', // TODO: team check
   repNoPlace:'យើងរកទីកន្លែងរបស់អ្នកមិនឃើញទេ។ សូមបើកទីតាំង ហើយសាកល្បងម្ដងទៀត។', // TODO: team check
-  reportBtn:'រាយការណ៍', // TODO: team check
+  reportBtn:'រាយការណ៍ទឹកលិច', // TODO: team check
   pinTitle:'តើនៅកន្លែងណា?', // TODO: team check
   pinBody:'យើងរកទីកន្លែងពិតប្រាកដរបស់អ្នកមិនឃើញទេ។ សូមរំកិលផែនទី រហូតដល់ម្ជុលនៅលើផ្លូវ។', // TODO: team check
   pinUse:'ផ្ញើរបាយការណ៍នៅទីនេះ', // TODO: team check

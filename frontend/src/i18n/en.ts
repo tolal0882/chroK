@@ -126,7 +126,7 @@ export const en = {
   repFinding:'Finding your place…',
   repLimit:'Too many reports from this phone or network. Try again in 10 minutes.',
   repNoPlace:'We could not find your place. Turn on location and try again.',
-  reportBtn:'Report',
+  reportBtn:'Report a flood',
   pinTitle:'Where is it?',
   pinBody:'We could not find your exact place. Move the map until the pin is on the road.',
   pinUse:'Send report here',

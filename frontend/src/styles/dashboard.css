@@ -329,11 +329,8 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 
 /* Live rider reports */
 .live-failed{margin:0;padding:10px 14px;border-radius:16px;font:600 13px/1.45 var(--f-b);color:var(--ui-ink)}
-.report-btn{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:999px;font:600 14px/1.4 var(--f-b);color:var(--ui-ink)}
-.report-btn svg.i{width:20px;height:20px;color:var(--ui-accent)}
 .app[data-view="nav"]{--rideBar:110px}
 .app[data-view="nav"]:has(.navbot.has-demo){--rideBar:204px}
-.app[data-view="nav"] .fab-r.low{bottom:calc(var(--rideBar) + var(--app-safe-bottom))}
 .app[data-view="nav"] .legend-stack{bottom:calc(var(--rideBar) + 56px + var(--app-safe-bottom))}
 .live-pin{position:relative;display:grid;place-items:center;width:34px;height:34px;margin:5px;border-radius:50%;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .live-pin.pale{color:#081D58}

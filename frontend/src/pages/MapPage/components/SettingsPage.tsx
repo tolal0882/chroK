@@ -42,6 +42,7 @@ interface SettingsPageProps {
   onOpenPlace: (ref: Ref) => void;
   onChangePlace: (kind: SavedKind) => void;
   onRemovePlace: (kind: SavedKind) => void;
+  onReport: () => void;
   onClose: () => void;
 }
 
@@ -222,6 +223,9 @@ export const SettingsPage = memo(function SettingsPage(props: SettingsPageProps)
       {page === 'main' ? (
         <div className="set-body">
           <h1>{copy.setPrefs}</h1>
+          <div className="set-sec">
+            <Row icon="flag" title={copy.reportBtn} sub={copy.repOpen} onClick={props.onReport} />
+          </div>
           <Section title={copy.setApp}>
             <ChoiceRow
               icon="globe"
