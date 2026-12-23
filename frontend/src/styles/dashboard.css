@@ -305,7 +305,9 @@ i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 
 .street-check{font-weight:600}
 :root[lang="km"] .legend,:root[lang="km"] .street-card{line-height:1.6}
 @media (min-width:768px) and (min-height:600px){
-  .legend-stack,.street-card{left:calc(var(--mapLeft) + 24px);right:auto;bottom:calc(64px + var(--app-safe-bottom))}
+  .street-card{left:calc(var(--mapLeft) + 24px);right:auto;bottom:calc(64px + var(--app-safe-bottom))}
+  /* In the corner, beside the location button. */
+  .legend-stack{left:auto;right:calc(16px + var(--app-safe-right) + 60px);bottom:calc(16px + var(--app-safe-bottom));align-items:flex-end}
 }
 .route .rw{overflow:visible;white-space:normal;margin-top:2px}
 .route .rw-report{display:flex;align-items:center;gap:8px}
