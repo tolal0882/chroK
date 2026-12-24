@@ -1,3 +1,4 @@
+import { KEEP_MS, type LiveSpot } from './liveReports';
 import type { LatLng, PlaceRecord, Ref, RouteKind, RouteModel } from '../types';
 import { distanceMeters, pathLengthKm } from './geometry';
 import type { ReportedStreet } from './reportedStreets';
@@ -13,13 +14,14 @@ interface RouteServiceOptions {
   resolve: (ref: Ref) => PlaceRecord;
   /** The reported streets, or null while they are not loaded. */
   getStreets: () => ReportedStreet[] | null;
+  getLiveSpots?: () => LiveSpot[] | null;
 }
 
 export const kmOf = (route: RouteModel, kind: RouteKind): number =>
   kind === 'fast' ? route.fk : kind === 'alt' ? route.ak : route.dk;
 
 /** Names and times the routes the server returns. Never reads the server's flood depths. */
-export function createRouteService({ home, resolve, getStreets }: RouteServiceOptions) {
+export function createRouteService({ home, resolve, getStreets, getLiveSpots }: RouteServiceOptions) {
   function buildRoute(reference: Ref): RouteModel {
     const target = resolve(reference).p;
     const origin: LatLng = [home[0], home[1]];
@@ -56,16 +58,19 @@ export function createRouteService({ home, resolve, getStreets }: RouteServiceOp
     [...kinds].sort((a, b) => kmOf(route, a) - kmOf(route, b))[0];
 
   type Comparison = ReturnType<typeof compareRoutes>;
-  const compared = new WeakMap<RouteModel, { streets: ReportedStreet[]; result: Comparison }>();
+  const compared = new WeakMap<RouteModel, { streets: ReportedStreet[] | null; spots: LiveSpot[] | null; expires: number; result: Comparison }>();
 
   /** What people reported along each route the server returned, or null when the reports are not loaded. */
   function compare(route: RouteModel): Comparison | null {
     const streets = getStreets();
-    if (!streets || route.placeholder) return null;
+    const spots = getLiveSpots?.() ?? null;
+    if ((!streets && !spots) || route.placeholder) return null;
+    const now = Date.now();
     const cached = compared.get(route);
-    if (cached?.streets === streets) return cached.result;
-    const result = compareRoutes(route.availableKinds.map((kind) => ({ kind, path: route[kind], km: kmOf(route, kind) })), streets);
-    compared.set(route, { streets, result });
+    if (cached && cached.streets === streets && cached.spots === spots && now < cached.expires) return cached.result;
+    const result = compareRoutes(route.availableKinds.map((kind) => ({ kind, path: route[kind], km: kmOf(route, kind) })), streets ?? [], spots ?? [], now);
+    const expires = Math.min(Infinity, ...(spots ?? []).map((spot) => spot.lastReport + KEEP_MS).filter((time) => time > now));
+    compared.set(route, { streets, spots, expires, result });
     return result;
   }
 

@@ -1,3 +1,4 @@
+import { liveTitle } from '../../../lib/liveReports';
 import { memo } from 'react';
 import { formatDistance } from '../../../i18n';
 import type { Reports } from '../../../lib/reportedStreets';
@@ -71,7 +72,13 @@ export const DirectionsPanel = memo(function DirectionsPanel({ route, selected, 
                   {copy.routeCrosses(street.street, copy.depthWord[street.depth], formatDistance(view.lang, meters))}
                 </span>
               ))}
-              {report && !report.uses.length && <span className="rw">{copy.routeNoReports}</span>}
+              {report?.nearbyLive.map((spot) => (
+                <span key={spot.at.join(',')} className="rw rw-report">
+                  {copy.nearRouteReport(liveTitle(copy, spot, Date.now()))}
+                </span>
+              ))}
+              {reportStatus === 'ok' && report && !report.uses.length && !report.nearbyLive.length &&
+                <span className="rw">{copy.routeNoReports}</span>}
             </button>
           );
         })}

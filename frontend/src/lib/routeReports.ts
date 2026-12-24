@@ -1,3 +1,4 @@
+import { KEEP_MS, type LiveSpot } from './liveReports';
 import type { LatLng, RouteKind } from '../types';
 import { distanceMeters } from './geometry';
 import type { ReportedStreet } from './reportedStreets';
@@ -82,26 +83,45 @@ export interface RouteReport {
   meters: number;
   /** Names of the reported streets the shortest route rides on and this one does not. */
   avoids: string[];
+  nearbyLive: LiveSpot[];
 }
 
 /** Compares the routes by what people reported. `plovChrok` is null when they are all about the same. */
 export function compareRoutes(
   routes: { kind: RouteKind; path: LatLng[]; km: number }[],
   streets: ReportedStreet[],
+  spots: LiveSpot[] = [],
+  now = Date.now(),
 ): { reports: Map<RouteKind, RouteReport>; plovChrok: RouteKind | null } {
   const measured = routes.map((route) => {
     const uses = streetsOnRoute(route.path, streets).sort((a, b) => b.meters - a.meters);
-    return { ...route, uses, meters: uses.reduce((sum, use) => sum + use.meters, 0) };
+    const nearbyLive = spots.filter((spot) => {
+      if (spot.lastReport > now || now - spot.lastReport >= KEEP_MS) return false;
+      const [x, y] = toXY(spot.at);
+      return route.path.slice(1).some((end, i) => {
+        const [ax, ay] = toXY(route.path[i]);
+        const [bx, by] = toXY(end);
+        const dx = bx - ax;
+        const dy = by - ay;
+        const squaredLength = dx * dx + dy * dy;
+        if (!squaredLength) return false;
+        const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / squaredLength));
+        return Math.hypot(x - ax - f * dx, y - ay - f * dy) <= NEAR_M;
+      });
+    });
+    const blocked = nearbyLive.filter((spot) => spot.blocked && spot.riders >= 2 && !spot.mixed).length;
+    return { ...route, uses, nearbyLive, blocked, meters: uses.reduce((sum, use) => sum + use.meters, 0) };
   });
   const shortest = [...measured].sort((a, b) => a.km - b.km)[0];
   const reports = new Map(
-    measured.map(({ kind, uses, meters }) => [
+    measured.map(({ kind, uses, meters, nearbyLive }) => [
       kind,
-      { uses, meters, avoids: namesOf(shortest.uses).filter((name) => !namesOf(uses).includes(name)) },
+      { uses, meters, nearbyLive, avoids: namesOf(shortest.uses).filter((name) => !namesOf(uses).includes(name)) },
     ]),
   );
   const best = measured
-    .filter(({ meters }) => shortest.meters - meters >= PLOV_CHROK_LESS_M)
-    .sort((a, b) => a.meters - b.meters || a.km - b.km)[0];
+    .filter(({ blocked, meters }) => blocked < shortest.blocked ||
+      (blocked === shortest.blocked && shortest.meters - meters >= PLOV_CHROK_LESS_M))
+    .sort((a, b) => a.blocked - b.blocked || a.meters - b.meters || a.km - b.km)[0];
   return { reports, plovChrok: best?.kind ?? null };
 }

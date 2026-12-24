@@ -168,3 +168,19 @@ test('the nearest live spot is found only within its distance', () => {
   assert.equal(nearestSpot(spots, [11.56, 104.88], 500), spots[1]);
   assert.equal(nearestSpot(spots, [11.58, 104.88], 500), undefined);
 });
+
+test('fresh corroborated blockages inform the suggested route without treating stale or mixed reports as a closure', () => {
+  const now = Date.parse('2026-12-25T10:00:00Z');
+  const routes = [
+    { kind: 'dry', path: [at(0, 0), at(400, 0)], km: 0.4 },
+    { kind: 'fast', path: [at(0, 60), at(600, 60)], km: 0.6 },
+  ];
+  const blocked = { at: at(234, 0), lastReport: now - 60_000, riders: 2, blocked: true, mixed: false, depth: null };
+  const first = compareRoutes(routes, [], [blocked], now);
+  assert.equal(first.plovChrok, 'fast');
+  assert.deepEqual(first.reports.get('dry').nearbyLive, [blocked]);
+  assert.equal(first.reports.get('fast').nearbyLive.length, 0);
+  for (const spot of [{ ...blocked, mixed: true }, { ...blocked, riders: 1 }, { ...blocked, lastReport: now - 10_800_000 }]) {
+    assert.equal(compareRoutes(routes, [], [spot], now).plovChrok, null);
+  }
+});

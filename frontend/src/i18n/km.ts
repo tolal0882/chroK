@@ -44,6 +44,7 @@ export const km: Copy = {
   nearNoGps:'សូមបើកទីតាំង ដើម្បីមើលរបាយការណ៍ទឹកលិចនៅជិតអ្នក។', // TODO: team check
   notDry:'នេះមិនមែនមានន័យថាផ្លូវស្ងួតទេ', // TODO: team check
   routeAvoids:(streets: string)=>`ចៀសវាង ${streets}`, // TODO: team check
+  nearRouteReport:(report: string)=>`នៅជិតផ្លូវនេះ · ${report}`,
   routeNoReports:'គ្មានផ្លូវដែលមានគេរាយការណ៍នៅតាមផ្លូវនេះទេ', // TODO: team check
   routeCrosses:(street: string,depth: string,distance: string)=>`កាត់តាម ${street}, គេរាយការណ៍ថា ${depth}, ${distance}`, // TODO: team check
   legendTitle:'ជម្រៅទឹកដែលមានគេរាយការណ៍', // TODO: team check

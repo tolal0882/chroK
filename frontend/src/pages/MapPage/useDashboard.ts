@@ -135,6 +135,7 @@ export function useDashboard() {
     () => createRouteService({
       home: HOME,
       resolve: resolveRecord,
+      getLiveSpots: () => liveRef.current.status === 'ok' ? liveRef.current.spots : null,
       getStreets: () => (reportsRef.current.status === 'ok' ? reportsRef.current.streets : null),
     }),
     [],
@@ -652,7 +653,7 @@ export function useDashboard() {
     }),
     /* The reports change what the routes are called. */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [localeContext, state.mode, routeService, reports],
+    [localeContext, state.mode, routeService, reports, live],
   );
 
   /* ---------- routes: the best route is chosen until the rider picks a card ---------- */
@@ -661,7 +662,7 @@ export function useDashboard() {
     if (view !== 'dir' || selPicked || !R || R.placeholder) return;
     const best = routeService.bestKind(R, R.availableKinds);
     if (best !== sel) dispatch({ type: 'setRoute', kind: best, auto: true });
-  }, [state, routeService, reports]);
+  }, [state, routeService, reports, live]);
 
   /* ---------- saved places ---------- */
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaces>(readSavedPlaces);

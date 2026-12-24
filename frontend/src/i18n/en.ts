@@ -42,6 +42,7 @@ export const en = {
   nearNoGps:'Turn on location to see flood reports near you.',
   notDry:'This does not mean the road is dry',
   routeAvoids:(streets: string)=>`Avoids ${streets}`,
+  nearRouteReport:(report: string)=>`Near this route · ${report}`,
   routeNoReports:'No reported streets on this way',
   routeCrosses:(street: string,depth: string,distance: string)=>`Crosses ${street}, reported ${depth.toLowerCase()}, ${distance}`,
   legendTitle:'Reported flood depth',
