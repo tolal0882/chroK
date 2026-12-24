@@ -11,7 +11,7 @@ export const REPORTED_LINE = 'chrok-reported-line';
 const TAP_PX = 22;
 
 const width: ExpressionSpecification = [
-  'interpolate', ['linear'], ['zoom'], 11, 1, 14, 2, 17, 3.5, 20, 6,
+  'interpolate', ['linear'], ['zoom'], 11, 1.5, 14, 3, 17, 4.5, 20, 7,
 ];
 
 const color: ExpressionSpecification = [
