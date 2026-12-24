@@ -2,7 +2,7 @@ import type { ImageSource, Map as MapLibreMap } from 'maplibre-gl';
 import { SIM_BOUNDS, type FloodSim } from '../floodSim';
 import { labelAnchorId } from './anchor';
 import type { ThemeName } from './constants';
-import { REPORTED_EDGE } from './reportedLayer';
+import { REPORTED_LINE } from './reportedLayer';
 
 const SIM = 'chrok-flood-sim';
 const [W, S, E, N] = SIM_BOUNDS;
@@ -18,7 +18,7 @@ export function updateSim(map: MapLibreMap, sim: FloodSim, show: boolean, theme:
     map.addSource(SIM, { type: 'image', url: sim.url, coordinates: [[W, N], [E, N], [E, S], [W, S]] });
     map.addLayer(
       { id: SIM, type: 'raster', source: SIM, paint: { 'raster-opacity': opacity(theme), 'raster-fade-duration': 0 } },
-      map.getLayer(REPORTED_EDGE) ? REPORTED_EDGE : labelAnchorId(map),
+      map.getLayer(REPORTED_LINE) ? REPORTED_LINE : labelAnchorId(map),
     );
     return;
   }

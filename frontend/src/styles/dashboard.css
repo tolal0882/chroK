@@ -277,7 +277,6 @@
 /* Reported flooded streets: the depth colours, the legend and the street card */
 [data-depth="ankle"]{--depth:#6DBDFF}[data-depth="hub"]{--depth:#1F7AF0}[data-depth="exhaust"]{--depth:#1541B5}[data-depth="knee"]{--depth:#081D58}[data-depth="unknown"]{--depth:#8A94A6}
 i[data-depth]{flex:none;width:26px;height:7px;border-radius:999px;background:var(--depth);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px var(--ui-line)}
-i[data-depth="unknown"]{background:repeating-linear-gradient(90deg,var(--depth) 0 6px,#fff 6px 10px)}
 .legend-stack{position:absolute;z-index:4;left:max(12px,var(--app-safe-left));bottom:calc(var(--sheetH) + 10px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(236px,calc(100% - 140px));pointer-events:none;transition:bottom .3s}
 .legend-stack>*{pointer-events:auto}
 .legend{box-sizing:border-box;width:max-content;max-width:100%;padding:0 14px;border-radius:16px;color:var(--ui-ink);font:500 13px/1.45 var(--f-b)}

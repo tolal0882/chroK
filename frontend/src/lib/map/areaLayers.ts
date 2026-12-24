@@ -4,7 +4,7 @@ import type { Lang } from '../../types';
 import { areaCenter, type AreaFile } from '../areas';
 import { labelAnchorId } from './anchor';
 import { emptyFeatureCollection, type ThemeName } from './constants';
-import { REPORTED_EDGE } from './reportedLayer';
+import { REPORTED_LINE } from './reportedLayer';
 
 const DISTRICTS = 'chrok-districts';
 const NAMES = 'chrok-district-names';
@@ -16,7 +16,7 @@ export function ensureAreaLayers(map: MapLibreMap, theme: ThemeName): void {
     if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: emptyFeatureCollection() });
   }
   if (map.getLayer(LOST)) return;
-  const under = map.getLayer(REPORTED_EDGE) ? REPORTED_EDGE : labelAnchorId(map);
+  const under = map.getLayer(REPORTED_LINE) ? REPORTED_LINE : labelAnchorId(map);
   const grey = theme === 'dark' ? '#8C99AD' : '#7C8798';
   map.addLayer({ id: LOST, type: 'fill', source: LOST, paint: { 'fill-color': '#E4572E', 'fill-opacity': 0.35 } }, under);
   map.addLayer({ id: DISTRICTS, type: 'line', source: DISTRICTS, paint: { 'line-color': grey, 'line-width': 1.2, 'line-opacity': 0.8 } }, under);

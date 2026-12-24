@@ -258,7 +258,7 @@ export function createMapController(env: MapEnv) {
       }
     }
     ensureBuildings(map, baseTheme, lay.b3d);
-    ensureReportedLayers(map, baseTheme);
+    ensureReportedLayers(map);
     ensureAreaLayers(map, baseTheme);
     ensureRouteLayers(map);
     ready = true;
