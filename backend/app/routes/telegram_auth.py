@@ -23,8 +23,8 @@ from app.services.departure_reminders import (
 )
 
 from app.services.place_bot import (
-    DRAFT_TTL, accept_map_pick, draft_key, looks_like_schedule,
-    schedule_from_reply, scheduling_prompt, start_menu,
+    button as menu_button, draft_key, looks_like_schedule, map_button,
+    place_menu, reminders_menu, schedule_from_reply, start_menu, wizard_key, wizard_screen, wizard_step,
 )
 from app.services.place_labels import PickedPoint
 
@@ -289,15 +289,45 @@ async def pick_reminder_point(request: Request, payload: ReminderMapPick):
     except (ValueError, KeyError, TimeoutError):
         return fail("invalid_identity")
     telegram_id = sender["id"]
-    if await telegram_owner(st.db, telegram_id) is None:
+    uid = await telegram_owner(st.db, telegram_id)
+    if uid is None:
         return fail("telegram_not_linked")
     coordinates = f"{payload.point[0]:.5f}, {payload.point[1]:.5f}"
     destination = " ".join(payload.name.split()) or coordinates
-    if not await accept_map_pick(st.redis, payload.ticket, telegram_id, destination):
+    menu = await wizard_screen(st.redis, telegram_id, uid, destination, pick=payload.ticket)
+    if menu is None:
         return fail("reminder_pick_expired")
-    # The destination is already available for a reply even if the prompt cannot be delivered.
-    prompted = await bot_call(token, "sendMessage", chat_id=telegram_id, text=scheduling_prompt(destination))
+    text, rows = menu
+    prompted = await bot_call(token, "sendMessage", chat_id=telegram_id, text=text, reply_markup={"inline_keyboard": rows})
     return {"ok": True, "botPrompted": prompted}
+
+
+class SavedRoutePlace(BaseModel):
+    init_data: str = Field(min_length=1, max_length=8192)
+    place_id: str = Field(pattern=r"^[1-9][0-9]{0,17}$")
+
+
+@router.post("/saved-route-place", dependencies=[Depends(guard)])
+async def saved_route_place(request: Request, payload: SavedRoutePlace):
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    if not token:
+        return fail("telegram_unavailable")
+    try:
+        sender, _ = mini_app_identity(payload.init_data, token)
+    except (ValueError, KeyError, TimeoutError):
+        return fail("invalid_identity")
+    db = request.app.state.chrok.db
+    row = await db.fetchrow("""
+        SELECT label, name, type, latitude, longitude
+        FROM place_labels JOIN auth_identities USING (user_id)
+        WHERE provider='telegram' AND subject=$1 AND place_labels.id=$2
+    """, str(sender["id"]), int(payload.place_id))
+    if row is None:
+        return fail("place_missing")
+    return {"ok": True, "placeLabels": [{
+        "label": row["label"], "name": row["name"], "type": row["type"],
+        "point": [row["latitude"], row["longitude"]],
+    }]}
 
 
 async def telegram_owner(conn, telegram_id):
@@ -417,9 +447,8 @@ async def webhook(request: Request):
     if command == "/start" and not argument.strip() and private_sender(message, sender) and st.redis is not None:
         telegram_id = sender["id"]
         if not await limited(st.redis, f"place-bot:{telegram_id}", 30, 60):
-            uid = await telegram_owner(st.db, telegram_id)
-            await st.redis.delete(draft_key(telegram_id))
-            menu_text, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid)
+            await st.redis.delete(draft_key(telegram_id), wizard_key(telegram_id))
+            menu_text, rows = start_menu(SITE)
             await send_message(token, telegram_id, menu_text, rows)
 
     if looks_like_schedule(text) and private_sender(message, sender) and st.redis is not None:
@@ -440,7 +469,7 @@ async def webhook(request: Request):
 
     callback = update.get("callback_query", {})
     sender = callback.get("from", {})
-    action = re.fullmatch(r"chrok:(labels|label|menu|schedule):([a-z0-9]{1,18})", callback.get("data", ""))
+    action = re.fullmatch(r"chrok:(saved|labels|label|menu|schedule|step|cancel|remove):([a-z0-9]{1,18})", callback.get("data", ""))
     if action and private_sender(callback.get("message", {}), sender) and st.redis is not None:
         telegram_id = sender["id"]
         await bot_call(token, "answerCallbackQuery", callback_query_id=callback["id"])
@@ -448,21 +477,37 @@ async def webhook(request: Request):
             return {"ok": True}
         uid = await telegram_owner(st.db, telegram_id)
         kind, value = action.groups()
-        if kind == "menu" or uid is None:
-            reply, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid)
-        elif kind == "labels" and value.isdigit() and int(value) < 25:
-            reply, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid, page=int(value))
+        if kind == "menu":
+            await st.redis.delete(wizard_key(telegram_id))
+            reply, rows = start_menu(SITE)
+        elif uid is None:
+            reply = "Sign in inside Chrok to sync saved places and schedule reminders."
+            rows = [[map_button("Open map", SITE)], [menu_button("Back to menu", "menu:open")]]
+        elif kind in {"saved", "labels"} and value.isdigit() and int(value) < 25:
+            reply, rows = await place_menu(st.db, st.redis, telegram_id, SITE, uid, kind, int(value))
         elif kind == "label" and value.isdigit():
             label = await st.db.fetchval("SELECT label FROM place_labels WHERE user_id=$1 AND id=$2", uid, int(value))
             if label:
-                await st.redis.set(draft_key(telegram_id), label, ex=DRAFT_TTL)
-                reply, rows = scheduling_prompt(label), []
+                reply, rows = await wizard_screen(st.redis, telegram_id, uid, label)
             else:
-                await st.redis.delete(draft_key(telegram_id))
-                reply, rows = await start_menu(st.db, st.redis, telegram_id, SITE, uid)
+                reply, rows = await place_menu(st.db, st.redis, telegram_id, SITE, uid, "labels", 0)
                 reply = f"That label is no longer saved.\n\n{reply}"
         elif kind == "schedule":
-            reply, rows = await bot_reminder_reply(st.db, uid, "/reminders", ""), []
+            await st.redis.delete(wizard_key(telegram_id))
+            reply, rows = await reminders_menu(st.db, uid)
+        elif kind == "step":
+            reply, rows = await wizard_step(st.db, st.redis, telegram_id, uid, value)
+        elif kind == "cancel" and value.isdigit():
+            item = next((r for r in await list_reminders(st.db, uid) if r["id"] == int(value)), None)
+            if item:
+                reply, rows = f"Cancel the reminder for {item['destination']}?", [
+                    [menu_button("Confirm cancellation", f"remove:{value}")], [menu_button("Keep reminder", "schedule:list")],
+                ]
+            else:
+                reply, rows = await reminders_menu(st.db, uid, "That reminder is no longer scheduled.")
+        elif kind == "remove" and value.isdigit():
+            removed = await cancel_reminder(st.db, uid, int(value))
+            reply, rows = await reminders_menu(st.db, uid, "Reminder cancelled." if removed else "That reminder is no longer scheduled.")
         else:
             return {"ok": True}
         await send_message(token, telegram_id, reply, rows)
