@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import tokensCss from '../../styles/tokens.css?inline';
 import baseCss from '../../styles/base.css?inline';
@@ -64,6 +64,10 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
   const { copy } = dash.localeContext;
   const { labels: placeLabels, change: changePlaceLabel } = usePlaceLabels(session);
   const [pickTicket] = useState(() => isTelegramMiniApp() ? new URLSearchParams(location.search).get('pickReminder') : null);
+  const [routePlace] = useState(() => isTelegramMiniApp() ? new URLSearchParams(location.search).get('routePlace') : null);
+  const routeRequest = useRef<ReturnType<typeof authRequest> | null>(null);
+  const routeCommands = useRef(commands);
+  routeCommands.current = commands;
   const [pickStatus, setPickStatus] = useState('');
   const [sendingPick, setSendingPick] = useState(false);
   const [picked, setPicked] = useState(false);
@@ -114,6 +118,29 @@ export function MapPage({ session, account, onRefreshAccount, onUpdateAccount, r
     if (result.botPrompted) closeTelegramMiniApp();
   };
   const telegramSignIn = useTelegramSignIn(state.lang, restoringSession, onOpenLogin, dash.toast.show);
+
+  useEffect(() => {
+    if (!routePlace || !/^[1-9][0-9]{0,17}$/.test(routePlace)) return;
+    let active = true;
+    routeRequest.current ??= authRequest('telegram/saved-route-place', {
+      init_data: telegramMiniAppData(), place_id: routePlace,
+    });
+    void routeRequest.current.then((result) => {
+      if (!active) return;
+      const url = new URL(location.href);
+      url.searchParams.delete('routePlace');
+      history.replaceState(history.state, '', url);
+      const place = result.placeLabels?.[0];
+      if (!place) {
+        dash.toast.show(copy.botRoutePlaceError);
+        return;
+      }
+      const ref = setCustomPin(place.point, place.label);
+      if (!routeCommands.current.openDirections(ref)) routeCommands.current.openPlace(ref);
+    });
+    return () => { active = false; };
+  }, [routePlace, dash.toast.show, copy.botRoutePlaceError]);
+
 
   useEffect(() => {
     document.title = 'Chrok · Waterline';
