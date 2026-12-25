@@ -131,8 +131,8 @@ export function App() {
   }, [session, authView, closeLogin]);
 
   useEffect(() => {
-    /* Drop the login screen's #hash whenever the map is active. */
-    if (!authOpen && location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    /* Keep Telegram launch data in its fragment across fullscreen reloads. */
+    if (!authOpen && !isTelegramMiniApp() && location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   }, [authOpen]);
 
   return (

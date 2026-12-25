@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react';
-import { telegramInsetsChanged } from '../lib/platform/telegramMiniApp';
+import { telegramInsetsChanged, telegramViewportHeight } from '../lib/platform/telegramMiniApp';
 
 /**
  * Tablet/desktop needs both width and usable height. A phone rotated to
@@ -31,7 +31,8 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
     setDrawerW(drawerWidthNow());
     /* A pinch-zoomed page reports a smaller visual viewport; that is not a keyboard. */
     if (viewport && viewport.scale > 1.05) return;
-    setAppHeight(Math.round(viewport?.height || innerHeight));
+    const visibleHeight = viewport?.height || innerHeight;
+    setAppHeight(Math.round(Math.min(visibleHeight, telegramViewportHeight() ?? visibleHeight)));
     setKeyboard(viewport ? Math.max(0, Math.round(innerHeight - viewport.height - (viewport.offsetTop || 0))) : 0);
   }, []);
 
@@ -52,7 +53,7 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
       layoutRail();
     };
     addEventListener('resize', onResize);
-    addEventListener(telegramInsetsChanged, layoutRail);
+    addEventListener(telegramInsetsChanged, onResize);
     window.visualViewport?.addEventListener('resize', sync);
     window.visualViewport?.addEventListener('scroll', sync);
 
@@ -65,7 +66,7 @@ export function useViewport(appRef: RefObject<HTMLElement | null>, topRef: RefOb
 
     return () => {
       removeEventListener('resize', onResize);
-      removeEventListener(telegramInsetsChanged, layoutRail);
+      removeEventListener(telegramInsetsChanged, onResize);
       window.visualViewport?.removeEventListener('resize', sync);
       window.visualViewport?.removeEventListener('scroll', sync);
       ro?.disconnect();

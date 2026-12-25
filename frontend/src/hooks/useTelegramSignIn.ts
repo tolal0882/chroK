@@ -7,7 +7,6 @@ import type { Lang } from '../types';
 
 export function useTelegramSignIn(lang: Lang, restoringSession: boolean, openWebsiteLogin: () => void, announce: (text: string) => void) {
   const t = authCopyFor(lang);
-  const data = telegramMiniAppData();
   const direct = isTelegramMiniApp();
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
@@ -16,6 +15,8 @@ export function useTelegramSignIn(lang: Lang, restoringSession: boolean, openWeb
 
   async function verify(intent: 'login' | 'register'): Promise<string | null> {
     if (inFlight.current) return null;
+    const data = telegramMiniAppData();
+    if (!data) return t.miniAppReopen;
     inFlight.current = true;
     setPending(true);
     setError(null);
@@ -43,12 +44,8 @@ export function useTelegramSignIn(lang: Lang, restoringSession: boolean, openWeb
 
   async function signIn() {
     if (restoringSession) return;
-    if (!direct) {
+    if (!isTelegramMiniApp()) {
       openWebsiteLogin();
-      return;
-    }
-    if (!data) {
-      setError(t.miniAppReopen);
       return;
     }
     const failure = await verify('login');
