@@ -72,7 +72,7 @@ export function ArrivalPanel({ trip, demo, hidden, locating, onReport, onDone }:
     <div className="tut-dim trip-dim" hidden={hidden}>
       <div className="tut trip" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="tripTitle" onKeyDown={onKeyDown}>
         <header className="tut-head">
-          <img src={`${import.meta.env.BASE_URL}chrok-logo.png`} alt="CHROK" height={32} />
+          <img src={`${import.meta.env.BASE_URL}chrok-logo.svg`} alt="CHROK" height={18} />
           <span className="trip-tag">{screen === 'arrived' ? copy.tripSummary : copy.repTitle}</span>
         </header>
 

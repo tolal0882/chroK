@@ -376,11 +376,8 @@ body:has(.login-page[data-theme="dark"]) {
 
 .m-logo {
   display: block;
-  width: 97px;
-  height: 48px;
-  color: #0063fc;
-  filter: none;
-  transition: none;
+  width: 152px;
+  height: 24px;
 }
 
 .m-brand p {
@@ -791,8 +788,8 @@ body:has(.login-page[data-theme="dark"]) {
   }
 
   .m-logo {
-    width: 64px;
-    height: 32px;
+    width: 114px;
+    height: 18px;
   }
 
   .m-brand p {
@@ -816,8 +813,8 @@ body:has(.login-page[data-theme="dark"]) {
   }
 
   .m-card-auth .m-logo {
-    width: 64px;
-    height: 32px;
+    width: 114px;
+    height: 18px;
   }
 }
 
@@ -882,8 +879,8 @@ body:has(.login-page[data-theme="dark"]) {
   }
 
   .m-info .m-logo {
-    width: 64px;
-    height: 32px;
+    width: 114px;
+    height: 18px;
   }
 
   .m-info-tag {
@@ -971,8 +968,8 @@ body:has(.login-page[data-theme="dark"]) {
   }
 
   .m-card-auth .m-logo {
-    width: 64px;
-    height: 32px;
+    width: 114px;
+    height: 18px;
   }
 }
 
@@ -998,7 +995,7 @@ body:has(.login-page[data-theme="dark"]) {
 /* ── Telegram login and "Choose alert places" (Figma Rider screens) ── */
 .m-card.tg { gap: 16px; padding: 20px; }
 .tg-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.tg-brand .m-logo { width: 65px; height: 32px; }
+.tg-brand .m-logo { width: 114px; height: 18px; }
 .tg-brand p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
 .tg-why { display: flex; flex-direction: column; gap: 4px; }
 .tg-title { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--ink); outline: none; }

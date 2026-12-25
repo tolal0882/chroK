@@ -6,16 +6,9 @@ import { SocialAuthRow } from '../components/SocialAuthRow';
 import { useDelayedSubmit } from '../useForm';
 import { emailOK, phoneOK } from '../validation';
 
-const LOGO_PATH =
-  'M1.01328e-06 10.7727L18.5812 0.0649356L37.1623 10.7727V17.2289L18.5812 6.5211L1.01328e-06 17.2289V10.7727ZM1.01328e-06 19.276H17.164V24.9448H5.8263V42.1088H17.164V47.7776H1.01328e-06V19.276ZM19.9984 19.276H25.6672V30.7711H31.336V19.276H37.1623V47.7776H31.336V36.4399H25.6672V47.7776H19.9984V19.276ZM39.9968 19.276H57.0032V30.7711H51.3344V24.9448H45.6656V30.7711H51.3344V36.4399H45.6656V47.7776H39.9968V19.276ZM51.3344 36.4399H57.0032V47.7776H51.3344V36.4399ZM59.8377 19.276H77.0016V47.7776H59.8377V19.276ZM65.5065 24.9448V42.1088H71.1753V24.9448H65.5065ZM79.836 19.276H85.5049V30.7711H91.1737V36.4399H85.5049V47.7776H79.836V19.276ZM91.1737 19.276H96.8425V30.7711H91.1737V19.276ZM91.1737 36.4399H96.8425V47.7776H91.1737V36.4399Z';
-
 /** CHROK wordmark locked to brand blue across both day and night modes. */
 export function ChrokLogo({ className = 'm-logo' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 97 48" role="img" aria-label="CHROK">
-      <path d={LOGO_PATH} fill="#0063FC" fillRule="evenodd" />
-    </svg>
-  );
+  return <img className={className} src={`${import.meta.env.BASE_URL}chrok-logo.svg`} alt="CHROK" />;
 }
 const icon = {
   width: 20,
