@@ -1,3 +1,4 @@
+import { isTelegramMiniApp } from '../platform/telegramMiniApp';
 import { placeLabelIcon, type PlaceLabel, type PlaceLabels } from '../placeLabels';
 import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -51,6 +52,7 @@ export interface MapEnv {
   getLayout: () => Layout;
   onNavProgress: () => void;
   onFailed: () => void;
+  onBasemap: () => void;
   callbacks: {
     openPlace: (ref: Ref) => void;
     openLive: (at: LatLng) => void;
@@ -292,6 +294,7 @@ export function createMapController(env: MapEnv) {
     }
     baseTheme = env.getTheme();
     baseMapStyle = env.getMapStyle();
+    const touchMiniApp = isTelegramMiniApp() && matchMedia('(pointer: coarse)').matches;
     try {
       map = new MapLibreMap({
         container: element,
@@ -308,7 +311,8 @@ export function createMapController(env: MapEnv) {
         },
         ...HOME_CAMERA,
         center: [...HOME_CAMERA.center] as [number, number],
-        canvasContextAttributes: { antialias: true },
+        ...(touchMiniApp ? { pixelRatio: Math.min(devicePixelRatio || 1, 1.5) } : {}),
+        canvasContextAttributes: { antialias: !touchMiniApp },
         minZoom: 10,
         maxZoom: 19,
         maxPitch: 80,
@@ -326,6 +330,14 @@ export function createMapController(env: MapEnv) {
     }
     const instance = map;
     instance.on('style.load', onStyleLoad);
+    if (touchMiniApp) {
+      const onBasemapRender = () => {
+        if (!ready || !instance.isSourceLoaded('openmaptiles')) return;
+        instance.off('render', onBasemapRender);
+        env.onBasemap();
+      };
+      instance.on('render', onBasemapRender);
+    }
     applyThemeStyle(baseMapStyle, baseTheme);
     instance.on('error', (event) => {
       if (event?.error) console.warn('[Chrok] MapLibre:', event.error.message || event.error);

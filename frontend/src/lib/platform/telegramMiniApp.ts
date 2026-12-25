@@ -3,22 +3,29 @@ type SendEvent = (name: string, data?: Record<string, unknown>) => void;
 
 declare global {
   interface Window {
-    Telegram?: { WebApp?: { initData?: string }; WebView?: { receiveEvent?: ReceiveEvent } };
+    Telegram?: { WebApp?: { initData?: string; platform?: string }; WebView?: { receiveEvent?: ReceiveEvent } };
     TelegramWebviewProxy?: { postEvent: (name: string, data: string) => void };
     TelegramGameProxy?: { receiveEvent?: ReceiveEvent };
     TelegramGameProxy_receiveEvent?: ReceiveEvent;
   }
 }
 
-// Capture Telegram's launch fragment before the map and login screens change the hash.
-const launchParams = new URLSearchParams(typeof location === 'undefined' ? '' : location.hash.slice(1));
-const launchData = launchParams.get('tgWebAppData') ?? '';
+// Capture both launch URL forms before the app can change its navigation state.
+const launchFragment = new URLSearchParams(typeof location === 'undefined' ? '' : location.hash.replace(/^#\??/, ''));
+const launchQuery = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const launchParam = (name: string) => launchFragment.get(name) ?? launchQuery.get(name);
+const launchData = launchParam('tgWebAppData') ?? '';
 const webTelegramOrigin = 'https://web.telegram.org';
 const edges = ['top', 'right', 'bottom', 'left'] as const;
 const fullscreenResponseMs = 500;
 
 export const telegramInsetsChanged = 'chrok:telegram-insets-changed';
 let send: SendEvent | undefined;
+let stableViewportHeight: number | undefined;
+
+export function telegramViewportHeight(): number | undefined {
+  return stableViewportHeight;
+}
 let onMapReady: (() => void) | undefined;
 
 /** This only detects a Mini App launch. The server authenticates the signed data. */
@@ -30,23 +37,30 @@ export function closeTelegramMiniApp(): void {
   send?.('web_app_close');
 }
 
+function nativeBridge() {
+  if (typeof window === 'undefined') return undefined;
+  if (typeof window.TelegramWebviewProxy?.postEvent === 'function') return window.TelegramWebviewProxy;
+}
+
 export function isTelegramMiniApp(): boolean {
-  return Boolean(send || telegramMiniAppData());
+  return typeof window !== 'undefined' && Boolean(send || nativeBridge() ||
+    isTelegramWebFrame() || telegramMiniAppData() || launchParam('tgWebAppPlatform'));
 }
 
 export function isTelegramWebFrame(): boolean {
-  return Boolean(launchData && window.parent !== window &&
-    (launchParams.get('tgWebAppPlatform')?.startsWith('web') ||
-      document.referrer.startsWith(webTelegramOrigin + '/')));
+  return typeof window !== 'undefined' && window.parent !== window &&
+    (document.referrer.startsWith(webTelegramOrigin + '/') ||
+      !!launchParam('tgWebAppPlatform')?.startsWith('web'));
 }
 
 export function setupTelegramMiniApp(): void {
-  const platform = launchParams.get('tgWebAppPlatform');
-  if (!platform) return;
-
-  const bridge = window.TelegramWebviewProxy;
+  if (!isTelegramMiniApp()) return;
+  const platform = launchParam('tgWebAppPlatform') ?? window.Telegram?.WebApp?.platform;
+  const bridge = nativeBridge();
   const external = window.external as (External & { notify?: (message: string) => void }) | undefined;
   const parent = window.parent;
+  const root = document.documentElement;
+  root.dataset.telegramMiniApp = '';
   let post: SendEvent;
   if (bridge) {
     post = (name, data) => bridge.postEvent(name, JSON.stringify(data ?? ''));
@@ -59,11 +73,9 @@ export function setupTelegramMiniApp(): void {
   }
   send = post;
 
-  const root = document.documentElement;
-  root.dataset.telegramMiniApp = '';
-  const fullscreenFlag = launchParams.get('tgWebAppFullscreen');
+  const fullscreenFlag = launchParam('tgWebAppFullscreen');
   let fullscreen = fullscreenFlag === '1' || fullscreenFlag === 'true';
-  const version = Number.parseInt(launchParams.get('tgWebAppVersion') ?? '', 10);
+  const version = Number.parseInt(launchParam('tgWebAppVersion') ?? '', 10);
   let supportsFullscreen = Number.isNaN(version) || version >= 8;
   let active = true;
   let ready = false;
@@ -104,11 +116,25 @@ export function setupTelegramMiniApp(): void {
   };
 
   const receive: ReceiveEvent = (name, data) => {
+    if (name === 'viewport_changed') {
+      const viewport = data as { height?: number; is_state_stable?: boolean } | null;
+      const height = viewport?.height;
+      if (viewport?.is_state_stable !== true || typeof height !== 'number' ||
+        !Number.isFinite(height) || height <= 0 || stableViewportHeight === height) return;
+      stableViewportHeight = height;
+      window.dispatchEvent(new Event(telegramInsetsChanged));
+      return;
+    }
     if (name === 'fullscreen_changed') {
       const state = (data as { is_fullscreen?: boolean } | null)?.is_fullscreen;
       if (typeof state === 'boolean') {
         fullscreen = state;
+        stableViewportHeight = undefined;
         if (state) stopFullscreenTimer();
+        window.dispatchEvent(new Event(telegramInsetsChanged));
+        post('web_app_request_viewport');
+        post('web_app_request_safe_area');
+        post('web_app_request_content_safe_area');
       }
       return;
     }
@@ -173,10 +199,10 @@ export function setupTelegramMiniApp(): void {
     };
   } else {
     window.addEventListener('message', (event) => {
-      if (event.source !== parent || event.origin !== webTelegramOrigin || typeof event.data !== 'string') return;
+      if (event.source !== parent || event.origin !== webTelegramOrigin) return;
       let message: { eventType?: string; eventData?: unknown } | null;
       try {
-        message = JSON.parse(event.data);
+        message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
       } catch {
         return;
       }
@@ -198,6 +224,7 @@ export function setupTelegramMiniApp(): void {
     ready = true;
     post('web_app_ready');
     enterFullscreen();
+    post('web_app_request_viewport');
   };
 }
 

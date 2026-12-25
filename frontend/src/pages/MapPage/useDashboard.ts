@@ -1,3 +1,4 @@
+import { isTelegramMiniApp } from '../../lib/platform/telegramMiniApp';
 import type { PlaceLabel, PlaceLabels } from '../../lib/placeLabels';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { clockText, copyFor, formatDistance, nameOf as nameInLanguage } from '../../i18n';
@@ -99,6 +100,8 @@ export function useDashboard() {
   const pinDone = useRef<((at: LatLng | null) => void) | null>(null);
   const lastPin = useRef<LatLng | null>(null);
 
+  const [mapDataReady, setMapDataReady] = useState(() =>
+    !(isTelegramMiniApp() && matchMedia('(pointer: coarse)').matches));
   const [reports, setReports] = useState<Reports>({ status: 'loading' });
   const reportsRef = useRef(reports);
   reportsRef.current = reports;
@@ -179,7 +182,11 @@ export function useDashboard() {
         dirTopBottom: dirTopRef.current?.getBoundingClientRect().bottom || 160,
       }),
       onNavProgress: () => setNavTick((tick) => tick + 1),
-      onFailed: () => setMapFailed(true),
+      onFailed: () => {
+        setMapFailed(true);
+        setMapDataReady(true);
+      },
+      onBasemap: () => setMapDataReady(true),
       callbacks: {
         openPlace: (ref) => commandsRef.current.openPlace(ref),
         openLive: (at) => dispatch({ type: 'openCard', card: { live: at } }),
@@ -254,13 +261,21 @@ export function useDashboard() {
 
   /* A failed load is tried again when the phone is back online. */
   useEffect(() => {
+    if (!mapDataReady) return;
     refreshReports();
     window.addEventListener('online', refreshReports);
     return () => window.removeEventListener('online', refreshReports);
-  }, [refreshReports]);
+  }, [mapDataReady, refreshReports]);
+
+  useEffect(() => {
+    if (mapDataReady) return;
+    const timeout = window.setTimeout(() => setMapDataReady(true), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [mapDataReady]);
 
   /* An area file loads the first time its layer is on. Turning a failed one off and on tries again. */
   useEffect(() => {
+    if (!mapDataReady) return;
     const load = (file: AreaFile, name: 'districts' | 'lost-water', set: (next: AreaFile) => void) => {
       if (file.status === 'ok' || file.status === 'loading') return;
       set({ status: 'loading' });
@@ -268,7 +283,7 @@ export function useDashboard() {
     };
     if (state.lay.districts) load(areasRef.current.districts, 'districts', setDistricts);
     if (state.lay.lostWater) load(areasRef.current.lostWater, 'lost-water', setLostWater);
-  }, [state.lay.districts, state.lay.lostWater]);
+  }, [mapDataReady, state.lay.districts, state.lay.lostWater]);
 
   /* ---------- real device compass heading (iOS/iPadOS + Android) ---------- */
   const startCompassWatch = useCallback(() => {
