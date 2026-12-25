@@ -54,7 +54,7 @@
   .search{width:100%;height:48px;border-radius:16px;padding:0 8px;gap:6px;box-sizing:border-box}
   .search.searching{width:100%}
   .app[data-drawer="closed"] .search.searching{width:100%}
-  .nav-logo img{height:26px}
+  .nav-logo img{height:15px}
   .search-fab,.profile-btn{width:36px;height:36px}
   .srch-box{width:36px;height:36px}
   .srch-box.open{height:36px}

@@ -138,7 +138,7 @@ export const TopBar = memo(function TopBar(props: TopBarProps) {
           tabIndex={searchActive ? -1 : 0}
           onClick={props.onGoHome}
         >
-          <img src={`${import.meta.env.BASE_URL}chrok-logo.png`} alt="CHROK" height={32} />
+          <img src={`${import.meta.env.BASE_URL}chrok-logo.svg`} alt="CHROK" height={18} />
         </button>
 
         <div className={`srch-box${searchActive ? ' open' : ''}`} hidden={settingsInSidebar}>

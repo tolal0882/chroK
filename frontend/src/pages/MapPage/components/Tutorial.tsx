@@ -61,7 +61,7 @@ export function Tutorial({ onSkip, onFinish }: { onSkip: () => void; onFinish: (
         }}
       >
         <header className="tut-head">
-          <img src={`${import.meta.env.BASE_URL}chrok-logo.png`} alt="CHROK" height={32} />
+          <img src={`${import.meta.env.BASE_URL}chrok-logo.svg`} alt="CHROK" height={18} />
           <button type="button" className="tut-skip" onClick={onSkip}>
             {copy.tutSkip}
           </button>
